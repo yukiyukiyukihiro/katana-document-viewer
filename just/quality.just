@@ -9,17 +9,17 @@ file-length-check:
     python3 scripts/maintenance/file_length_guard.py . --scope changed --base-ref origin/master
     python3 scripts/maintenance/file_length_guard.py . --scope full
 
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'lint')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'lint')]
 lint: file-length-check
     {{CARGO}} clippy -j {{JOBS}} --workspace --all-targets --all-features --locked -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::todo -D clippy::unimplemented -D clippy::dbg_macro -D clippy::panic -D clippy::wildcard_imports
 
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'ast-lint')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'ast-lint')]
 ast-lint:
     {{CARGO}} test -p kdv-linter --test ast_linter --locked
 
 kdv-lint: ast-lint
 
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'test')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'test')]
 test:
     # Rust と Python 間の画像生成契約を、時間のかかる描画検査より先に確認する。
     python3 -B -m unittest scripts.feasibility.test_current_preview_crop.CurrentPreviewCropCliTests.test_storybook_can_create_native_fixture_via_public_entrypoint
@@ -30,7 +30,7 @@ test:
     {{CARGO}} test -j {{JOBS}} -p kdv-storybook --locked mouse_click_uses_external_scroll_for_scroll_independent_scene -- --test-threads=1
 
 # 部分再開でも既存RUSTFLAGSとジョブ数を継承し、別fingerprintの不要buildを防ぐ。
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'workspace-test')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'workspace-test')]
 workspace-test:
     {{CARGO}} test -j {{JOBS}} --workspace --all-targets --all-features --locked --exclude kdv-storybook
 
@@ -72,7 +72,7 @@ coverage-focus-group +selections:
     RUSTUP_TOOLCHAIN={{COVERAGE_TOOLCHAIN}} DEBUG=true {{VERIFICATION_STATE}} focus -- --package katana-document-viewer --lib "$@"
 
 # Run the local quality gate
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'check')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'check')]
 check:
     {{VERIFICATION_STATE}} run --stage check
 
@@ -168,7 +168,7 @@ check-subagent-harness:
     bash scripts/check-subagent-spark-harness.sh
 
 # Ensure KDV/KUC preview entrypoints stay vendor-runtime independent
-[script('python3', 'scripts/maintenance/verification_recipes.py', 'script', 'document-surface-boundary-check')]
+[script('bash', 'scripts/maintenance/verification-recipe.sh', 'document-surface-boundary-check')]
 document-surface-boundary-check:
     python3 -m unittest discover -s scripts -p test_kuc_consumer_graph.py
     CARGO="{{CARGO}}" {{RTK_CMD}}bash scripts/document-surface-boundary-check.sh

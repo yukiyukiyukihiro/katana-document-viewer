@@ -1,2 +1,3 @@
 # 独立した参照画像の元文書は、取得環境を問わず同じバイト列で照合する。
 /assets/fixtures/katana/sample.md text eol=lf
+/scripts/maintenance/verification-recipe.sh text eol=lf

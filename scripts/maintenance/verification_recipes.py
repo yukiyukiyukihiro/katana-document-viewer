@@ -28,6 +28,7 @@ def main() -> int:
     modes = parser.add_subparsers(dest="mode", required=True)
     script = modes.add_parser("script")
     script.add_argument("recipe", choices=sorted(SHELL_RECIPES))
+    script.add_argument("shell")
     script.add_argument("path")
     batch = modes.add_parser("batch")
     batch.add_argument("jobs", type=int)
@@ -36,7 +37,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.mode == "script":
         # just の展開済みレシピを使い、呼び出し時の変数指定と dry-run の内容を維持する。
-        return run(args.recipe, ["bash", "-euo", "pipefail", args.path])
+        return run(args.recipe, [args.shell, "-euo", "pipefail", args.path])
     if args.mode == "v8_runtime_link_contract":
         return run("v8-runtime-check", [
             sys.executable, str(HERE / "guard-build-cache.py"), "--", "cargo", "test",
