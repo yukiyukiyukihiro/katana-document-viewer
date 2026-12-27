@@ -47,8 +47,7 @@ fn kuc_core_boundary_ignores_comments_and_unrelated_names() -> Result<(), KdvLin
     let fixture = FixtureWorkspace::new().with_default_manifests()?;
     fixture.write_rust_file(
         "crates/katana-document-viewer/src/viewer/media_action.rs",
-        r#"
-// include!("../../katana-ui-core/src/lib.rs");
+        r#"// include!("../../katana-ui-core/src/lib.rs");
 const LOCAL: &str = include_str!("katana-ui-core-notes.md");
 "#,
     )?;
