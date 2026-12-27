@@ -1,7 +1,4 @@
-use super::{
-    PreviewBuildAssetMode, PreviewBuildRequest, StorybookError, StorybookSceneRefreshMode,
-    StorybookWindow,
-};
+use super::{PreviewBuildAssetMode, StorybookError, StorybookSceneRefreshMode, StorybookWindow};
 
 impl StorybookWindow {
     pub(in crate::window) fn update_scene_for_refresh(
@@ -43,47 +40,13 @@ impl StorybookWindow {
         self.update_frame_size(width, height);
         let fixture = self.catalog.fixtures[self.selected_index].clone();
         let viewport = self.viewport(width, height);
-        let mut scene = self.preview.build_scene(PreviewBuildRequest {
-            fixture: &fixture,
-            viewport,
-            dark: self.dark,
-            theme: None,
-            interaction: self.interaction.clone(),
-            mode: self.mode.clone(),
-            typography: self.typography,
-            search: self.search.clone(),
-            diagram_viewports: self.diagram_viewports.clone(),
-            image_viewports: self.image_viewports.clone(),
-            task_state_overrides: self.task_state_overrides.clone(),
-            accordion_open_overrides: self.accordion_open_overrides.clone(),
-            copied_code_node_ids: self.copied_code_node_ids.clone(),
-            asset_mode: PreviewBuildAssetMode::Lazy,
-            attach_surface: false,
-            export_surface: false,
-        })?;
+        let mut scene = self.window_scene(&fixture, viewport, PreviewBuildAssetMode::Lazy)?;
         if self.apply_scene_scroll_bounds(
             scene.content_height,
             viewport.height,
             preserve_bottom_anchor,
         ) {
-            scene = self.preview.build_scene(PreviewBuildRequest {
-                fixture: &fixture,
-                viewport,
-                dark: self.dark,
-                theme: None,
-                interaction: self.interaction.clone(),
-                mode: self.mode.clone(),
-                typography: self.typography,
-                search: self.search.clone(),
-                diagram_viewports: self.diagram_viewports.clone(),
-                image_viewports: self.image_viewports.clone(),
-                task_state_overrides: self.task_state_overrides.clone(),
-                accordion_open_overrides: self.accordion_open_overrides.clone(),
-                copied_code_node_ids: self.copied_code_node_ids.clone(),
-                asset_mode: PreviewBuildAssetMode::Lazy,
-                attach_surface: false,
-                export_surface: false,
-            })?;
+            scene = self.window_scene(&fixture, viewport, PreviewBuildAssetMode::Lazy)?;
         }
         self.replace_scene_preserving_sidebar_frame_cache(scene);
         if start_asset_job_now {

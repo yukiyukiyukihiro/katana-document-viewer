@@ -2,6 +2,9 @@ use super::super::frame_surface_dump::{SurfaceDump, SurfaceDumpImage};
 use super::super::frame_surface_similarity::SurfaceParityScorer;
 use super::{Path, PathBuf, PreviewCrop, UiNode};
 
+const FOREGROUND_LUMA: u8 = 54;
+const SAMPLE_STRIDE: usize = 8;
+
 pub(super) fn bright_row_counts(
     crop: &PreviewCrop,
     y_range: std::ops::Range<usize>,
@@ -10,7 +13,7 @@ pub(super) fn bright_row_counts(
     y_range
         .map(|y| {
             (min_x_limit..crop.width)
-                .filter(|x| crop.brightness(*x, y) > 54)
+                .filter(|x| crop.brightness(*x, y) > FOREGROUND_LUMA)
                 .count()
         })
         .collect()
@@ -36,10 +39,10 @@ pub(super) fn bright_row_profile(
     min_x_limit: usize,
 ) -> Vec<(usize, usize)> {
     y_range
-        .step_by(8)
+        .step_by(SAMPLE_STRIDE)
         .map(|y| {
             let count = (min_x_limit..crop.width)
-                .filter(|x| crop.brightness(*x, y) > 54)
+                .filter(|x| crop.brightness(*x, y) > FOREGROUND_LUMA)
                 .count();
             (y, count)
         })
@@ -66,24 +69,7 @@ pub(super) fn assert_preview_crop_score(
     println!(
         "storybook_preview_crop_score fixture={fixture} threshold={threshold} report={report:?}"
     );
-    assert!(
-        report.score >= threshold,
-        "storybook preview crop visual_score is {}/{} for {}; average={} content={} row={} r2c={} c2r={} loss_bands={:?} dimension={} reference={}x{} candidate={}x{}",
-        report.score,
-        threshold,
-        fixture,
-        report.average_score,
-        report.content_score,
-        report.row_score,
-        report.reference_to_candidate_row_score,
-        report.candidate_to_reference_row_score,
-        report.reference_row_loss_bands,
-        report.dimension_score,
-        reference.width,
-        reference.height,
-        candidate.width,
-        candidate.height
-    );
+    assert_crop_report(&report, threshold, fixture, &reference, &candidate);
     Ok(())
 }
 pub(super) fn dump_pair(
@@ -117,31 +103,19 @@ pub(super) fn action_count(node: &UiNode, action: &str) -> usize {
             .sum::<usize>()
 }
 pub(super) fn assert_no_overlay_controls(node: &UiNode, fixture: &str) {
-    assert_eq!(
-        0,
-        action_count(node, "copy-code"),
-        "score crop must exclude code copy controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "copy-source"),
-        "score crop must exclude diagram copy controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "fullscreen"),
-        "score crop must exclude diagram fullscreen controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "zoom-in"),
-        "score crop must exclude diagram zoom controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "reset-view"),
-        "score crop must exclude diagram reset controls for {fixture}"
-    );
+    for action in [
+        "copy-code",
+        "copy-source",
+        "fullscreen",
+        "zoom-in",
+        "reset-view",
+    ] {
+        assert_eq!(
+            0,
+            action_count(node, action),
+            "score crop must exclude {action} controls for {fixture}"
+        );
+    }
     let mut host_actions = Vec::new();
     collect_host_actions(node, &mut host_actions);
     assert!(
@@ -149,6 +123,33 @@ pub(super) fn assert_no_overlay_controls(node: &UiNode, fixture: &str) {
             .iter()
             .all(|action| !action.starts_with("diagram:") && !action.starts_with("code:")),
         "score crop must not include media overlay host actions for {fixture}: {host_actions:?}"
+    );
+}
+
+fn assert_crop_report(
+    report: &super::super::frame_surface_similarity::SurfaceParityReport,
+    threshold: u8,
+    fixture: &str,
+    reference: &PreviewCrop,
+    candidate: &PreviewCrop,
+) {
+    assert!(
+        report.score >= threshold,
+        "storybook preview crop visual_score is {}/{} for {}; average={} content={} row={} r2c={} c2r={} loss_bands={:?} dimension={} reference={}x{} candidate={}x{}",
+        report.score,
+        threshold,
+        fixture,
+        report.average_score,
+        report.content_score,
+        report.row_score,
+        report.reference_to_candidate_row_score,
+        report.candidate_to_reference_row_score,
+        report.reference_row_loss_bands,
+        report.dimension_score,
+        reference.width,
+        reference.height,
+        candidate.width,
+        candidate.height
     );
 }
 pub(super) fn collect_host_actions(node: &UiNode, actions: &mut Vec<String>) {

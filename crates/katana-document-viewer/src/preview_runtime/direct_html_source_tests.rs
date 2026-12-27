@@ -111,8 +111,8 @@ fn output_for_html_path(content: String, document_id: &str) -> Result<PreviewOut
         },
         &PreviewConfig {
             viewport: ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::PREVIEW_CAPTURE_WIDTH,
+                height: super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },

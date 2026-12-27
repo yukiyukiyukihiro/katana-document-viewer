@@ -74,13 +74,7 @@ const ACTION_RULES: &[(&str, &str)] = &[
 ];
 
 pub(super) fn check_sources(root: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
-    let forbidden_native_fullscreen = [
-        concat!("toggle", "Full", "Screen"),
-        concat!("set", "_native", "_fullscreen"),
-        concat!("is", "_native", "_fullscreen"),
-        concat!("Storybook", "Native", "Fullscreen", "Host"),
-        concat!("diagram", "_native", "_fullscreen", "_state"),
-    ];
+    let forbidden_native_fullscreen = forbidden_fullscreen_identifiers();
 
     let mut actions = Vec::new();
     let mut fullscreen = Vec::new();
@@ -93,13 +87,18 @@ pub(super) fn check_sources(root: PathBuf) -> Result<(), Box<dyn std::error::Err
             } else {
                 scan(
                     &entry.path(),
-                    &forbidden_native_fullscreen,
+                    forbidden_native_fullscreen,
                     &mut actions,
                     &mut fullscreen,
                 )?;
             }
         }
     }
+    assert_supported_contracts(&actions, &fullscreen);
+    Ok(())
+}
+
+fn assert_supported_contracts(actions: &[String], fullscreen: &[String]) {
     assert!(
         actions.is_empty(),
         "storybook regression gate: forbidden action-contract terms found\n{}",
@@ -110,7 +109,16 @@ pub(super) fn check_sources(root: PathBuf) -> Result<(), Box<dyn std::error::Err
         "storybook regression gate: Storybook must not perform native fullscreen for diagram overlays\n{}",
         fullscreen.join("\n")
     );
-    Ok(())
+}
+
+fn forbidden_fullscreen_identifiers() -> &'static [&'static str] {
+    &[
+        concat!("toggle", "Full", "Screen"),
+        concat!("set", "_native", "_fullscreen"),
+        concat!("is", "_native", "_fullscreen"),
+        concat!("Storybook", "Native", "Fullscreen", "Host"),
+        concat!("diagram", "_native", "_fullscreen", "_state"),
+    ]
 }
 
 fn scan(

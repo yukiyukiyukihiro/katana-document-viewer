@@ -1,10 +1,15 @@
-use super::{SpreadsheetEngineError, SpreadsheetEngineSession};
+use super::{SpreadsheetEngineBackend, SpreadsheetEngineError, SpreadsheetEngineSession};
 use crate::multi_format::spreadsheet_filter_test_support::{
     representative_with_auto_filter, representative_with_auto_filter_and_blank,
 };
 use crate::multi_format::{SpreadsheetCoordinate, SpreadsheetViewerLimits};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+const FILTER_COLUMN: usize = 0;
+const FILTER_VISITOR_ROWS: usize = 10;
+const EMPTY_COLUMN_ROWS: usize = 3;
+const LARGE_FIXTURE_PADDING_MB: usize = 129;
+const FIXTURE_PADDING_BYTES: usize = 1024 * 1024;
 
 #[path = "spreadsheet_engine_filter_streaming_tests.rs"]
 mod streaming_tests;
@@ -14,6 +19,8 @@ mod initialization_tests;
 
 #[path = "spreadsheet_engine_filter_grid_tests.rs"]
 mod grid_tests;
+#[path = "spreadsheet_engine_filter_streaming_support.rs"]
+mod streaming_support;
 
 #[test]
 fn candidates_apply_and_clear_preserve_original_row_indices() -> TestResult {

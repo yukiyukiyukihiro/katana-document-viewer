@@ -9,18 +9,8 @@ impl<'a> KucNodeFactory<'a> {
         ui_node: &UiNode,
         node: &ViewerNode,
     ) -> UiDimension {
-        if matches!(node.kind, ViewerNodeKind::Diagram { .. })
-            && self.diagram_fullscreen_open(node)
-            && matches!(ui_node.props().visual_role, UiVisualRole::MediaFrame)
-            && !matches!(ui_node.props().common.height, UiDimension::Auto)
-        {
-            return ui_node.props().common.height.clone();
-        }
-        if matches!(node.kind, ViewerNodeKind::Diagram { .. })
-            && matches!(ui_node.props().visual_role, UiVisualRole::ExportMediaFrame)
-            && !matches!(ui_node.props().common.height, UiDimension::Auto)
-        {
-            return ui_node.props().common.height.clone();
+        if let Some(height) = self.explicit_media_height(ui_node, node) {
+            return height;
         }
         let viewer_height = Self::viewer_height(node);
         if self.export_surface
@@ -41,6 +31,19 @@ impl<'a> KucNodeFactory<'a> {
             return UiDimension::Px((*viewer).max(*media));
         }
         viewer_height
+    }
+
+    fn explicit_media_height(&self, ui_node: &UiNode, node: &ViewerNode) -> Option<UiDimension> {
+        let diagram = matches!(node.kind, ViewerNodeKind::Diagram { .. });
+        let media_role = matches!(ui_node.props().visual_role, UiVisualRole::MediaFrame);
+        let export_role = matches!(ui_node.props().visual_role, UiVisualRole::ExportMediaFrame);
+        let fullscreen = self.diagram_fullscreen_open(node);
+        if (diagram && fullscreen && media_role || diagram && export_role)
+            && !matches!(ui_node.props().common.height, UiDimension::Auto)
+        {
+            return Some(ui_node.props().common.height.clone());
+        }
+        None
     }
 
     pub(super) fn media_row_wrapper(

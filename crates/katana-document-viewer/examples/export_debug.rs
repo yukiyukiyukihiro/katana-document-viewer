@@ -37,7 +37,7 @@ struct ExportDebugFile {
 struct ExportDebugCommand;
 
 impl ExportDebugCommand {
-    fn run(args: CommandArgs) -> Result<(), Box<dyn Error>> {
+    fn build_request(args: &CommandArgs) -> Result<BuildRequest, Box<dyn Error>> {
         let content = fs::read_to_string(&args.input_path)?;
         let content =
             MarkdownFenceNormalizer::normalize(&content.replace("\r\n", "\n").replace('\r', "\n"));
@@ -47,11 +47,14 @@ impl ExportDebugCommand {
             content,
         ))?;
         let snapshot = DocumentSnapshotFactory::from_kmm(source, document);
-        let request = BuildRequest {
+        Ok(BuildRequest {
             snapshot,
             profile: BuildProfile::markdown_export(),
             theme: args.theme.clone(),
-        };
+        })
+    }
+    fn run(args: CommandArgs) -> Result<(), Box<dyn Error>> {
+        let request = Self::build_request(&args)?;
         let pipeline = ForgePipeline::new(DiagramRenderingBackend::new(KrrDiagramRenderEngine));
         let graph = pipeline.build(&request)?;
         let coverage = EvaluationCoverageMatrix::v0_1();

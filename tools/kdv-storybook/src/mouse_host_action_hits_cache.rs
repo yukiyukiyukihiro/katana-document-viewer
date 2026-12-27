@@ -1,5 +1,6 @@
 use super::StorybookHostActionHits;
-use crate::layout::{preview_content_width, preview_viewport_height};
+use crate::layout::FrameLayout;
+
 use crate::preview::PreviewScene;
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_ui_core_storybook::{UiTreeHostActionHit, UiTreeNodeHit, UiTreeRenderArea};
@@ -10,14 +11,14 @@ impl StorybookHostActionHits {
         if scene.fullscreen_diagram_active() {
             return window_width.max(1);
         }
-        preview_content_width(window_width)
+        FrameLayout::preview_content_width(window_width)
     }
 
     pub(crate) fn interaction_height(scene: &PreviewScene, window_height: usize) -> usize {
         if scene.fullscreen_diagram_active() {
             return window_height.max(1);
         }
-        preview_viewport_height(window_height)
+        FrameLayout::preview_viewport_height(window_height)
     }
 
     pub(crate) fn hits(scene: &PreviewScene, window_width: usize) -> Vec<UiTreeHostActionHit> {

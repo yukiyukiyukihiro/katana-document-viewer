@@ -1,4 +1,9 @@
 use super::*;
+use crate::layout::FrameLayout;
+
+const CONTROL_INSET: f32 = 24.0;
+const ROW_OFFSET: f32 = 22.0;
+const SCAN_FRACTION: usize = 3;
 
 pub(super) fn rendered_settings_host_action_canvas_point(
     fixtures: &[StorybookFixture],
@@ -6,8 +11,8 @@ pub(super) fn rendered_settings_host_action_canvas_point(
     height: usize,
     field_id: &str,
 ) -> (f32, f32) {
-    let content_height = sidebar_content_height(height);
-    let content_width = sidebar_content_width();
+    let content_height = FrameLayout::sidebar_content_height(height);
+    let content_width = FrameLayout::sidebar_content_width();
     let settings_list = StorybookSidebar::settings_list_for_hit_contract(
         crate::sidebar::SettingsListHitContractRequest {
             scene: None,
@@ -41,7 +46,7 @@ pub(super) fn rendered_file_row_canvas_point_at_scale(
         return missing_canvas_point("rendered KUC selected file row not found".to_string());
     };
     (
-        sidebar_content_x() as f32 + local_x,
+        FrameLayout::sidebar_content_x() as f32 + local_x,
         SIDEBAR_CONTENT_INSET as f32 + local_y,
     )
 }
@@ -49,7 +54,7 @@ pub(super) fn rendered_file_row_canvas_point_at_scale(
 pub(super) fn rendered_file_row_center(canvas: &Canvas) -> Option<(f32, f32)> {
     let top_y = first_file_row_selection_row(canvas)?;
     let bottom_y = top_y
-        .saturating_add((24.0 * canvas.scale_factor()) as usize)
+        .saturating_add((CONTROL_INSET * canvas.scale_factor()) as usize)
         .min(canvas.height());
     let (min_x, min_y, max_x, max_y) = color_bounds(canvas, DARK_SELECTION, top_y, bottom_y)?;
     Some((
@@ -71,7 +76,7 @@ pub(super) fn first_file_row_selection_row(canvas: &Canvas) -> Option<usize> {
 pub(super) fn rendered_toggle_track_center(canvas: &Canvas) -> Option<(f32, f32)> {
     let top_y = first_toggle_track_row(canvas)?;
     let bottom_y = top_y
-        .saturating_add((22.0 * canvas.scale_factor()) as usize)
+        .saturating_add((ROW_OFFSET * canvas.scale_factor()) as usize)
         .min(canvas.height());
     let (min_x, min_y, max_x, max_y) = color_bounds(canvas, DARK_ACCENT, top_y, bottom_y)?;
     Some((
@@ -107,7 +112,7 @@ pub(super) fn color_bounds(
 }
 
 pub(super) fn first_toggle_track_row(canvas: &Canvas) -> Option<usize> {
-    let min_y = canvas.height() / 3;
+    let min_y = canvas.height() / SCAN_FRACTION;
     (min_y..canvas.height()).find(|y| {
         let accent_pixels = (0..canvas.width())
             .filter(|x| physical_pixel(canvas, *x, *y) == DARK_ACCENT)

@@ -7,6 +7,9 @@ use katana_document_viewer::{
 use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 
+const TEST_VIEWPORT_WIDTH: u32 = 320;
+const TEST_VIEWPORT_HEIGHT: u32 = 240;
+
 #[test]
 fn binary_linkage_preserves_closed_document_session_failures()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -32,7 +35,10 @@ fn closed_session() -> Result<DocumentSession, Box<dyn std::error::Error>> {
     ));
     let mut session = DocumentSession::open(
         source,
-        DocumentSessionConfig::new(DocumentViewport::new(320, 240)),
+        DocumentSessionConfig::new(DocumentViewport::new(
+            TEST_VIEWPORT_WIDTH,
+            TEST_VIEWPORT_HEIGHT,
+        )),
     )?;
     session.close_in_place();
     Ok(session)

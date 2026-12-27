@@ -45,18 +45,38 @@ pub(super) fn assert_section_header_toggles(
         !storybook.settings_state.is_collapsed(section_id),
         "section must start open: {section_id}"
     );
+    assert_section_toggle_target(storybook, section_id)?;
+    let (x, y) = settings_section_point(storybook, section_id)?;
+    assert_section_header_hover(storybook, section_id, x, y);
+    click_section_header(storybook, section_id, x, y, true)?;
+    let (open_x, open_y) = settings_section_point(storybook, section_id)?;
+    click_section_header(storybook, section_id, open_x, open_y, false)?;
+    Ok(())
+}
+
+fn assert_section_toggle_target(
+    storybook: &super::super::super::StorybookWindow,
+    section_id: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     let target = settings_section_target(storybook, section_id)?;
     let Some(SettingsListAction::ToggleSection {
-        section_id: action_section_id,
+        section_id: action_id,
     }) = target.action.as_ref()
     else {
         return Err(
             std::io::Error::other(format!("expected toggle action for {section_id}")).into(),
         );
     };
-    assert_eq!(section_id, action_section_id);
+    assert_eq!(section_id, action_id);
+    Ok(())
+}
 
-    let (x, y) = settings_section_point(storybook, section_id)?;
+fn assert_section_header_hover(
+    storybook: &mut super::super::super::StorybookWindow,
+    section_id: &str,
+    x: f32,
+    y: f32,
+) {
     let normal = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
     assert!(storybook.update_sidebar_settings_hover_for_canvas_point(
         x,
@@ -70,40 +90,31 @@ pub(super) fn assert_section_header_toggles(
     );
     assert_eq!(
         UiCursor::Pointer,
-        storybook.cursor_for_canvas_point(x, y, WINDOW_WIDTH, WINDOW_HEIGHT),
-        "section header must expose pointer cursor: {section_id}"
+        storybook.cursor_for_canvas_point(x, y, WINDOW_WIDTH, WINDOW_HEIGHT)
     );
     let hovered = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert!(
-        pixel_diff_count(&normal, &hovered) > 0,
-        "section header hover must affect rendered pixels: {section_id}"
-    );
+    assert!(pixel_diff_count(&normal, &hovered) > 0);
+}
 
+fn click_section_header(
+    storybook: &mut super::super::super::StorybookWindow,
+    section_id: &str,
+    x: f32,
+    y: f32,
+    expected_collapsed: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(
+        UiCursor::Pointer,
+        storybook.cursor_for_canvas_point(x, y, WINDOW_WIDTH, WINDOW_HEIGHT)
+    );
     assert!(storybook.apply_canvas_click(
         StorybookPointer::new(x, y, StorybookMouseButton::Left),
         WINDOW_WIDTH,
         WINDOW_HEIGHT,
     )?);
-    assert!(
-        storybook.settings_state.is_collapsed(section_id),
-        "section click must collapse: {section_id}"
-    );
-    assert_eq!("toggle-settings-section", storybook.last_command_label);
-
-    let (open_x, open_y) = settings_section_point(storybook, section_id)?;
     assert_eq!(
-        UiCursor::Pointer,
-        storybook.cursor_for_canvas_point(open_x, open_y, WINDOW_WIDTH, WINDOW_HEIGHT),
-        "collapsed section header must remain clickable: {section_id}"
-    );
-    assert!(storybook.apply_canvas_click(
-        StorybookPointer::new(open_x, open_y, StorybookMouseButton::Left),
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-    )?);
-    assert!(
-        !storybook.settings_state.is_collapsed(section_id),
-        "second section click must reopen: {section_id}"
+        expected_collapsed,
+        storybook.settings_state.is_collapsed(section_id)
     );
     assert_eq!("toggle-settings-section", storybook.last_command_label);
     Ok(())

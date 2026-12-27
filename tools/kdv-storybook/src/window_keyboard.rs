@@ -15,35 +15,30 @@ impl StorybookWindow {
         &mut self,
         window: &Window,
     ) -> Result<bool, Box<dyn std::error::Error>> {
+        let mut changed = self.apply_document_keys(window)?;
+        changed |= self.apply_navigation_keys(window);
+        let (width, height) = render_size_for_window_size(window);
+        changed |= StorybookInteractionKeys::apply(window, |field| {
+            self.apply_settings_field(field, width, height)
+        })?;
+        Ok(changed)
+    }
+
+    fn apply_document_keys(&mut self, window: &Window) -> Result<bool, Box<dyn std::error::Error>> {
         let mut changed = false;
         changed |= self.apply_text_selection_copy(window);
         changed |= self.move_selection(window, Key::Down, 1);
         changed |= self.move_selection(window, Key::Up, -1);
         changed |= self.apply_settings_key(window, Key::D, StorybookSettingsField::Dark)?;
+        Ok(changed)
+    }
+
+    fn apply_navigation_keys(&mut self, window: &Window) -> bool {
         let (_, height) = render_size_for_window_size(window);
         let viewport_height = Slides::viewport_height_for_window(height);
         let previous_mode = self.mode.clone();
-        let slides_changed = {
-            let scene = self.scene.as_ref();
-            Slides::apply(
-                window,
-                &mut self.mode,
-                &mut self.scroll_y,
-                scene,
-                viewport_height,
-            )
-        };
-        changed |= slides_changed;
-        let search_changed = {
-            let scene = self.scene.as_ref();
-            Search::apply(
-                window,
-                &mut self.search,
-                scene,
-                &mut self.scroll_y,
-                viewport_height,
-            )
-        };
+        let slides_changed = self.navigate_slides(window, viewport_height);
+        let search_changed = self.navigate_search(window, viewport_height);
         let mode_changed = slides_changed && previous_mode != self.mode;
         if slides_changed {
             if mode_changed {
@@ -55,14 +50,29 @@ impl StorybookWindow {
         if search_changed && !mode_changed {
             self.invalidate_loaded_scene();
         }
-        changed |= search_changed;
-        let (width, height) = render_size_for_window_size(window);
-        changed |= StorybookInteractionKeys::apply(window, |field| {
-            self.apply_settings_field(field, width, height)
-        })?;
-        Ok(changed)
+        slides_changed || search_changed
     }
 
+    fn navigate_slides(&mut self, window: &Window, viewport_height: f32) -> bool {
+        let scene = self.scene.as_ref();
+        Slides::apply(
+            window,
+            &mut self.mode,
+            &mut self.scroll_y,
+            scene,
+            viewport_height,
+        )
+    }
+    fn navigate_search(&mut self, window: &Window, viewport_height: f32) -> bool {
+        let scene = self.scene.as_ref();
+        Search::apply(
+            window,
+            &mut self.search,
+            scene,
+            &mut self.scroll_y,
+            viewport_height,
+        )
+    }
     fn apply_text_selection_copy(&mut self, window: &Window) -> bool {
         if !window.is_key_pressed(Key::C, KeyRepeat::No) || !Self::copy_modifier_down(window) {
             return false;

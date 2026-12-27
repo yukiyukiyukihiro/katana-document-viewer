@@ -76,9 +76,7 @@ impl StorybookFrameCache {
         let Some(presented) = self.presented.as_mut() else {
             return false;
         };
-        let full_band_redraw = redraw.content_height > 0
-            && redraw.band_y == 0
-            && redraw.band_height == redraw.content_height;
+        let full_band_redraw = Self::redraws_full_band(&redraw);
         if !full_band_redraw {
             if !presented.scroll_rect_vertically(
                 redraw.area_x,
@@ -102,6 +100,12 @@ impl StorybookFrameCache {
             redraw.area_width,
             redraw.band_height,
         )
+    }
+
+    fn redraws_full_band(redraw: &PreviewScrollRedraw) -> bool {
+        redraw.content_height > 0
+            && redraw.band_y == 0
+            && redraw.band_height == redraw.content_height
     }
 
     pub(in crate::window) fn presented_frame(&mut self, width: usize, height: usize) -> &Canvas {

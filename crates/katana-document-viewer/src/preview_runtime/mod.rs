@@ -24,6 +24,13 @@ mod source_normalizer;
 mod storybook_score_gate;
 pub mod types;
 
+#[cfg(test)]
+pub(crate) const PREVIEW_CAPTURE_WIDTH: f32 = 640.0;
+#[cfg(test)]
+pub(crate) const PREVIEW_CAPTURE_HEIGHT: f32 = 480.0;
+#[cfg(test)]
+pub(crate) const PREVIEW_NEAR_DIAGRAM_WIDTH: f32 = 320.0;
+
 pub use asset_loader::{PreviewAssetLoadReport, PreviewAssetLoader};
 pub use direct_html_preview_renderer::DirectHtmlPreviewRenderer;
 pub use engine::PreviewRenderEngine;

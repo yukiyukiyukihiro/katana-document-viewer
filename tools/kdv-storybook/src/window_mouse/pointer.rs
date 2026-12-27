@@ -48,47 +48,21 @@ impl StorybookWindow {
             } else {
                 self.update_text_selection(left_down, raw_position)
             };
-        let Some(button) = pressed else {
-            return Ok(selection_changed
-                || fullscreen_drag_changed
-                || document_diagram_drag_consumed);
-        };
-        let Some((x, y)) = raw_position else {
-            return Ok(selection_changed
-                || fullscreen_drag_changed
-                || document_diagram_drag_consumed);
+        let changed =
+            selection_changed || fullscreen_drag_changed || document_diagram_drag_consumed;
+        let (Some(button), Some((x, y))) = (pressed, raw_position) else {
+            return Ok(changed);
         };
         let pointer = StorybookPointer::new(x, y, button);
-        Ok(self.apply_canvas_click(pointer, width, height)?
-            || selection_changed
-            || fullscreen_drag_changed
-            || document_diagram_drag_consumed)
+        Ok(self.apply_canvas_click(pointer, width, height)? || changed)
     }
 
     fn update_text_selection(&mut self, left_down: bool, pointer: Option<(f32, f32)>) -> bool {
         if !self.interaction.selection_enabled {
-            if self.text_selection_start.is_none()
-                && self.text_selection_end.is_none()
-                && !self.text_selection_active
-            {
-                return false;
-            }
-            self.text_selection_start = None;
-            self.text_selection_end = None;
-            self.text_selection_active = false;
-            self.frame_cache = None;
-            return true;
+            return self.reset_text_selection();
         }
         if !left_down {
-            if self.text_selection_active {
-                self.text_selection_active = false;
-                if self.text_selection_start == self.text_selection_end {
-                    self.text_selection_start = None;
-                    self.text_selection_end = None;
-                }
-                return true;
-            }
-            return false;
+            return self.end_text_selection();
         }
         let Some((x, y)) = pointer else {
             return false;
@@ -108,6 +82,32 @@ impl StorybookWindow {
             self.frame_cache = None;
         }
         changed
+    }
+
+    fn reset_text_selection(&mut self) -> bool {
+        if self.text_selection_start.is_none()
+            && self.text_selection_end.is_none()
+            && !self.text_selection_active
+        {
+            return false;
+        }
+        self.text_selection_start = None;
+        self.text_selection_end = None;
+        self.text_selection_active = false;
+        self.frame_cache = None;
+        true
+    }
+
+    fn end_text_selection(&mut self) -> bool {
+        if self.text_selection_active {
+            self.text_selection_active = false;
+            if self.text_selection_start == self.text_selection_end {
+                self.text_selection_start = None;
+                self.text_selection_end = None;
+            }
+            return true;
+        }
+        false
     }
 
     pub(in crate::window) fn apply_text_selection_drag_for_smoke(

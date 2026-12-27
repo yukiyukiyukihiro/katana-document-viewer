@@ -12,6 +12,11 @@ use image::ImageFormat;
 use office_oxide::Document;
 use serde_json::json;
 
+const ALPHA_INDEX: usize = 3;
+const RGB_CHANNELS: usize = 3;
+const CHANNEL_MAX: u16 = 255;
+const ROUNDING: u16 = 127;
+
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
     let mode = args
@@ -41,28 +46,15 @@ fn main() -> Result<()> {
 }
 
 fn evaluate_office(input: &Path, output: &Path) -> Result<()> {
-    let input_size = fs::metadata(input)
-        .with_context(|| format!("failed to read metadata for {}", input.display()))?
-        .len();
+    let (input_size, document, parse_elapsed) = read_office(input)?;
 
-    let parse_started = Instant::now();
-    let document =
-        Document::open(input).with_context(|| format!("failed to open {}", input.display()))?;
-    let parse_elapsed = parse_started.elapsed();
+    let (ir, ir_elapsed) = measure(|| document.to_ir());
 
-    let ir_started = Instant::now();
-    let ir = document.to_ir();
-    let ir_elapsed = ir_started.elapsed();
-
-    let html_started = Instant::now();
-    let html = ir.to_html();
-    let html_elapsed = html_started.elapsed();
+    let (html, html_elapsed) = measure(|| ir.to_html());
     let plain_text = ir.plain_text();
     let ir_json = serde_json::to_vec_pretty(&ir).context("failed to serialize document IR")?;
 
-    fs::write(output.join("document.html"), &html).context("failed to write HTML output")?;
-    fs::write(output.join("document.txt"), &plain_text).context("failed to write text output")?;
-    fs::write(output.join("document-ir.json"), &ir_json).context("failed to write IR output")?;
+    save_office(output, &html, &plain_text, &ir_json)?;
 
     let metrics = json!({
         "engine": "office_oxide",
@@ -82,6 +74,31 @@ fn evaluate_office(input: &Path, output: &Path) -> Result<()> {
     write_metrics(output, metrics)
 }
 
+fn measure<T>(operation: impl FnOnce() -> T) -> (T, std::time::Duration) {
+    let start = Instant::now();
+    let value = operation();
+    (value, start.elapsed())
+}
+
+fn read_office(input: &Path) -> Result<(u64, Document, std::time::Duration)> {
+    let input_size = fs::metadata(input)
+        .with_context(|| format!("failed to read metadata for {}", input.display()))?
+        .len();
+
+    let parse_started = Instant::now();
+    let document =
+        Document::open(input).with_context(|| format!("failed to open {}", input.display()))?;
+    let parse_elapsed = parse_started.elapsed();
+    Ok((input_size, document, parse_elapsed))
+}
+
+fn save_office(output: &Path, html: &str, plain_text: &str, ir_json: &[u8]) -> Result<()> {
+    fs::write(output.join("document.html"), html).context("failed to write HTML output")?;
+    fs::write(output.join("document.txt"), plain_text).context("failed to write text output")?;
+    fs::write(output.join("document-ir.json"), ir_json).context("failed to write IR output")?;
+    Ok(())
+}
+
 fn evaluate_pdf(input: &Path, output: &Path) -> Result<()> {
     let input_bytes =
         fs::read(input).with_context(|| format!("failed to read {}", input.display()))?;
@@ -92,6 +109,25 @@ fn evaluate_pdf(input: &Path, output: &Path) -> Result<()> {
         Pdf::new(input_bytes).map_err(|error| anyhow::anyhow!("failed to parse PDF: {error:?}"))?;
     let parse_elapsed = parse_started.elapsed();
 
+    let (rendered_bytes, page_render_microseconds, render_elapsed) = render_pages(&pdf, output)?;
+
+    let metrics = json!({
+        "engine": "hayro",
+        "engine_version": "0.10.0",
+        "format": "pdf",
+        "input_bytes": input_size,
+        "pages": pdf.pages().len(),
+        "rendered_png_bytes": rendered_bytes,
+        "parse_microseconds": parse_elapsed.as_micros(),
+        "first_page_microseconds": page_render_microseconds.first(),
+        "page_render_microseconds": page_render_microseconds,
+        "render_microseconds": render_elapsed.as_micros(),
+        "total_microseconds": (parse_elapsed + render_elapsed).as_micros(),
+    });
+    write_metrics(output, metrics)
+}
+
+fn render_pages(pdf: &Pdf, output: &Path) -> Result<(usize, Vec<u128>, std::time::Duration)> {
     let interpreter_settings = InterpreterSettings::default();
     let render_settings = RenderSettings::default();
     let cache = RenderCache::new();
@@ -116,21 +152,7 @@ fn evaluate_pdf(input: &Path, output: &Path) -> Result<()> {
             .with_context(|| format!("failed to write rendered page {index}"))?;
     }
     let render_elapsed = render_started.elapsed();
-
-    let metrics = json!({
-        "engine": "hayro",
-        "engine_version": "0.10.0",
-        "format": "pdf",
-        "input_bytes": input_size,
-        "pages": pdf.pages().len(),
-        "rendered_png_bytes": rendered_bytes,
-        "parse_microseconds": parse_elapsed.as_micros(),
-        "first_page_microseconds": page_render_microseconds.first(),
-        "page_render_microseconds": page_render_microseconds,
-        "render_microseconds": render_elapsed.as_micros(),
-        "total_microseconds": (parse_elapsed + render_elapsed).as_micros(),
-    });
-    write_metrics(output, metrics)
+    Ok((rendered_bytes, page_render_microseconds, render_elapsed))
 }
 
 fn flatten_png_on_white(png: &[u8]) -> Result<Vec<u8>> {
@@ -138,12 +160,13 @@ fn flatten_png_on_white(png: &[u8]) -> Result<Vec<u8>> {
         .context("failed to decode rendered page")?
         .into_rgba8();
     for pixel in rgba.pixels_mut() {
-        let alpha = u16::from(pixel[3]);
-        for channel in &mut pixel.0[..3] {
+        let alpha = u16::from(pixel[ALPHA_INDEX]);
+        for channel in &mut pixel.0[..RGB_CHANNELS] {
             let value = u16::from(*channel);
-            *channel = ((value * alpha + 255 * (255 - alpha) + 127) / 255) as u8;
+            *channel = ((value * alpha + CHANNEL_MAX * (CHANNEL_MAX - alpha) + ROUNDING)
+                / CHANNEL_MAX) as u8;
         }
-        pixel[3] = 255;
+        pixel[ALPHA_INDEX] = u8::MAX;
     }
 
     let mut output = Cursor::new(Vec::new());

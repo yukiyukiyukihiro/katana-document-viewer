@@ -1,13 +1,19 @@
-use super::super::{PersistentCacheError, PersistentDocumentCache, key::CacheKey};
+use super::super::{
+    PersistentCacheError, PersistentDocumentCache, key::CacheKey, payload_codec::MAX_METADATA_BYTES,
+};
 use super::{CachedPage, page_codec::PageCodec};
 use crate::ViewerImageSurface;
 use crate::multi_format::{PdfPageRenderRequest, PdfRenderedPage, PdfViewerLimits};
-use std::fs;
+#[path = "persistent_cache_sessions_artifact_tests.rs"]
+mod artifact_tests;
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn cache() -> Result<(tempfile::TempDir, PersistentDocumentCache), Box<dyn std::error::Error>> {
     let root = tempfile::tempdir()?;
-    let cache =
-        PersistentDocumentCache::new(root.path().join("cache"), 1024 * 1024, "env-v1".into())?;
+    let cache = PersistentDocumentCache::new(
+        root.path().join("cache"),
+        MAX_METADATA_BYTES as u64,
+        "env-v1".into(),
+    )?;
     Ok((root, cache))
 }
 fn page(index: usize, scale: f32, width: u32, height: u32) -> PdfRenderedPage {
@@ -59,6 +65,11 @@ fn assert_corrupt_bytes(
     ));
     Ok(())
 }
+#[test]
+fn saved_artifact_has_binary_rgba_and_json_metadata_backed_by_cache_key() -> TestResult {
+    artifact_tests::assert_saved_page_format()
+}
+
 #[test]
 fn cached_page_round_trips_and_missing_is_a_miss() -> TestResult {
     let (_root, cache) = cache()?;
@@ -184,17 +195,5 @@ fn custom_dimension_and_pixel_limits_are_enforced() -> TestResult {
         request,
         PdfViewerLimits::strict(),
     )?;
-    Ok(())
-}
-#[test]
-fn saved_artifact_has_binary_rgba_and_json_metadata_backed_by_cache_key() -> TestResult {
-    let (_root, cache) = cache()?;
-    let key = key(0, 1.0);
-    let value = page(0, 1.0, 1, 1);
-    CachedPage::save(&cache, &key, &value)?;
-    let bytes = fs::read(cache.directory().join(&key))?;
-    let bytes = &bytes[72..];
-    let metadata_len = usize::try_from(u64::from_le_bytes(bytes[..8].try_into()?))?;
-    assert!(serde_json::from_slice::<PdfRenderedPage>(&bytes[8..8 + metadata_len]).is_ok());
     Ok(())
 }

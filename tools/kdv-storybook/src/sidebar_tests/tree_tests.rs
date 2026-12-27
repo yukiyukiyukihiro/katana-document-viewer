@@ -31,18 +31,7 @@ fn sidebar_uses_kuc_file_tree_and_settings_list() {
 
 #[test]
 fn sidebar_file_tree_hides_redundant_direct_fixture_extensions() {
-    let fixtures = vec![
-        fixture("direct/html-alignment.htm"),
-        fixture("direct/html-alignment.html"),
-        fixture("direct/kdv-icon.bmp"),
-        fixture("direct/kdv-icon.png"),
-        fixture("direct/sample.drawio"),
-        fixture("direct/sample.drowio"),
-        fixture("direct/sample.mmd"),
-        fixture("direct/sample.puml"),
-        fixture("direct/sample.md"),
-        fixture("direct/sample.markdown"),
-    ];
+    let fixtures = direct_fixture_rows();
 
     let tree = render_sidebar(&fixtures, 1, None, StorybookSidebarScroll::default());
     let tree_view = &tree.root().children()[0].children()[0];
@@ -68,6 +57,21 @@ fn sidebar_file_tree_hides_redundant_direct_fixture_extensions() {
     assert!(!labels.contains(&"sample.drowio"));
     assert!(!labels.contains(&"sample.md"));
     assert!(!labels.contains(&"sample.markdown"));
+}
+
+fn direct_fixture_rows() -> Vec<StorybookFixture> {
+    vec![
+        fixture("direct/html-alignment.htm"),
+        fixture("direct/html-alignment.html"),
+        fixture("direct/kdv-icon.bmp"),
+        fixture("direct/kdv-icon.png"),
+        fixture("direct/sample.drawio"),
+        fixture("direct/sample.drowio"),
+        fixture("direct/sample.mmd"),
+        fixture("direct/sample.puml"),
+        fixture("direct/sample.md"),
+        fixture("direct/sample.markdown"),
+    ]
 }
 
 #[test]

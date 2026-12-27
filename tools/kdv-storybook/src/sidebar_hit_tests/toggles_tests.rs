@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 #[test]
 fn sidebar_hit_selects_kuc_settings_toggle_field() {
@@ -86,7 +87,7 @@ fn sidebar_hit_selects_kuc_settings_toggle_from_label_lane() {
     let hit = settings_field_hit_at(
         &fixtures,
         &interaction,
-        sidebar_content_x() as f32 + target.left + 1.0,
+        FrameLayout::sidebar_content_x() as f32 + target.left + 1.0,
         target_canvas_y(&target),
         900,
     );

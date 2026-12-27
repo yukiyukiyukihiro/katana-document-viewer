@@ -21,8 +21,8 @@ fn output_for_html(content: String) -> Result<PreviewOutput, PreviewError> {
         },
         &PreviewConfig {
             viewport: ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::PREVIEW_CAPTURE_WIDTH,
+                height: super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },

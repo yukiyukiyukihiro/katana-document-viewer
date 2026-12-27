@@ -6,6 +6,8 @@ use crate::media_host_action::StorybookMediaHostAction;
 use katana_ui_core::render_model::{UiTaskMarker, UiTextSpanAction};
 use katana_ui_core_storybook::UiTreeHostActionHit;
 
+const SCROLL_MARGIN: f32 = 120.0;
+
 pub(super) struct CanvasPointer {
     pub(super) pointer: StorybookPointer,
     pub(super) scroll_y: f32,
@@ -14,7 +16,11 @@ pub(super) struct CanvasPointer {
 impl CanvasPointer {
     pub(super) fn from_hit_rect_center(hit: &UiTreeHostActionHit) -> Self {
         let (document_x, document_y) = hit.center_point();
-        Self::from_document_point(document_x, document_y, (document_y - 120.0).max(0.0))
+        Self::from_document_point(
+            document_x,
+            document_y,
+            (document_y - SCROLL_MARGIN).max(0.0),
+        )
     }
 
     pub(super) fn from_hit_rect_center_with_scroll(

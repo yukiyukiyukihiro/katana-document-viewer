@@ -1,4 +1,5 @@
 use std::time::{Duration, Instant};
+const POLL_INTERVAL_MS: u64 = 10;
 
 #[cfg(not(windows))]
 pub(crate) struct SpreadsheetProcessOwner {
@@ -29,7 +30,7 @@ impl SpreadsheetProcessOwner {
                 self.child = None;
                 return;
             }
-            std::thread::sleep(Duration::from_millis(10));
+            std::thread::sleep(Duration::from_millis(POLL_INTERVAL_MS));
         }
         let _ = self.terminate();
         if let Some(mut child) = self.child.take() {
@@ -49,7 +50,7 @@ mod tests {
         let child = std::process::Command::new("/usr/bin/true").spawn()?;
         let pid = i32::try_from(child.id())?;
         let mut status = 0;
-        // SAFETY: pid は直前に起動した子で、status は有効な書込み先。
+        /* SAFETY: pid は直前に起動した子で、status は有効な書込み先。 */
         assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
         let mut owner = SpreadsheetProcessOwner { child: Some(child) };
         assert!(owner.terminate().is_err());
@@ -99,7 +100,7 @@ impl SpreadsheetProcessOwner {
 
     pub(crate) fn terminate(&mut self) -> Result<(), String> {
         if let Some(mut child) = self.child.take() {
-            // jobを閉じてからprocess handleで終了を待ち、workspaceの削除と競合させない。
+            /* WHY: jobを閉じてからprocess handleで終了を待ち、workspaceの削除と競合させない。 */
             drop(child.job_guard.take());
             child.wait(None).map_err(|error| error.to_string())?;
         }

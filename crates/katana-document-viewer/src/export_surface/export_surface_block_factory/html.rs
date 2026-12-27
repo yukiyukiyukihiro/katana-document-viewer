@@ -82,8 +82,9 @@ impl SurfaceBlockFactory {
     }
 
     fn heading_level(fragment: &str) -> Option<u8> {
+        const MAX_HEADING_LEVEL: u8 = 6;
         let normalized = fragment.trim_start().to_ascii_lowercase();
-        for level in 1..=6 {
+        for level in 1..=MAX_HEADING_LEVEL {
             if normalized.starts_with(&format!("<h{level}")) {
                 return Some(level);
             }

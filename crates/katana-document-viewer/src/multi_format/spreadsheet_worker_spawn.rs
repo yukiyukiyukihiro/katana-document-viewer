@@ -28,7 +28,7 @@ impl SpreadsheetWorkerSpawn {
         config: &OfficeWorkerConfig,
     ) -> Result<SpawnedSpreadsheetProcess, OfficeWorkerError> {
         let resolved = SpreadsheetWorkerExecutable::resolve(config);
-        let mut command = std::process::Command::new(&resolved.executable);
+        let mut command = crate::system::ProcessService::create_command(&resolved.executable);
         configure_command(&mut command, workspace, &resolved);
         #[cfg(coverage)]
         let coverage_profile = super::coverage_profile::ChildCoverageProfile::configure(

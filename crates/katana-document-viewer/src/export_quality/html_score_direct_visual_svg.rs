@@ -1,5 +1,7 @@
 pub(super) struct RawSvgHtmlQuality;
 
+const MIN_SIGNATURE_TOKEN_LENGTH: usize = 4;
+
 impl RawSvgHtmlQuality {
     pub(super) fn has_media(html: &str, source: &str) -> bool {
         if !html.contains("<svg") {
@@ -28,7 +30,7 @@ impl RawSvgHtmlQuality {
     }
 
     fn is_signature_token(token: &str) -> bool {
-        token.len() >= 4
+        token.len() >= MIN_SIGNATURE_TOKEN_LENGTH
             && !matches!(
                 token,
                 "2000"

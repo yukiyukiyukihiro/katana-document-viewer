@@ -100,19 +100,7 @@ mod tests {
             asset_requests: Vec::new(),
             content_height: 140.0,
         };
-        let artifact = ArtifactFactory::image_asset_with_id(
-            ArtifactId("diagram-svg".to_string()),
-            ArtifactFormat::Svg,
-            DocumentId("document".to_string()),
-            SourceRevision("rev".to_string()),
-            ArtifactBytes {
-                bytes: br#"<svg><text>Artifact Needle</text></svg>"#.to_vec(),
-            },
-            "test",
-            katana_document_viewer::ArtifactDiagnostics {
-                entries: Vec::new(),
-            },
-        );
+        let artifact = search_artifact();
 
         let targets = StorybookSearchTargets::collect(&plan, &[artifact], "Needle");
 
@@ -124,6 +112,22 @@ mod tests {
             Some(ArtifactId("diagram-svg".to_string())),
             targets[1].matched.artifact_id
         );
+    }
+
+    fn search_artifact() -> katana_document_viewer::Artifact {
+        ArtifactFactory::image_asset_with_id(
+            ArtifactId("diagram-svg".to_string()),
+            ArtifactFormat::Svg,
+            DocumentId("document".to_string()),
+            SourceRevision("rev".to_string()),
+            ArtifactBytes {
+                bytes: br#"<svg><text>Artifact Needle</text></svg>"#.to_vec(),
+            },
+            "test",
+            katana_document_viewer::ArtifactDiagnostics {
+                entries: Vec::new(),
+            },
+        )
     }
 
     fn node(text: &str, y: f32) -> ViewerNode {

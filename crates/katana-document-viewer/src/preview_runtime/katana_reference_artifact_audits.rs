@@ -2,6 +2,30 @@ use super::reference_parity::{ParityAuditCategory, ParityAuditRequirement};
 
 pub(crate) const PARITY_AUDIT_REQUIREMENTS: &[ParityAuditRequirement] = &[
     ParityAuditRequirement::new(
+        "katana-viewer-markdown-preview-linux-aarch64",
+        "assets/reference/katana/preview_crops/sample-top-linux-aarch64.png",
+        &["storybook_score_visual_uses_katana_preview_crop_reference"],
+        &[ParityAuditCategory::Visual],
+    ),
+    ParityAuditRequirement::new(
+        "katana-viewer-diagram-preview-linux-aarch64",
+        "assets/reference/katana/preview_crops/sample-diagrams-top-linux-aarch64.png",
+        &["storybook_score_visual_uses_katana_sample_diagrams_crop_reference"],
+        &[ParityAuditCategory::Visual],
+    ),
+    ParityAuditRequirement::new(
+        "katana-viewer-diagram-tall-linux-aarch64",
+        "assets/reference/katana/preview_crops/sample-diagrams-tall-linux-aarch64.png",
+        &["storybook_score_visual_uses_katana_sample_diagrams_crop_reference"],
+        &[ParityAuditCategory::Visual],
+    ),
+    ParityAuditRequirement::new(
+        "katana-viewer-export-png-linux-aarch64",
+        "assets/reference/katana/export_png/sample-linux-aarch64.png",
+        &["storybook_score_visual_uses_katana_export_png_reference"],
+        &[ParityAuditCategory::Visual],
+    ),
+    ParityAuditRequirement::new(
         "katana-viewer-markdown-preview-linux-x86-64",
         "assets/reference/katana/preview_crops/sample-top-linux-x86_64.png",
         &["storybook_score_visual_uses_katana_preview_crop_reference"],

@@ -41,7 +41,8 @@ fn constraints_denied(
 }
 
 #[test]
-fn top_level_usage_and_worker_failures_have_stable_exit_codes() {
+fn top_level_usage_and_worker_failures_have_stable_exit_codes()
+-> Result<(), Box<dyn std::error::Error>> {
     let mut output = Vec::new();
     assert_eq!(
         EXIT_USAGE,
@@ -51,38 +52,26 @@ fn top_level_usage_and_worker_failures_have_stable_exit_codes() {
             &mut output,
         )
     );
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        assert_eq!(
-            0,
-            SpreadsheetWorkerEntrypoint::run_with(
-                arguments(workspace.path()),
-                completed,
-                &mut output
-            )
-        );
-        assert_eq!(
-            EXIT_FAILURE,
-            SpreadsheetWorkerEntrypoint::run_with(arguments(workspace.path()), failed, &mut output)
-        );
-    }
+    let workspace = tempfile::tempdir()?;
+    assert_eq!(
+        0,
+        SpreadsheetWorkerEntrypoint::run_with(arguments(workspace.path()), completed, &mut output)
+    );
+    assert_eq!(
+        EXIT_FAILURE,
+        SpreadsheetWorkerEntrypoint::run_with(arguments(workspace.path()), failed, &mut output)
+    );
     assert!(String::from_utf8_lossy(&output).contains("spreadsheet_open"));
+    Ok(())
 }
 
 #[test]
-fn worker_constraints_fail_before_engine_open() {
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let parsed = SpreadsheetWorkerArguments::parse(arguments(workspace.path()));
-        assert!(parsed.is_ok());
-        if let Ok(parsed) = parsed {
-            assert!(
-                SpreadsheetWorkerLoop::run_with_constraints(parsed, constraints_denied).is_err()
-            );
-        }
-    }
+fn worker_constraints_fail_before_engine_open() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = tempfile::tempdir()?;
+    let parsed = SpreadsheetWorkerArguments::parse(arguments(workspace.path()))
+        .map_err(std::io::Error::other)?;
+    assert!(SpreadsheetWorkerLoop::run_with_constraints(parsed, constraints_denied).is_err());
+    Ok(())
 }
 
 #[test]

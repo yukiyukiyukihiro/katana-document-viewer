@@ -9,16 +9,29 @@ use crate::{
 const TEXT_COLOR: [u8; 3] = [0x10, 0x20, 0x30];
 const FILL_COLOR: [u8; 3] = [0xF0, 0xF1, 0xF2];
 const ICON_COLOR: [u8; 3] = [0x00, 0x88, 0x00];
-const RATING_COLOR: [u8; 3] = [0xFF, 0xCC, 0x00];
-const POSITIVE_COLOR: [u8; 3] = [0x00, 0xAA, 0x00];
-const NEGATIVE_COLOR: [u8; 3] = [0xAA, 0x00, 0x00];
+const RGB_CHANNEL_COUNT: usize = 3;
+const RATING_COLOR: [u8; RGB_CHANNEL_COUNT] = [0xFF, 0xCC, 0x00];
+const POSITIVE_COLOR: [u8; RGB_CHANNEL_COUNT] = [0x00, 0xAA, 0x00];
+const NEGATIVE_COLOR: [u8; RGB_CHANNEL_COUNT] = [0xAA, 0x00, 0x00];
+const SHEET_INDEX: usize = 3;
+const SHEET_ROW_COUNT: usize = 1_000;
+const SHEET_COLUMN_COUNT: usize = 100;
+const SAMPLE_FONT_SIZE: f32 = 11.6;
+const SAMPLE_NUMBER: f64 = 42.0;
+const ICON_COUNT: u32 = 4;
+const ICON_MAXIMUM: u32 = 5;
+const DATA_BAR_VALUE: f64 = 0.625;
+const DATA_BAR_AXIS_POSITION: f64 = 0.25;
+const BORDER_RED: u8 = 183;
+const BORDER_GREEN: u8 = 196;
+const BORDER_BLUE: u8 = 206;
 
 pub(super) fn sample_sheet() -> SpreadsheetSheetArtifact {
     SpreadsheetSheetArtifact {
-        index: 3,
+        index: SHEET_INDEX,
         name: "Quarterly".to_owned(),
-        row_count: 1_000,
-        column_count: 100,
+        row_count: SHEET_ROW_COUNT,
+        column_count: SHEET_COLUMN_COUNT,
         row_tracks: sample_row_tracks(),
         column_tracks: vec![SpreadsheetTrackArtifact {
             size: 96.4,
@@ -52,7 +65,7 @@ pub(super) fn sample_cell(coordinate: SpreadsheetCoordinate) -> SpreadsheetCellA
     SpreadsheetCellArtifact {
         coordinate,
         display_text: "42.0".to_owned(),
-        value: SpreadsheetCellValue::Number(42.0),
+        value: SpreadsheetCellValue::Number(SAMPLE_NUMBER),
         formula: Some("=SUM(A1:A2)".to_owned()),
         style: sample_style(),
         conditional_formatting: sample_conditional_formatting(),
@@ -71,7 +84,7 @@ pub(super) fn sample_materialized_cell(
 fn sample_style() -> SpreadsheetCellStyleArtifact {
     SpreadsheetCellStyleArtifact {
         font_name: "Aptos".to_owned(),
-        font_size: 11.6,
+        font_size: SAMPLE_FONT_SIZE,
         font_color: Some(color(TEXT_COLOR)),
         fill_color: Some(color(FILL_COLOR)),
         bold: true,
@@ -89,7 +102,7 @@ fn sample_borders() -> SpreadsheetCellBorderArtifact {
     SpreadsheetCellBorderArtifact {
         left: Some(SpreadsheetBorderSideArtifact {
             style: "thin".to_owned(),
-            color: Some(color([0xB7, 0xC4, 0xCE])),
+            color: Some(color([BORDER_RED, BORDER_GREEN, BORDER_BLUE])),
         }),
         ..SpreadsheetCellBorderArtifact::default()
     }
@@ -106,8 +119,8 @@ fn sample_conditional_formatting() -> SpreadsheetConditionalFormattingArtifact {
         }),
         rating: Some(SpreadsheetRatingArtifact {
             icon_name: "star".to_owned(),
-            count: 4,
-            maximum: 5,
+            count: ICON_COUNT,
+            maximum: ICON_MAXIMUM,
             color: Some(color(RATING_COLOR)),
             show_value: false,
         }),
@@ -118,13 +131,13 @@ fn sample_data_bar() -> SpreadsheetDataBarArtifact {
     SpreadsheetDataBarArtifact {
         positive_color: Some(color(POSITIVE_COLOR)),
         negative_color: Some(color(NEGATIVE_COLOR)),
-        value: 0.625,
-        axis_position: 0.25,
+        value: DATA_BAR_VALUE,
+        axis_position: DATA_BAR_AXIS_POSITION,
         gradient: true,
         show_value: false,
     }
 }
 
-fn color([red, green, blue]: [u8; 3]) -> String {
+fn color([red, green, blue]: [u8; RGB_CHANNEL_COUNT]) -> String {
     format!("#{red:02X}{green:02X}{blue:02X}")
 }

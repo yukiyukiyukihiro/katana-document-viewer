@@ -4,6 +4,7 @@ use crate::{
     SpreadsheetConditionalFormattingArtifact, SpreadsheetCoordinate,
     SpreadsheetHorizontalAlignment, SpreadsheetVerticalAlignment,
 };
+const DEFAULT_FONT_SIZE: f32 = 11.0;
 
 #[test]
 fn cache_resolves_in_request_order_and_evicts_by_entry_limit()
@@ -156,7 +157,7 @@ fn cell(row: usize, text: &str) -> SpreadsheetCellArtifact {
         formula: None,
         style: SpreadsheetCellStyleArtifact {
             font_name: "Aptos".to_owned(),
-            font_size: 11.0,
+            font_size: DEFAULT_FONT_SIZE,
             font_color: None,
             fill_color: None,
             bold: false,

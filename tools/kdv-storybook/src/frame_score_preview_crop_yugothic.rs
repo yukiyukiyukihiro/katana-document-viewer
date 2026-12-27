@@ -1,20 +1,31 @@
 use super::{PreviewCrop, stable_table_header_fill_starts, workspace_root};
 use sha2::{Digest, Sha256};
 
+const RGBA_BYTES: usize = 4;
+const RGB_BYTES: usize = 3;
+const TABLE_RED: u8 = 230;
+const TABLE_GREEN: u8 = 242;
+const TABLE_BLUE: u8 = 255;
+const MIN_ROW_PIXELS: usize = 180;
+const MIN_STARTS: usize = 3;
+
 const TABLE: &str = "assets/reference/katana/preview_crops/table-positions-yugothic.png";
 
 pub(super) fn reference_table_gap() -> Result<f32, Box<dyn std::error::Error>> {
     let reference = PreviewCrop::load(TABLE)?;
-    let rows = reference.rgba.chunks(reference.width * 4).map(|row| {
-        row.as_chunks::<4>()
-            .0
-            .iter()
-            .filter(|pixel| pixel[..3] == [230, 242, 255])
-            .count()
-            > 180
-    });
+    let rows = reference
+        .rgba
+        .chunks(reference.width * RGBA_BYTES)
+        .map(|row| {
+            row.as_chunks::<RGBA_BYTES>()
+                .0
+                .iter()
+                .filter(|pixel| pixel[..RGB_BYTES] == [TABLE_RED, TABLE_GREEN, TABLE_BLUE])
+                .count()
+                > MIN_ROW_PIXELS
+        });
     let starts = stable_table_header_fill_starts(rows);
-    if starts.len() < 3 {
+    if starts.len() < MIN_STARTS {
         return Err(format!("Yu Gothic reference table headers missing: {starts:?}").into());
     }
     Ok((starts[2] - starts[0]) as f32 / 2.0)
@@ -27,6 +38,14 @@ fn yugothic_typography_and_table_match_the_independent_capture()
     let receipt: serde_json::Value = serde_json::from_slice(&std::fs::read(
         root.join("assets/reference/katana/preview_crops/sample-top-yugothic-receipt.json"),
     )?)?;
+    assert_receipt_inputs(&root, &receipt)?;
+    Ok(())
+}
+
+fn assert_receipt_inputs(
+    root: &std::path::Path,
+    receipt: &serde_json::Value,
+) -> Result<(), Box<dyn std::error::Error>> {
     for (file, key) in [
         (
             "assets/fixtures/katana/sample.md",

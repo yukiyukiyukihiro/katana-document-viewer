@@ -1,7 +1,9 @@
 use super::*;
 
+const HIT_SCROLL_MARGIN: usize = 96;
+
 pub(super) fn hit_scroll_y(hit: &UiTreeHostActionHit) -> usize {
-    hit.rect.y.saturating_sub(96)
+    hit.rect.y.saturating_sub(HIT_SCROLL_MARGIN)
 }
 
 pub(super) fn preview_color_count(canvas: &Canvas, color: u32) -> usize {
@@ -23,6 +25,13 @@ pub(super) fn preview_diff_pixel_count(left: &Canvas, right: &Canvas) -> usize {
         .count()
 }
 
+fn preview_ranges(canvas: &Canvas) -> (std::ops::Range<usize>, std::ops::Range<usize>) {
+    use crate::layout::PREVIEW_CONTENT_INSET as INSET;
+    let columns = SIDEBAR_WIDTH + INSET..canvas.width().saturating_sub(INSET);
+    let rows = HEADER_HEIGHT + INSET..canvas.height().saturating_sub(INSET);
+    (columns, rows)
+}
+
 pub(super) fn preview_hover_diff_by_expected_target_rect(
     left: &Canvas,
     right: &Canvas,
@@ -30,11 +39,7 @@ pub(super) fn preview_hover_diff_by_expected_target_rect(
 ) -> (usize, usize) {
     let width = left.width();
     let (left_offset, top_offset, width_offset, height_offset) = *bounds;
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = width.saturating_sub(16);
-    let preview_bottom = left.height().saturating_sub(16);
-
+    let (columns, rows) = preview_ranges(left);
     let mut inside = 0usize;
     let mut outside = 0usize;
     for (index, (left_pixel, right_pixel)) in
@@ -42,7 +47,7 @@ pub(super) fn preview_hover_diff_by_expected_target_rect(
     {
         let x = index % width;
         let y = index / width;
-        if x < preview_left || x >= preview_right || y < preview_top || y >= preview_bottom {
+        if !columns.contains(&x) || !rows.contains(&y) {
             continue;
         }
         if left_pixel == right_pixel {
@@ -50,7 +55,7 @@ pub(super) fn preview_hover_diff_by_expected_target_rect(
         }
         let in_target_x = x >= left_offset && x < left_offset.saturating_add(width_offset);
         let in_target_y = y >= top_offset && y < top_offset.saturating_add(height_offset);
-        if in_target_x && in_target_y && x < preview_right && y < preview_bottom {
+        if in_target_x && in_target_y {
             inside += 1;
         } else {
             outside += 1;

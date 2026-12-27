@@ -14,7 +14,7 @@ impl ViewerImageSurfaceFactory {
         max_width: u32,
         root_font_size: Option<f32>,
         content_scale: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> String {
         Self::surface_fingerprint(
             fingerprint,
@@ -46,7 +46,7 @@ impl ViewerImageSurfaceFactory {
         fingerprint: String,
         image: crate::export_surface_svg::SurfaceSvgImage,
         content_scale: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> ViewerImageSurface {
         let display_width = image.display_width;
         let display_height = image.display_height;
@@ -103,7 +103,10 @@ fn content_scale_for_display_width(
         .min(requested_scale.max(1))
 }
 
-fn composite_over_background(image: &mut image::RgbaImage, background: [u8; 4]) {
+fn composite_over_background(
+    image: &mut image::RgbaImage,
+    background: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT],
+) {
     let background = Rgba([background[0], background[1], background[2], u8::MAX]);
     for pixel in image.pixels_mut() {
         let alpha = pixel[ALPHA_CHANNEL_INDEX];

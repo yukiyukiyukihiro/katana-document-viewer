@@ -31,14 +31,24 @@ impl FramePreviewPixels {
     }
 
     fn x_range(canvas: &Canvas) -> std::ops::Range<usize> {
-        let start = SIDEBAR_WIDTH.saturating_add(16).min(canvas.width());
-        let end = canvas.width().saturating_sub(16).max(start);
+        let start = SIDEBAR_WIDTH
+            .saturating_add(crate::layout::PREVIEW_CONTENT_INSET)
+            .min(canvas.width());
+        let end = canvas
+            .width()
+            .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET)
+            .max(start);
         start..end
     }
 
     fn y_range(canvas: &Canvas) -> std::ops::Range<usize> {
-        let start = HEADER_HEIGHT.saturating_add(16).min(canvas.height());
-        let end = canvas.height().saturating_sub(32).max(start);
+        let start = HEADER_HEIGHT
+            .saturating_add(crate::layout::PREVIEW_CONTENT_INSET)
+            .min(canvas.height());
+        let end = canvas
+            .height()
+            .saturating_sub(crate::layout::STATUS_BAR_HEIGHT)
+            .max(start);
         start..end
     }
 }

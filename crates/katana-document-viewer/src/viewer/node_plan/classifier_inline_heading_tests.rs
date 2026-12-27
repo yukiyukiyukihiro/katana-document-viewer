@@ -4,6 +4,8 @@ use super::test_support::node;
 use crate::ViewerTextSpan;
 use katana_markdown_model::{HeadingNode, KmmNode, KmmNodeKind};
 
+const CENTERED_HEADING_LEVEL: u8 = 3;
+
 #[test]
 fn heading_spans_strip_markdown_marker() {
     let current = node(
@@ -53,19 +55,29 @@ fn heading_spans_preserve_spaces_from_heading_text() {
         vec![node(text_kind("###"), "###", Vec::new())],
     );
 
-    let spans = ViewerNodeClassifier::node_spans(&current, &ViewerNodeKind::Heading { level: 3 });
+    let spans = ViewerNodeClassifier::node_spans(
+        &current,
+        &ViewerNodeKind::Heading {
+            level: CENTERED_HEADING_LEVEL,
+        },
+    );
 
     assert_eq!("4.1 Basic Code Block", spans[0].text);
 }
 
 fn centered_heading_spans(children: Vec<KmmNode>) -> Vec<ViewerTextSpan> {
     let current = node(centered_heading_kind(), centered_heading_raw(), children);
-    ViewerNodeClassifier::node_spans(&current, &ViewerNodeKind::Heading { level: 3 })
+    ViewerNodeClassifier::node_spans(
+        &current,
+        &ViewerNodeKind::Heading {
+            level: CENTERED_HEADING_LEVEL,
+        },
+    )
 }
 
 fn centered_heading_kind() -> KmmNodeKind {
     KmmNodeKind::Heading(HeadingNode {
-        level: 3,
+        level: CENTERED_HEADING_LEVEL,
         text: r#"1.1 `<h1 align="center">` — Centered Heading"#.to_string(),
     })
 }

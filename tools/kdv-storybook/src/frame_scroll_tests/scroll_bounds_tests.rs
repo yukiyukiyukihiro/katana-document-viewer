@@ -1,4 +1,8 @@
 use super::*;
+use crate::sidebar_settings_state::StorybookSettingsState;
+
+const PENDING_SCROLL_OFFSET: f32 = 480.0;
+const PENDING_ANIMATION_SCROLL: f32 = 528.0;
 
 #[test]
 fn scrolled_katana_sample_frame_changes_preview_without_overdrawing_shell()
@@ -94,34 +98,51 @@ fn same_scroll_renders_identically_for_rebuilt_scroll_independent_scene()
 #[test]
 fn pending_asset_animation_does_not_disable_scroll_delta_redraw()
 -> Result<(), Box<dyn std::error::Error>> {
+    assert_pending_animation_redraw()?;
+    Ok(())
+}
+
+fn assert_pending_animation_redraw() -> Result<(), Box<dyn std::error::Error>> {
     let prepared =
         ScrollFrameTestSupport::prepare_scene("katana/sample_diagrams.md", FRAME_HEIGHT)?;
-    let mut canvas = ScrollFrameTestSupport::render_prepared(prepared.clone(), 480.0);
+    let mut canvas =
+        ScrollFrameTestSupport::render_prepared(prepared.clone(), PENDING_SCROLL_OFFSET);
     let interaction = ViewerInteractionConfig::default();
-    let settings_state = Default::default();
-    let request = FrameRenderRequest {
+    let settings_state = StorybookSettingsState::default();
+    let request = pending_animation_request(&prepared, &interaction, &settings_state);
+    assert!(
+        StorybookFrameRenderer::redraw_preview_scroll_delta(
+            &mut canvas,
+            &request,
+            PENDING_SCROLL_OFFSET
+        ),
+        "pending asset animation must not force full preview redraw during scroll"
+    );
+    Ok(())
+}
+
+fn pending_animation_request<'a>(
+    prepared: &'a PreparedFrame,
+    interaction: &'a ViewerInteractionConfig,
+    settings_state: &'a StorybookSettingsState,
+) -> FrameRenderRequest<'a> {
+    FrameRenderRequest {
         width: FRAME_WIDTH,
         height: prepared.frame_height,
         fixtures: std::slice::from_ref(&prepared.fixture),
         selected_index: 0,
         scene: Some(&prepared.scene),
-        scroll_y: 528.0,
+        scroll_y: PENDING_ANIMATION_SCROLL,
         sidebar_scroll: Default::default(),
         file_tree_state: Default::default(),
-        settings_state: &settings_state,
+        settings_state,
         dark: true,
-        interaction: &interaction,
+        interaction,
         typography: Default::default(),
         last_command_label: "none",
         task_context_menu: None,
         hovered_node_id: None,
         hovered_action_node_id: None,
         animation_phase: 1,
-    };
-
-    assert!(
-        StorybookFrameRenderer::redraw_preview_scroll_delta(&mut canvas, &request, 480.0),
-        "pending asset animation must not force full preview redraw during scroll"
-    );
-    Ok(())
+    }
 }

@@ -1,3 +1,5 @@
+const STATUS_OVERLAP: usize = 8;
+
 pub const KATANA_ACTIVITY_RAIL_WIDTH: usize = 32;
 pub const STORYBOOK_FILE_TREE_PANEL_WIDTH: usize = 468;
 pub const SIDEBAR_WIDTH: usize = KATANA_ACTIVITY_RAIL_WIDTH + STORYBOOK_FILE_TREE_PANEL_WIDTH;
@@ -20,8 +22,8 @@ impl StorybookPreviewArea {
         Self {
             x: SIDEBAR_WIDTH + PREVIEW_CONTENT_INSET,
             y: HEADER_HEIGHT + PREVIEW_CONTENT_INSET,
-            width: preview_content_width(window_width),
-            height: preview_viewport_height(window_height),
+            width: FrameLayout::preview_content_width(window_width),
+            height: FrameLayout::preview_viewport_height(window_height),
             scroll_y,
         }
     }
@@ -45,68 +47,72 @@ impl StorybookPreviewArea {
     }
 }
 
-pub(crate) fn sidebar_content_width() -> usize {
-    STORYBOOK_FILE_TREE_PANEL_WIDTH.saturating_sub(SIDEBAR_CONTENT_INSET.saturating_mul(2))
-}
+pub(crate) struct FrameLayout;
 
-pub(crate) fn sidebar_content_x() -> usize {
-    KATANA_ACTIVITY_RAIL_WIDTH.saturating_add(SIDEBAR_CONTENT_INSET)
-}
-
-pub(crate) fn sidebar_content_height(window_height: usize) -> usize {
-    window_height.saturating_sub(SIDEBAR_CONTENT_INSET.saturating_mul(2))
-}
-
-pub(crate) fn sidebar_content_local_y(pointer_y: f32, window_height: usize) -> Option<u32> {
-    if !pointer_y.is_finite() {
-        return None;
+impl FrameLayout {
+    pub(crate) fn sidebar_content_width() -> usize {
+        STORYBOOK_FILE_TREE_PANEL_WIDTH.saturating_sub(SIDEBAR_CONTENT_INSET.saturating_mul(2))
     }
-    let top = SIDEBAR_CONTENT_INSET as f32;
-    let bottom = window_height.saturating_sub(SIDEBAR_CONTENT_INSET) as f32;
-    if pointer_y < top || pointer_y >= bottom {
-        return None;
+
+    pub(crate) fn sidebar_content_x() -> usize {
+        KATANA_ACTIVITY_RAIL_WIDTH.saturating_add(SIDEBAR_CONTENT_INSET)
     }
-    Some((pointer_y - top).floor() as u32)
-}
 
-pub(crate) fn sidebar_content_local_x(pointer_x: f32) -> Option<u32> {
-    if !pointer_x.is_finite() {
-        return None;
+    pub(crate) fn sidebar_content_height(window_height: usize) -> usize {
+        window_height.saturating_sub(SIDEBAR_CONTENT_INSET.saturating_mul(2))
     }
-    let left = sidebar_content_x() as f32;
-    let right = SIDEBAR_WIDTH.saturating_sub(SIDEBAR_CONTENT_INSET) as f32;
-    if pointer_x < left || pointer_x >= right {
-        return None;
+
+    pub(crate) fn sidebar_content_local_y(pointer_y: f32, window_height: usize) -> Option<u32> {
+        if !pointer_y.is_finite() {
+            return None;
+        }
+        let top = SIDEBAR_CONTENT_INSET as f32;
+        let bottom = window_height.saturating_sub(SIDEBAR_CONTENT_INSET) as f32;
+        if pointer_y < top || pointer_y >= bottom {
+            return None;
+        }
+        Some((pointer_y - top).floor() as u32)
     }
-    Some((pointer_x - left).floor() as u32)
-}
 
-pub(crate) fn sidebar_content_contains(
-    pointer_x: f32,
-    pointer_y: f32,
-    window_height: usize,
-) -> bool {
-    sidebar_content_local_x(pointer_x).is_some()
-        && sidebar_content_local_y(pointer_y, window_height).is_some()
-}
+    pub(crate) fn sidebar_content_local_x(pointer_x: f32) -> Option<u32> {
+        if !pointer_x.is_finite() {
+            return None;
+        }
+        let left = FrameLayout::sidebar_content_x() as f32;
+        let right = SIDEBAR_WIDTH.saturating_sub(SIDEBAR_CONTENT_INSET) as f32;
+        if pointer_x < left || pointer_x >= right {
+            return None;
+        }
+        Some((pointer_x - left).floor() as u32)
+    }
 
-pub(crate) fn preview_content_width(window_width: usize) -> usize {
-    window_width
-        .saturating_sub(SIDEBAR_WIDTH + PREVIEW_CONTENT_INSET * 2)
-        .max(1)
-}
+    pub(crate) fn sidebar_content_contains(
+        pointer_x: f32,
+        pointer_y: f32,
+        window_height: usize,
+    ) -> bool {
+        FrameLayout::sidebar_content_local_x(pointer_x).is_some()
+            && FrameLayout::sidebar_content_local_y(pointer_y, window_height).is_some()
+    }
 
-pub(crate) fn preview_viewport_height(window_height: usize) -> usize {
-    window_height.saturating_sub(HEADER_HEIGHT + PREVIEW_CONTENT_INSET * 2 + STATUS_BAR_HEIGHT)
-}
+    pub(crate) fn preview_content_width(window_width: usize) -> usize {
+        window_width
+            .saturating_sub(SIDEBAR_WIDTH + PREVIEW_CONTENT_INSET * 2)
+            .max(1)
+    }
 
-#[cfg(test)]
-pub(crate) fn preview_content_height(window_height: usize) -> usize {
-    preview_viewport_height(window_height)
-}
+    pub(crate) fn preview_viewport_height(window_height: usize) -> usize {
+        window_height.saturating_sub(HEADER_HEIGHT + PREVIEW_CONTENT_INSET * 2 + STATUS_BAR_HEIGHT)
+    }
 
-pub(crate) fn preview_status_y(window_height: usize) -> usize {
-    window_height.saturating_sub(STATUS_BAR_HEIGHT.saturating_sub(8))
+    #[cfg(test)]
+    pub(crate) fn preview_content_height(window_height: usize) -> usize {
+        FrameLayout::preview_viewport_height(window_height)
+    }
+
+    pub(crate) fn preview_status_y(window_height: usize) -> usize {
+        window_height.saturating_sub(STATUS_BAR_HEIGHT.saturating_sub(STATUS_OVERLAP))
+    }
 }
 
 #[cfg(test)]

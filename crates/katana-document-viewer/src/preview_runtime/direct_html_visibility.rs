@@ -1,5 +1,7 @@
 pub(crate) struct DirectHtmlVisibility;
 
+const CLOSING_TAG_PREFIX_LENGTH: usize = 3;
+
 impl DirectHtmlVisibility {
     pub(crate) fn visible_lines(content: &str) -> Vec<String> {
         let visible_content = strip_hidden_blocks(content);
@@ -95,7 +97,7 @@ fn remove_block(content: &str, tag: &str) -> String {
         let Some(close_relative) = lower[body_start..].find(&format!("</{tag}>")) else {
             break;
         };
-        let end = body_start + close_relative + tag.len() + 3;
+        let end = body_start + close_relative + tag.len() + CLOSING_TAG_PREFIX_LENGTH;
         stripped.push_str(&content[cursor..start]);
         cursor = end;
     }

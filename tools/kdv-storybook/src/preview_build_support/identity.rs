@@ -1,5 +1,7 @@
 use super::*;
 
+const MARKER_BYTES: usize = 3;
+
 impl PreviewBuildSupport {
     pub(crate) fn kdv_theme(dark: bool) -> KdvThemeSnapshot {
         let mut theme = if dark {
@@ -68,7 +70,7 @@ impl PreviewBuildSupport {
 
     pub(super) fn starts_with_windows_drive(value: &str) -> bool {
         let bytes = value.as_bytes();
-        bytes.len() >= 3
+        bytes.len() >= MARKER_BYTES
             && bytes[0].is_ascii_alphabetic()
             && bytes[1] == b':'
             && matches!(bytes[2], b'/' | b'\\')

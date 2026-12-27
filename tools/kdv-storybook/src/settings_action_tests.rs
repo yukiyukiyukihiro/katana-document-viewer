@@ -3,6 +3,9 @@ use crate::sidebar_settings_state::StorybookSettingsState;
 use katana_document_viewer::{ViewerInteractionConfig, ViewerMode, ViewerTypographyConfig};
 use katana_ui_core::molecule::SettingsListAction;
 
+const VIEWPORT_WIDTH: usize = 320;
+const VIEWPORT_HEIGHT: usize = 240;
+
 #[test]
 fn toggle_dark_uses_kuc_settings_action_result() -> Result<(), Box<dyn std::error::Error>> {
     let mut dark = true;
@@ -51,49 +54,53 @@ fn select_mode_uses_kuc_settings_action_result() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn interaction_toggles_use_kuc_settings_action_result() -> Result<(), Box<dyn std::error::Error>> {
-    let cases = [
-        (
-            StorybookSettingsField::Hover,
-            is_hover_highlight_enabled as fn(&ViewerInteractionConfig) -> bool,
-        ),
-        (
-            StorybookSettingsField::Selection,
-            is_selection_enabled as fn(&ViewerInteractionConfig) -> bool,
-        ),
+    type Enabled = fn(&ViewerInteractionConfig) -> bool;
+    let cases: [(StorybookSettingsField, Enabled); 5] = [
+        (StorybookSettingsField::Hover, is_hover_highlight_enabled),
+        (StorybookSettingsField::Selection, is_selection_enabled),
         (
             StorybookSettingsField::ImageControls,
-            is_image_controls_enabled as fn(&ViewerInteractionConfig) -> bool,
+            is_image_controls_enabled,
         ),
         (
             StorybookSettingsField::DiagramControls,
-            is_diagram_controls_enabled as fn(&ViewerInteractionConfig) -> bool,
+            is_diagram_controls_enabled,
         ),
         (
             StorybookSettingsField::CodeControls,
-            is_code_controls_enabled as fn(&ViewerInteractionConfig) -> bool,
+            is_code_controls_enabled,
         ),
     ];
 
     for (field, is_enabled) in cases {
-        let mut dark = true;
-        let mut mode = ViewerMode::Document;
-        let mut interaction = ViewerInteractionConfig::default();
-        let mut typography = ViewerTypographyConfig::default();
-        let mut settings_state = StorybookSettingsState::default();
-
-        StorybookSettingsAction::apply_field(
-            field,
-            request(
-                &mut dark,
-                &mut mode,
-                &mut interaction,
-                &mut typography,
-                &mut settings_state,
-            ),
-        )?;
-
-        assert!(!is_enabled(&interaction), "{field:?} did not toggle off");
+        assert_toggle(field, is_enabled)?;
     }
+    Ok(())
+}
+
+fn assert_toggle(
+    field: StorybookSettingsField,
+    is_enabled: fn(&ViewerInteractionConfig) -> bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut dark = true;
+    let mut mode = ViewerMode::Document;
+    let mut interaction = ViewerInteractionConfig::default();
+    let mut typography = ViewerTypographyConfig::default();
+    let mut settings_state = StorybookSettingsState::default();
+
+    StorybookSettingsAction::apply_field(
+        field,
+        request(
+            &mut dark,
+            &mut mode,
+            &mut interaction,
+            &mut typography,
+            &mut settings_state,
+        ),
+    )?;
+
+    assert!(!is_enabled(&interaction), "{field:?} did not toggle off");
+
     Ok(())
 }
 
@@ -159,8 +166,8 @@ fn request<'a>(
         interaction,
         typography,
         settings_state,
-        width: 320,
-        height: 240,
+        width: VIEWPORT_WIDTH,
+        height: VIEWPORT_HEIGHT,
     }
 }
 

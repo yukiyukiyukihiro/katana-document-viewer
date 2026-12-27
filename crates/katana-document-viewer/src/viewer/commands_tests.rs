@@ -3,6 +3,9 @@ use katana_markdown_model::{
     ByteRange, KmmNodeId, LineColumn, LineColumnRange, RawSnippet, SourceSpan,
 };
 
+const TARGET_RECT_WIDTH: f32 = 30.0;
+const TARGET_RECT_HEIGHT: f32 = 12.0;
+
 #[test]
 fn converts_task_state_marker_to_variant() {
     assert_eq!(
@@ -131,8 +134,8 @@ fn target(node_id: &str) -> crate::viewer::ViewerTarget {
         rect: crate::viewer::ViewerRect {
             x: 1.0,
             y: 2.0,
-            width: 30.0,
-            height: 12.0,
+            width: TARGET_RECT_WIDTH,
+            height: TARGET_RECT_HEIGHT,
         },
     }
 }

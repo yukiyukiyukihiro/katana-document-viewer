@@ -67,18 +67,18 @@ impl StorybookAssetJob {
 
     #[must_use]
     pub fn try_recv(&self) -> Option<Result<PreviewAssetSceneEvent, String>> {
-        if let Ok(result) = self.receiver.try_recv() {
-            return Some(result);
-        }
-        if self.started_at.elapsed() <= self.timeout {
-            return None;
-        }
-        self.cancel();
-        Some(Err(format!(
-            "asset job timed out after {}ms: scope={}",
-            self.timeout.as_millis(),
-            self.scope_key
-        )))
+        let Ok(result) = self.receiver.try_recv() else {
+            if self.started_at.elapsed() <= self.timeout {
+                return None;
+            }
+            self.cancel();
+            return Some(Err(format!(
+                "asset job timed out after {}ms: scope={}",
+                self.timeout.as_millis(),
+                self.scope_key
+            )));
+        };
+        Some(result)
     }
 
     pub fn cancel(&self) {

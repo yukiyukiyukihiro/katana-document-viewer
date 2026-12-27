@@ -29,11 +29,14 @@ pub(super) fn preview_origin_fixture() -> ViewerInput {
             Vec::new(),
         )],
     );
-    input_with_font_size(vec![heading, paragraph], 14)
+    input_with_font_size(
+        vec![heading, paragraph],
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
+    )
 }
 
 pub(super) fn input_with_nodes(nodes: Vec<KmmNode>) -> ViewerInput {
-    input_with_font_size(nodes, 24)
+    input_with_font_size(nodes, crate::viewer::VIEWER_TEST_TEXT_FONT_SIZE)
 }
 
 pub(super) fn input_with_font_size(nodes: Vec<KmmNode>, preview_font_size: u16) -> ViewerInput {
@@ -59,8 +62,8 @@ pub(super) fn input_with_font_size(nodes: Vec<KmmNode>, preview_font_size: u16) 
         interaction: ViewerInteractionConfig::default(),
         typography: crate::ViewerTypographyConfig { preview_font_size },
         viewport: ViewerViewport {
-            width: 640.0,
-            height: 320.0,
+            width: crate::viewer::VIEWER_CAPTURE_WIDTH,
+            height: crate::viewer::VIEWER_CAPTURE_HEIGHT,
         },
         search: ViewerSearchState::default(),
     }

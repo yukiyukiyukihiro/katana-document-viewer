@@ -1,14 +1,13 @@
 use super::StorybookMouse;
-use super::mouse_test_support::{
-    WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_media_action, sample_basic_scene,
-};
+use super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
+use crate::mouse::mouse_test_support::MouseFixture;
 use katana_document_viewer::{CopyTextSource, HostCommand, ViewerCommand};
 
 #[test]
 fn mouse_left_click_on_code_copy_returns_host_copy_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_media_action(&scene, "copy-code")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "copy-code")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,

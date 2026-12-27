@@ -1,5 +1,7 @@
 use katana_document_viewer::{ViewerTarget, ViewerTaskState};
 
+const MAX_TITLE_CHARS: usize = 48;
+
 pub(crate) struct StorybookTaskStateChangeInput<'a> {
     pub(crate) document_id: &'a str,
     pub(crate) target: &'a ViewerTarget,
@@ -101,7 +103,7 @@ fn marker_label(value: Option<ViewerTaskState>) -> String {
 
 fn compact_source_preview(value: &str) -> String {
     let trimmed = value.trim();
-    if trimmed.chars().count() <= 48 {
+    if trimmed.chars().count() <= MAX_TITLE_CHARS {
         return trimmed.to_string();
     }
     format!("{}...", trimmed.chars().take(48).collect::<String>())

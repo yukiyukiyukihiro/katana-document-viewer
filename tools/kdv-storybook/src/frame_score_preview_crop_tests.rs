@@ -16,10 +16,14 @@ use input_contract::{
 
 #[path = "frame_score_preview_crop_provenance.rs"]
 mod provenance;
+#[path = "frame_score_preview_crop_table_positions.rs"]
+mod table_positions;
+use table_positions::{linux_reference_table_gap, stable_table_header_fill_starts};
+#[path = "frame_score_preview_crop_resample.rs"]
+mod resample;
 use provenance::{
     ContentBand, LocalBadgeMetrics, LocalRuleHeadingMetrics, LocalTextMetrics, PreviewCrop,
-    PreviewCropRender, linux_reference_table_gap, sample_badge_targets,
-    stable_table_header_fill_starts, within_percent,
+    PreviewCropRender, sample_badge_targets, within_percent,
 };
 
 #[path = "frame_score_preview_crop_table.rs"]
@@ -102,3 +106,7 @@ fn storybook_current_katana_diagrams_crop_visual_score() -> Result<(), Box<dyn s
 fn storybook_current_katana_sample_crop_visual_score() -> Result<(), Box<dyn std::error::Error>> {
     assert_current_preview_crop_score("katana/sample.md", false)
 }
+
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+#[path = "frame_score_linux_origins.rs"]
+mod linux_origins;

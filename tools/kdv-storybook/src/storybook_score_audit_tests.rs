@@ -2,10 +2,7 @@ use super::frame::FrameRenderRequest;
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
 use crate::frame::StorybookFrameRenderer;
-use crate::layout::{
-    HEADER_HEIGHT, PREVIEW_CONTENT_INSET, SIDEBAR_WIDTH as SIDEBAR_WIDTH_LAYOUT,
-    preview_content_width,
-};
+use crate::layout::{HEADER_HEIGHT, PREVIEW_CONTENT_INSET, SIDEBAR_WIDTH as SIDEBAR_WIDTH_LAYOUT};
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::mouse::StorybookHostActionHits;
 use crate::palette::StorybookPalette;
@@ -61,13 +58,16 @@ fn frame_action_hit(
     scene: &PreviewScene,
     action: &str,
 ) -> Result<UiTreeHostActionHit, std::io::Error> {
-    StorybookHostActionHits::hits_for_preview_width(scene, preview_content_width(FRAME_WIDTH))
-        .into_iter()
-        .find(|hit| {
-            StorybookMediaHostAction::from_host_action_plan(&hit.action)
-                .is_some_and(|media_action| media_action.into_viewer_action().command == action)
-        })
-        .ok_or_else(|| std::io::Error::other(format!("missing media control action: {action}")))
+    StorybookHostActionHits::hits_for_preview_width(
+        scene,
+        crate::layout::FrameLayout::preview_content_width(FRAME_WIDTH),
+    )
+    .into_iter()
+    .find(|hit| {
+        StorybookMediaHostAction::from_host_action_plan(&hit.action)
+            .is_some_and(|media_action| media_action.into_viewer_action().command == action)
+    })
+    .ok_or_else(|| std::io::Error::other(format!("missing media control action: {action}")))
 }
 
 fn frame_action_center(hit: &UiTreeHostActionHit) -> (usize, usize) {

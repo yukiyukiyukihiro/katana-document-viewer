@@ -1,6 +1,6 @@
 use super::{
-    Canvas, FrameLoopChanges, StorybookError, StorybookFrameRenderer, StorybookWindow, Window,
-    storybook_scale_factor,
+    Canvas, FrameLoopChanges, StorybookError, StorybookFrameCache, StorybookFrameRenderer,
+    StorybookWindow, Window, storybook_scale_factor,
 };
 
 impl StorybookWindow {
@@ -71,34 +71,50 @@ impl StorybookWindow {
                 "frame cache missing before preview redraw".to_string(),
             ));
         };
-        {
-            let request = self.frame_render_request(width, height);
-            let rendered_scroll_y = frame.rendered_scroll_y();
-            let scroll_redraw =
-                if self.text_selection_start.is_none() && self.text_selection_end.is_none() {
-                    frame.ensure_presented_frame(width, height);
-                    StorybookFrameRenderer::redraw_preview_scroll_delta_with_result(
-                        frame.canvas_mut_preserving_presented(),
-                        &request,
-                        rendered_scroll_y,
-                    )
-                } else {
-                    None
-                };
-            let can_scroll_redraw = scroll_redraw
-                .is_some_and(|redraw| frame.update_presented_scroll_region(width, height, redraw));
-            if scroll_redraw.is_none() || !can_scroll_redraw {
-                frame.invalidate_presented();
-                StorybookFrameRenderer::redraw_preview(frame.canvas_mut(), &request);
-            }
-            frame.set_rendered_scroll_y(self.scroll_y);
+        self.redraw_presented_scroll_region(&mut frame, width, height);
+        self.finish_presented_preview_redraw(&mut frame, width, height);
+        self.frame_cache = Some(frame);
+        Ok(())
+    }
+
+    fn redraw_presented_scroll_region(
+        &mut self,
+        frame: &mut StorybookFrameCache,
+        width: usize,
+        height: usize,
+    ) {
+        let request = self.frame_render_request(width, height);
+        let rendered_scroll_y = frame.rendered_scroll_y();
+        let scroll_redraw =
+            if self.text_selection_start.is_none() && self.text_selection_end.is_none() {
+                frame.ensure_presented_frame(width, height);
+                StorybookFrameRenderer::redraw_preview_scroll_delta_with_result(
+                    frame.canvas_mut_preserving_presented(),
+                    &request,
+                    rendered_scroll_y,
+                )
+            } else {
+                None
+            };
+        let can_scroll_redraw = scroll_redraw
+            .is_some_and(|redraw| frame.update_presented_scroll_region(width, height, redraw));
+        if scroll_redraw.is_none() || !can_scroll_redraw {
+            frame.invalidate_presented();
+            StorybookFrameRenderer::redraw_preview(frame.canvas_mut(), &request);
         }
+        frame.set_rendered_scroll_y(self.scroll_y);
+    }
+
+    fn finish_presented_preview_redraw(
+        &mut self,
+        frame: &mut StorybookFrameCache,
+        width: usize,
+        height: usize,
+    ) {
         if self.text_selection_start.is_some() || self.text_selection_end.is_some() {
             self.draw_text_selection(frame.canvas_mut());
         }
         self.start_deferred_asset_job_for_current_viewport(width, height);
-        self.frame_cache = Some(frame);
-        Ok(())
     }
 
     pub(super) fn presented_frame_for_current_window(

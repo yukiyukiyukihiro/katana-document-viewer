@@ -3,6 +3,10 @@ use crate::browser_session::browser_session_types::BrowserSessionCommand;
 use katana_render_runtime::{HtmlBrowserInput, HtmlBrowserViewport};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+const BURST_COMMAND_COUNT: usize = 4_097;
+const POINTER_Y: f32 = 10.0;
+const RESIZE_WIDTH_BASE: u32 = 640;
+const RESIZE_HEIGHT: u32 = 480;
 
 #[test]
 fn interleaved_continuous_burst_is_bounded_by_a_discrete_barrier() -> TestResult {
@@ -32,12 +36,12 @@ fn interleaved_continuous_burst_is_bounded_by_a_discrete_barrier() -> TestResult
 }
 
 fn enqueue_interleaved_burst(commands: &BrowserSessionCommandQueue) -> TestResult {
-    for index in 0..4_097 {
-        commands.enqueue(pointer_move(index as f32, 10.0))?;
+    for index in 0..BURST_COMMAND_COUNT {
+        commands.enqueue(pointer_move(index as f32, POINTER_Y))?;
         commands.enqueue(scroll(1.0, -1.0))?;
         commands.enqueue(BrowserSessionCommand::Resize(HtmlBrowserViewport::new(
-            640 + index,
-            480,
+            RESIZE_WIDTH_BASE + index as u32,
+            RESIZE_HEIGHT,
             1.0,
         )?))?;
         commands.enqueue(BrowserSessionCommand::Refresh)?;

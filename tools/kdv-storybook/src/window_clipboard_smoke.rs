@@ -5,12 +5,14 @@ use image::ImageEncoder;
 use katana_document_viewer::{ViewerMode, ViewerSlideshowControlAction};
 use std::path::{Path, PathBuf};
 
+const MIN_CHANGED_PIXELS: usize = 64;
+
 pub(super) fn require_frame_diff(
     before: &crate::canvas::Canvas,
     after: &crate::canvas::Canvas,
     message: &str,
 ) -> Result<(), StorybookError> {
-    if pixel_diff_count(before, after) <= 64 {
+    if pixel_diff_count(before, after) <= MIN_CHANGED_PIXELS {
         return Err(message.to_string().into());
     }
     Ok(())

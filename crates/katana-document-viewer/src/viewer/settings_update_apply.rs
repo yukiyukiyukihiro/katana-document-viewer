@@ -110,7 +110,9 @@ fn font_size_from_label(value: &str) -> u16 {
 }
 
 fn clamp_font_size(value: i64) -> u16 {
-    value.clamp(12, 32) as u16
+    const MIN_PREVIEW_FONT_SIZE: i64 = 12;
+    const MAX_PREVIEW_FONT_SIZE: i64 = 32;
+    value.clamp(MIN_PREVIEW_FONT_SIZE, MAX_PREVIEW_FONT_SIZE) as u16
 }
 
 #[cfg(test)]

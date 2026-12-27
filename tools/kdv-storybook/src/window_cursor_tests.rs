@@ -2,7 +2,8 @@ use super::StorybookWindow;
 use super::window_cursor::StorybookCursorStyle;
 use crate::args::StorybookArgs;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::sidebar_content_x;
+use crate::layout::FrameLayout;
+
 use crate::preview::PreviewBuilder;
 use katana_ui_core::render_model::UiCursor;
 use std::path::PathBuf;
@@ -20,8 +21,12 @@ fn sidebar_hover_uses_pointer_cursor_for_kuc_tree_hit() {
         PreviewBuilder::default(),
     );
 
-    let cursor =
-        storybook.cursor_for_canvas_point(sidebar_content_x() as f32 + 24.0, 33.0, 1000, 900);
+    let cursor = storybook.cursor_for_canvas_point(
+        FrameLayout::sidebar_content_x() as f32 + 24.0,
+        33.0,
+        1000,
+        900,
+    );
 
     assert_eq!(UiCursor::Pointer, cursor);
 }

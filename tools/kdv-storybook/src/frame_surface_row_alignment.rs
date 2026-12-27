@@ -1,6 +1,8 @@
 use super::content_bounds::ContentBounds;
 use super::{CONTENT_DISTANCE_THRESHOLD, PERCENT_SCALE, RGB_CHANNELS};
 
+const MAX_LOSS_BANDS: usize = 12;
+
 const ROW_TOLERANCE: usize = 2;
 const ROW_PROFILE_TILE_WIDTH: usize = 4;
 
@@ -88,10 +90,14 @@ impl RowAlignment {
         if let Some(band) = current {
             bands.push(band);
         }
-        bands.sort_by_key(|band| std::cmp::Reverse(band.loss));
-        bands.truncate(12);
-        bands
+        finalize_loss_bands(bands)
     }
+}
+
+fn finalize_loss_bands(mut bands: Vec<RowLossBand>) -> Vec<RowLossBand> {
+    bands.sort_by_key(|band| std::cmp::Reverse(band.loss));
+    bands.truncate(MAX_LOSS_BANDS);
+    bands
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

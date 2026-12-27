@@ -68,7 +68,7 @@ impl ViewerImageSurfaceFactory {
         max_width: u32,
         root_font_size: Option<f32>,
         content_scale: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> String {
         format!(
             "{}:bytes={}:max_width={}:root_font={}:scale={}:background={}:renderer={}",

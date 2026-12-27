@@ -6,6 +6,7 @@ use crate::multi_format::{
 };
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+const SIZING_CACHE_BYTES: u64 = 16 * 1024 * 1024;
 
 #[test]
 fn pdf_failed_persistence_does_not_leave_a_live_page_hit() -> TestResult {
@@ -33,7 +34,7 @@ fn rendered_pdf_entry_bytes(
 ) -> TestResult<u64> {
     let cache = PersistentDocumentCache::new(
         root.join("sizing-cache"),
-        16 * 1024 * 1024,
+        SIZING_CACHE_BYTES,
         "live-v1".into(),
     )?;
     let mut session =

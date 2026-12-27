@@ -30,7 +30,6 @@ mod test_modules;
 
 #[cfg(test)]
 pub(crate) use frame_cache::cached_test_sidebar;
-pub(crate) use frame_geometry::{fullscreen_area, preview_area};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PreviewScrollRedraw {

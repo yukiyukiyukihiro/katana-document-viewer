@@ -1,5 +1,6 @@
 use super::support::{first_target_containing, storybook};
-use crate::layout::preview_viewport_height;
+use crate::layout::FrameLayout;
+
 use katana_document_viewer::{ViewerCommand, ViewerCommandFactory};
 
 #[test]
@@ -40,7 +41,7 @@ fn link_command_with_internal_anchor_scrolls_to_footnote() -> Result<(), Box<dyn
 
     assert!(storybook.apply_viewer_command(&command));
 
-    let viewport_height = preview_viewport_height(900) as f32;
+    let viewport_height = FrameLayout::preview_viewport_height(900) as f32;
     let scene = storybook.scene.as_ref().ok_or("scene missing")?;
     let max_scroll_y = (scene.content_height - viewport_height).max(0.0);
     let expected = footnote_y.min(max_scroll_y).max(0.0);
@@ -59,7 +60,7 @@ fn scroll_to_heading_command_scrolls_to_target() -> Result<(), Box<dyn std::erro
 
     assert!(storybook.apply_viewer_command(&command));
 
-    let viewport_height = preview_viewport_height(900) as f32;
+    let viewport_height = FrameLayout::preview_viewport_height(900) as f32;
     let scene = storybook.scene.as_ref().ok_or("scene missing")?;
     let max_scroll_y = (scene.content_height - viewport_height).max(0.0);
     let expected = footnote_y.min(max_scroll_y).max(0.0);

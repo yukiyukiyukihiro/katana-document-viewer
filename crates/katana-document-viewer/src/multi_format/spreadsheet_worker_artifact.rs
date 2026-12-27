@@ -141,13 +141,17 @@ pub struct SpreadsheetViewerLimits {
     pub max_materialized_cells: usize,
 }
 
+const MAX_SHEETS: usize = 256;
+const MAX_LOGICAL_CELLS: usize = 25_000_000;
+const MAX_MATERIALIZED_CELLS: usize = 4_096;
+
 impl SpreadsheetViewerLimits {
     #[must_use]
     pub const fn strict() -> Self {
         Self {
-            max_sheets: 256,
-            max_logical_cells: 25_000_000,
-            max_materialized_cells: 4_096,
+            max_sheets: MAX_SHEETS,
+            max_logical_cells: MAX_LOGICAL_CELLS,
+            max_materialized_cells: MAX_MATERIALIZED_CELLS,
         }
     }
 }

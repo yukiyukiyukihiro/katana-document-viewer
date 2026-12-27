@@ -5,6 +5,7 @@ const BASE_CODE_LINE_HEIGHT: f32 = 34.0;
 const BASE_CODE_MIN_BOX_HEIGHT: f32 = 56.0;
 const CODE_VERTICAL_PADDING: f32 = 6.0;
 const CODE_BLOCK_MARGIN: f32 = 14.0;
+const MIN_CODE_FONT_SIZE: u16 = 10;
 
 pub struct ViewerCodeBlockMetrics;
 
@@ -20,7 +21,10 @@ impl ViewerCodeBlockMetrics {
 
     #[must_use]
     pub fn code_scale(typography: ViewerTypographyConfig) -> f32 {
-        let code_font_size = typography.preview_font_size.saturating_sub(2).max(10);
+        let code_font_size = typography
+            .preview_font_size
+            .saturating_sub(2)
+            .max(MIN_CODE_FONT_SIZE);
         Self::code_scale_from_font_size(f32::from(code_font_size))
     }
 

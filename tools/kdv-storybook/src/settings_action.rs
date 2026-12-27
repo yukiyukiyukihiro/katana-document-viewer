@@ -48,7 +48,7 @@ impl StorybookSettingsAction {
         field: StorybookSettingsField,
         request: StorybookSettingsRequest<'_>,
     ) -> Result<bool, Box<dyn std::error::Error>> {
-        let list = sidebar_settings::settings_list(
+        let list = sidebar_settings::SettingsPanel::settings_list(
             request.scene,
             *request.dark,
             request.interaction,
@@ -70,7 +70,7 @@ impl StorybookSettingsAction {
         request: StorybookSettingsRequest<'_>,
     ) -> Result<StorybookSettingsApplyResult, Box<dyn std::error::Error>> {
         let field = update.field;
-        let mut list = sidebar_settings::settings_list(
+        let mut list = sidebar_settings::SettingsPanel::settings_list(
             request.scene,
             *request.dark,
             request.interaction,
@@ -103,7 +103,7 @@ impl StorybookSettingsAction {
         action: SettingsListAction,
         request: StorybookSettingsRequest<'_>,
     ) -> Result<StorybookSettingsApplyResult, Box<dyn std::error::Error>> {
-        let mut list = sidebar_settings::settings_list(
+        let mut list = sidebar_settings::SettingsPanel::settings_list(
             request.scene,
             *request.dark,
             request.interaction,

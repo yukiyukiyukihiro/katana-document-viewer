@@ -37,6 +37,8 @@ class ContractTests(unittest.TestCase):
             "storybook-acceptance-validators.sh",
             "storybook-acceptance-generate.sh",
             "storybook-acceptance-crops.sh",
+            "storybook-acceptance-spacing.sh",
+            "verify-storybook-spacing.sh",
             "storybook-acceptance-manifest.sh",
         }
         for name in capture_helpers:

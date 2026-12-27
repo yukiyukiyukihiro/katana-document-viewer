@@ -48,7 +48,7 @@ storybook-window-slideshow-screenshot-smoke:
     {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-slideshow-screenshot-smoke --screenshot-output target/kdv-storybook-window-slideshow-smoke.png && test -s target/kdv-storybook-window-slideshow-smoke.png && test -s target/kdv-storybook-window-slideshow-smoke-mode.png && test -s target/kdv-storybook-window-slideshow-smoke-next.png && test -s target/kdv-storybook-window-slideshow-smoke-previous.png && test -s target/kdv-storybook-window-slideshow-smoke-close.png
 
 storybook-window-sidebar-screenshot-smoke:
-    {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --screenshot-output target/kdv-storybook-window-sidebar-smoke.png
+    {{RTK_CMD}}python3 scripts/release/capture_sidebar_frames.py {{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --screenshot-output target/kdv-storybook-window-sidebar-smoke.png
     test -s target/kdv-storybook-window-sidebar-smoke.png
     test -s target/kdv-storybook-window-sidebar-smoke-file-hover.png
     test -s target/kdv-storybook-window-sidebar-smoke-file-click.png
@@ -56,7 +56,7 @@ storybook-window-sidebar-screenshot-smoke:
     test -s target/kdv-storybook-window-sidebar-smoke-settings-click.png
 
 storybook-window-sidebar-narrow-screenshot-smoke:
-    {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --width 816 --height 518 --screenshot-output target/kdv-storybook-window-sidebar-narrow-smoke.png
+    {{RTK_CMD}}python3 scripts/release/capture_sidebar_frames.py {{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --width 816 --height 518 --screenshot-output target/kdv-storybook-window-sidebar-narrow-smoke.png
     test -s target/kdv-storybook-window-sidebar-narrow-smoke.png
     test -s target/kdv-storybook-window-sidebar-narrow-smoke-file-hover.png
     test -s target/kdv-storybook-window-sidebar-narrow-smoke-file-click.png
@@ -115,7 +115,7 @@ storybook-window-sidebar-large-screenshot-smoke:
         export "CARGO_TARGET_${host}_RUNNER=strace -f -ttt -yy -s 512 -e trace=%file -o $KDV_SIDEBAR_FILE_TRACE"
     fi
     # 失敗時の発生元だけを追跡し、通常検査や性能計測には影響させない。
-    DEBUG=true {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --width 2048 --height 1496 --screenshot-output "$output"
+    DEBUG=true {{RTK_CMD}}python3 scripts/release/capture_sidebar_frames.py {{CARGO}} run --release --locked -p kdv-storybook -- --window-sidebar-screenshot-smoke --width 2048 --height 1496 --screenshot-output "$output"
     test -s target/kdv-storybook-window-sidebar-large-smoke.png
     test -s target/kdv-storybook-window-sidebar-large-smoke-file-hover.png
     test -s target/kdv-storybook-window-sidebar-large-smoke-file-click.png
@@ -147,6 +147,7 @@ storybook-acceptance-artifact:
     {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-hover-screenshot-smoke --window-smoke-fixture direct/html-margin-left.html --screenshot-output target/kdv-storybook-window-html-margin-smoke.png && test -s target/kdv-storybook-window-html-margin-smoke.png && test -s target/kdv-storybook-window-html-margin-smoke-hover.png
     {{RTK_CMD}}just storybook-window-footnote-screenshot-smoke
     {{RTK_CMD}}just storybook-window-table-screenshot-smoke
+    {{RTK_CMD}}bash scripts/release/verify-storybook-spacing.sh
     {{RTK_CMD}}just storybook-window-code-copy-screenshot-smoke
     {{RTK_CMD}}just storybook-window-selection-screenshot-smoke
     {{RTK_CMD}}just storybook-window-diagram-screenshot-smoke
@@ -159,7 +160,7 @@ storybook-acceptance-artifact:
 
 # 正式受入と同じ設定・出力先で参照スコアを先行検証する。
 storybook-reference-score-artifact:
-    {{RTK_CMD}}env KDV_STORYBOOK_PREVIEW_CROP_DUMP_DIR="{{REPO_ROOT}}/target/acceptance/preview-crop-reference" {{CARGO}} test -p kdv-storybook --locked storybook_score_visual_uses_katana_ -- --test-threads=1
+    {{RTK_CMD}}env KDV_STORYBOOK_PREVIEW_CROP_DUMP_DIR="{{REPO_ROOT}}/target/acceptance/preview-crop-reference" python3 scripts/maintenance/reference_score.py {{CARGO}} test -p kdv-storybook --locked storybook_score_visual_uses_katana_ -- --test-threads=1
 
 storybook-live-acceptance-artifact:
     {{RTK_CMD}}{{CARGO}} build --release --locked -p kdv-storybook

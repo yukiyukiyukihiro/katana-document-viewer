@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 #[test]
 fn direct_image_asset_job_reaches_image_surface() -> Result<(), Box<dyn std::error::Error>> {
@@ -80,11 +81,11 @@ fn scene_viewport_matches_rendered_preview_content_area() -> Result<(), Box<dyn 
     let scroll_area = &scene.tree.root().props().scroll_area;
 
     assert_eq!(
-        preview_content_width(1000) as u32,
+        FrameLayout::preview_content_width(1000) as u32,
         scroll_area.viewport_width
     );
     assert_eq!(
-        preview_content_height(900) as u32,
+        FrameLayout::preview_content_height(900) as u32,
         scroll_area.viewport_height
     );
     Ok(())

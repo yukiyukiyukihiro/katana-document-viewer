@@ -3,6 +3,9 @@ use katana_document_viewer::{ViewerInteractionConfig, ViewerTaskState, ViewerVie
 use katana_ui_core::render_model::UiIconProps;
 use std::collections::BTreeMap;
 
+const VIEWER_WIDTH: f32 = 640.0;
+const VIEWER_HEIGHT: f32 = 480.0;
+
 #[test]
 fn interaction_changes_render_config() {
     let expected = ViewerInteractionConfig {
@@ -16,8 +19,8 @@ fn interaction_changes_render_config() {
     let config = KucViewerConfig::new(
         "viewer",
         ViewerViewport {
-            width: 640.0,
-            height: 480.0,
+            width: VIEWER_WIDTH,
+            height: VIEWER_HEIGHT,
         },
     )
     .interaction(expected.clone());
@@ -33,8 +36,8 @@ fn diagram_viewports_assigns_map() {
     let config = KucViewerConfig::new(
         "viewer",
         ViewerViewport {
-            width: 640.0,
-            height: 480.0,
+            width: VIEWER_WIDTH,
+            height: VIEWER_HEIGHT,
         },
     )
     .diagram_viewports(diagram_viewports.clone());
@@ -50,8 +53,8 @@ fn task_state_overrides_assigns_map() {
     let config = KucViewerConfig::new(
         "viewer",
         ViewerViewport {
-            width: 640.0,
-            height: 480.0,
+            width: VIEWER_WIDTH,
+            height: VIEWER_HEIGHT,
         },
     )
     .task_state_overrides(task_state_overrides.clone());
@@ -61,11 +64,16 @@ fn task_state_overrides_assigns_map() {
 
 #[test]
 fn media_control_icons_defaults_to_katana_preset_and_accepts_override() {
+    default_media_control_icon_is_katana_preset();
+    media_control_icon_override_is_applied();
+}
+
+fn default_media_control_icon_is_katana_preset() {
     let default_config = KucViewerConfig::new(
         "viewer",
         ViewerViewport {
-            width: 640.0,
-            height: 480.0,
+            width: VIEWER_WIDTH,
+            height: VIEWER_HEIGHT,
         },
     );
     assert!(
@@ -75,15 +83,17 @@ fn media_control_icons_defaults_to_katana_preset_and_accepts_override() {
             .svg_source
             .contains(r#"polyline points="4 10 8 4 12 10""#)
     );
+}
 
+fn media_control_icon_override_is_applied() {
     let icon = UiIconProps::new("<svg><path d=\"M1 1\"/></svg>")
         .role("surface.pan-up")
         .view_box("0 0 24 24");
     let config = KucViewerConfig::new(
         "viewer",
         ViewerViewport {
-            width: 640.0,
-            height: 480.0,
+            width: VIEWER_WIDTH,
+            height: VIEWER_HEIGHT,
         },
     )
     .media_control_icons(

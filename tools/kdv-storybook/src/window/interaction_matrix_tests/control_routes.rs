@@ -1,4 +1,5 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 pub(super) fn assert_tree_view_select_and_toggle() -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_catalog()?;
@@ -62,9 +63,18 @@ pub(super) fn assert_settings_toggle_and_select() -> Result<(), Box<dyn std::err
 
 pub(super) fn assert_document_link_task_and_accordion() -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    assert_document_link(&mut storybook, &scene)?;
+    assert_document_accordion(&mut storybook, &scene)?;
+    assert_document_task(&mut storybook, &scene)?;
+    Ok(())
+}
 
-    let link = pointer_for_link(&scene, "Normal link", "https://github.com")?;
+fn assert_document_link(
+    storybook: &mut super::super::StorybookWindow,
+    scene: &PreviewScene,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let link = MouseFixture::pointer_for_link(scene, "Normal link", "https://github.com")?;
     storybook.scene = Some(scene.clone());
     storybook.scroll_y = link.scroll_y;
     assert_eq!(
@@ -78,11 +88,17 @@ pub(super) fn assert_document_link_task_and_accordion() -> Result<(), Box<dyn st
     );
     assert!(storybook.apply_canvas_click(link.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
     assert_eq!("link", storybook.last_command_label);
+    Ok(())
+}
 
-    let accordion = pointer_for_accordion(&scene)?;
+fn assert_document_accordion(
+    storybook: &mut super::super::StorybookWindow,
+    scene: &PreviewScene,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let accordion = MouseFixture::pointer_for_accordion(scene)?;
     storybook.scroll_y = accordion.scroll_y;
     assert!(storybook.apply_canvas_click(accordion.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
-    let accordion_node_id = first_accordion_override_key(&storybook)?;
+    let accordion_node_id = first_accordion_override_key(storybook)?;
     storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
     let opened_scene = storybook.scene.as_ref().ok_or("scene missing")?;
     assert_eq!(
@@ -90,9 +106,15 @@ pub(super) fn assert_document_link_task_and_accordion() -> Result<(), Box<dyn st
         accordion_open_state(opened_scene.tree.root(), accordion_node_id.as_str()),
         "accordion click must rebuild the KUC scene into open state"
     );
+    Ok(())
+}
 
+fn assert_document_task(
+    storybook: &mut super::super::StorybookWindow,
+    scene: &PreviewScene,
+) -> Result<(), Box<dyn std::error::Error>> {
     storybook.scene = Some(scene.clone());
-    let task = pointer_for_task(&scene, "[ ]")?;
+    let task = MouseFixture::pointer_for_task(scene, "[ ]")?;
     storybook.scroll_y = task.scroll_y;
     assert!(storybook.apply_canvas_click(task.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
     assert_eq!("task", storybook.last_command_label);

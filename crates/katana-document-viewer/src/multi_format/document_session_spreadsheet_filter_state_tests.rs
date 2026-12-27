@@ -1,4 +1,6 @@
 use super::*;
+const TEST_VIEWPORT_WIDTH: u32 = 640;
+const TEST_VIEWPORT_HEIGHT: u32 = 480;
 use crate::ViewerSourceIdentity;
 use std::path::PathBuf;
 
@@ -100,7 +102,7 @@ fn filter_session() -> Result<SpreadsheetDocumentSession, Box<dyn std::error::Er
     Ok(SpreadsheetDocumentSession::open(
         source,
         OfficeWorkerConfig::new(worker_binary_path()?),
-        DocumentViewport::new(640, 480),
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
     )?)
 }
 

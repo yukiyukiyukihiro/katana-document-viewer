@@ -3,6 +3,11 @@ use super::{
     PREVIEW_FONT_SIZE, PreviewBuilder, PreviewCrop, StorybookFixture, UiNode,
     ViewerTypographyConfig, ViewerViewport, score_visual_interaction,
 };
+use crate::preview::PreviewScene;
+
+#[path = "frame_score_preview_crop_heading_tests_layout_support.rs"]
+mod support;
+use support::assert_heading_hover_geometry;
 
 #[test]
 fn final_wrapped_heading_keeps_its_natural_height() -> Result<(), Box<dyn std::error::Error>> {
@@ -32,19 +37,7 @@ fn final_wrapped_heading_keeps_its_natural_height() -> Result<(), Box<dyn std::e
         "final-long.md",
         "短い日本語見出しでも狭い表示幅なら自然に複数行へ折り返されることを確認する回帰用文言",
     )?;
-    let short_height = short
-        .targets
-        .first()
-        .ok_or("short heading target missing")?
-        .rect
-        .height;
-    let long_target = long.targets.first().ok_or("long heading target missing")?;
-    assert!(
-        long_target.rect.height > short_height,
-        "final wrapped heading must keep natural height: {} vs {}",
-        long_target.rect.height,
-        short_height
-    );
+    assert_wrapped_heading_is_taller(&short, &long)?;
     Ok(())
 }
 #[test]
@@ -101,33 +94,8 @@ fn multiple_headings_keep_following_paragraphs_and_scroll_extent()
         },
         score_visual_interaction(),
     )?;
-    let mut previous_bottom = 0.0;
-    for text in [
-        "# First heading",
-        "First paragraph.",
-        "# Second heading",
-        "Second paragraph.",
-        "# Third heading",
-        "Final paragraph.",
-    ] {
-        let target = scene
-            .targets
-            .iter()
-            .find(|target| target.source.raw.text.starts_with(text))
-            .ok_or_else(|| format!("missing target: {text}"))?;
-        assert!(
-            target.rect.y >= previous_bottom,
-            "{text} overlaps the preceding block"
-        );
-        previous_bottom = target.rect.y + target.rect.height;
-    }
-    fn find_scroll(node: &UiNode) -> Option<&UiNode> {
-        if node.kind() == katana_ui_core::render_model::UiNodeKind::ScrollArea {
-            return Some(node);
-        }
-        node.children().iter().find_map(find_scroll)
-    }
-    let scroll = find_scroll(scene.tree.root()).ok_or("scroll area missing")?;
+    let previous_bottom = assert_heading_sequence(&scene)?;
+    let scroll = find_scroll_area(scene.tree.root()).ok_or("scroll area missing")?;
     assert!(scroll.props().scroll_area.content_height as f32 >= previous_bottom);
     Ok(())
 }
@@ -155,41 +123,60 @@ fn heading_hover_preserves_hit_geometry_and_paragraph() -> Result<(), Box<dyn st
                 .starts_with("This document is a comprehensive")
         })
         .ok_or("missing sample paragraph")?;
-    assert_eq!(0.0, heading.rect.x);
-    // 独立 KatanA の見出し高さは Noto 30.4375、游ゴシック 33.625、ヒラギノ 31.5。
-    let title_height = if cfg!(target_os = "linux") {
-        31.0
-    } else if cfg!(target_os = "windows") {
-        34.0
-    } else {
-        32.0
-    };
-    assert_eq!(title_height, heading.rect.height);
-    let hovered = scene
-        .tree
-        .with_hover_surface_for_node_id(Some(&heading.node_id.0.as_str().into()));
-    let hits = KucThemeBridge::document_host_with_typography(
-        scene.theme.clone(),
-        scene.document_typography,
-    )
-    .document_node_hits(
-        hovered.root(),
-        katana_ui_core_storybook::UiTreeRenderArea {
-            x: 0,
-            y: 0,
-            width: KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH,
-            height: KATANA_PREVIEW_CONTENT_LOGICAL_HEIGHT,
-            scroll_y: 0.0,
-        },
-    );
-    let paragraph_hit = hits
-        .iter()
-        .find(|hit| {
-            hit.semantic_node_id
-                .as_ref()
-                .is_some_and(|id| id.as_str() == paragraph.node_id.0)
-        })
-        .ok_or("hover must retain the paragraph hit")?;
-    assert_eq!(paragraph.rect.y as usize, paragraph_hit.rect.y);
+    assert_heading_hover_geometry(&scene, heading, paragraph)?;
     Ok(())
+}
+
+fn assert_wrapped_heading_is_taller(
+    short: &PreviewScene,
+    long: &PreviewScene,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let short_height = short
+        .targets
+        .first()
+        .ok_or("short heading target missing")?
+        .rect
+        .height;
+    let long_height = long
+        .targets
+        .first()
+        .ok_or("long heading target missing")?
+        .rect
+        .height;
+    assert!(
+        long_height > short_height,
+        "final wrapped heading must keep natural height: {long_height} vs {short_height}"
+    );
+    Ok(())
+}
+
+fn assert_heading_sequence(scene: &PreviewScene) -> Result<f32, Box<dyn std::error::Error>> {
+    let mut previous_bottom = 0.0;
+    for text in [
+        "# First heading",
+        "First paragraph.",
+        "# Second heading",
+        "Second paragraph.",
+        "# Third heading",
+        "Final paragraph.",
+    ] {
+        let target = scene
+            .targets
+            .iter()
+            .find(|target| target.source.raw.text.starts_with(text))
+            .ok_or_else(|| format!("missing target: {text}"))?;
+        assert!(
+            target.rect.y >= previous_bottom,
+            "{text} overlaps the preceding block"
+        );
+        previous_bottom = target.rect.y + target.rect.height;
+    }
+    Ok(previous_bottom)
+}
+
+fn find_scroll_area(node: &UiNode) -> Option<&UiNode> {
+    if node.kind() == katana_ui_core::render_model::UiNodeKind::ScrollArea {
+        return Some(node);
+    }
+    node.children().iter().find_map(find_scroll_area)
 }

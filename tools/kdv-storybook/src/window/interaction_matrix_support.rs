@@ -1,7 +1,8 @@
 use super::super::StorybookWindow;
 use crate::args::StorybookArgs;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::{sidebar_content_height, sidebar_content_width};
+use crate::layout::FrameLayout;
+
 use crate::mouse::mouse_test_support::WINDOW_HEIGHT;
 use crate::preview::PreviewBuilder;
 use crate::settings_action::StorybookSettingsField;
@@ -106,8 +107,8 @@ fn settings_field_request(
         interaction: &storybook.interaction,
         typography: storybook.typography,
         settings_state: &storybook.settings_state,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(WINDOW_HEIGHT),
+        width: FrameLayout::sidebar_content_width(),
+        height: FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
         scroll: storybook.sidebar_scroll,
         field_id: field.id(),
     }
@@ -123,8 +124,8 @@ fn settings_section_request<'a>(
         interaction: &storybook.interaction,
         typography: storybook.typography,
         settings_state: &storybook.settings_state,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(WINDOW_HEIGHT),
+        width: FrameLayout::sidebar_content_width(),
+        height: FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
         scroll: storybook.sidebar_scroll,
         section_id,
     }
@@ -152,7 +153,7 @@ pub(super) fn file_tree_item_point(
             selected_index: storybook.selected_index,
             state: &storybook.file_tree_state,
             item_id,
-            height: sidebar_content_height(WINDOW_HEIGHT),
+            height: FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
             scroll: storybook.sidebar_scroll,
         })
         .ok_or_else(|| format!("file tree target missing: {item_id}"))?;

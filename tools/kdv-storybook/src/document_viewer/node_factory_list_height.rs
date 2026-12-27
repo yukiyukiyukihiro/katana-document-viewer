@@ -14,8 +14,8 @@ impl<'a> KucNodeFactory<'a> {
         if !cfg!(any(target_os = "linux", target_os = "windows")) || self.export_surface {
             return row;
         }
-        // 画面外では各行の高さが整数に丸められる。表示中の行と操作領域にも
-        // 同じ実測高を渡し、折り返しを残したままスクロール位置による差をなくす。
+        /* WHY: 画面外では各行の高さが整数に丸められる。表示中の行と操作領域にも
+         * 同じ実測高を渡し、折り返しを残したままスクロール位置による差をなくす。 */
         let area = UiTreeRenderArea {
             x: 0,
             y: 0,

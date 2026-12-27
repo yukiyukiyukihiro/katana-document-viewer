@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum ToggleEdge {
@@ -20,8 +21,10 @@ pub(super) fn settings_toggle_edge_point(
     let half_width = target.center_x - target.left;
     let y = SIDEBAR_CONTENT_INSET as f32 + target.center_y;
     let x = match edge {
-        ToggleEdge::Left => sidebar_content_x() as f32 + target.left + 1.0,
-        ToggleEdge::Right => sidebar_content_x() as f32 + target.center_x + half_width - 1.0,
+        ToggleEdge::Left => FrameLayout::sidebar_content_x() as f32 + target.left + 1.0,
+        ToggleEdge::Right => {
+            FrameLayout::sidebar_content_x() as f32 + target.center_x + half_width - 1.0
+        }
     };
     Ok((x, y))
 }
@@ -60,8 +63,8 @@ pub(super) fn section_header_edge_point(
     }
     let y = SIDEBAR_CONTENT_INSET as f32 + target.center_y;
     let x = match edge {
-        HorizontalEdge::Left => sidebar_content_x() as f32 + target.left + 1.0,
-        HorizontalEdge::Right => sidebar_content_x() as f32 + target.right - 1.0,
+        HorizontalEdge::Left => FrameLayout::sidebar_content_x() as f32 + target.left + 1.0,
+        HorizontalEdge::Right => FrameLayout::sidebar_content_x() as f32 + target.right - 1.0,
     };
     Ok((x, y))
 }

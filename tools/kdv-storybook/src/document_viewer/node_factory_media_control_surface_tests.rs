@@ -4,8 +4,12 @@ use katana_document_viewer::{
     DiagramViewportState, ViewerDiagramKind, ViewerMediaControlAction, ViewerMediaControlKind,
     ViewerNodeKind,
 };
+use katana_ui_core::raster_host::UiTreeHostActionHit;
 use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::{UiTreeRenderArea, UiTreeSurfaceHost};
+
+const FULLSCREEN_WIDTH: usize = 640;
+const FULLSCREEN_HEIGHT: usize = 360;
 
 #[test]
 fn fullscreen_diagram_backdrop_exposes_full_viewport_close_action() {
@@ -29,22 +33,33 @@ fn fullscreen_diagram_backdrop_exposes_full_viewport_close_action() {
     let ui_node = factory.viewer_node(&node);
     let action_id =
         ViewerMediaControlAction::host_action_id_for(ViewerMediaControlKind::Diagram, "fullscreen");
-    let hits = UiTreeSurfaceHost::new(ThemeSnapshot::dark()).host_action_hits(
-        &ui_node,
-        UiTreeRenderArea {
-            x: 0,
-            y: 0,
-            width: 640,
-            height: 360,
-            scroll_y: 0.0,
-        },
-    );
-    let fullscreen_hits = hits
-        .iter()
+    let fullscreen_hits = fullscreen_action_hits(&ui_node, &action_id);
+    assert_fullscreen_hits(&fullscreen_hits);
+}
+
+fn fullscreen_action_hits(
+    ui_node: &katana_ui_core::render_model::UiNode,
+    action_id: &str,
+) -> Vec<UiTreeHostActionHit> {
+    UiTreeSurfaceHost::new(ThemeSnapshot::dark())
+        .host_action_hits(
+            ui_node,
+            UiTreeRenderArea {
+                x: 0,
+                y: 0,
+                width: FULLSCREEN_WIDTH,
+                height: FULLSCREEN_HEIGHT,
+                scroll_y: 0.0,
+            },
+        )
+        .into_iter()
         .filter(|hit| hit.action.action_id == action_id)
-        .collect::<Vec<_>>();
-    assert_eq!(2, fullscreen_hits.len());
-    let backdrop = fullscreen_hits
+        .collect()
+}
+
+fn assert_fullscreen_hits(hits: &[UiTreeHostActionHit]) {
+    assert_eq!(2, hits.len());
+    let backdrop = hits
         .iter()
         .max_by_key(|hit| hit.rect.area())
         .kuc_expect("fullscreen backdrop hit");
@@ -57,7 +72,7 @@ fn fullscreen_diagram_backdrop_exposes_full_viewport_close_action() {
             backdrop.rect.height
         )
     );
-    let close = fullscreen_hits
+    let close = hits
         .iter()
         .min_by_key(|hit| hit.rect.area())
         .kuc_expect("fullscreen close hit");

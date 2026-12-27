@@ -26,7 +26,7 @@ pub(super) fn conversion_options(prepared: PreparedFonts) -> ConvertOptions {
     #[cfg(target_os = "macos")]
     {
         let PreparedFonts {} = prepared;
-        // macOS では追加ディレクトリの探索が初回変換を遅くするため、同じフォントを直接登録する。
+        /* WHY: macOS では追加ディレクトリの探索が初回変換を遅くするため、同じフォントを直接登録する。 */
         let mut font_bytes = carlito_font_bytes();
         font_bytes.push(crate::multi_format::office_worker_fonts::NOTO_BYTES.to_vec());
         ConvertOptions {

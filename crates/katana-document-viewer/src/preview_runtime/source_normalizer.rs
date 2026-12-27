@@ -21,6 +21,7 @@ pub(super) struct PreparedPreviewSource {
 pub(super) struct PreviewSourceNormalizer;
 
 impl PreviewSourceNormalizer {
+    const WINDOWS_DRIVE_PREFIX_LENGTH: usize = 3;
     pub(super) fn normalize(
         source: &MarkdownSource,
     ) -> Result<PreparedPreviewSource, PreviewError> {
@@ -97,7 +98,10 @@ impl PreviewSourceNormalizer {
 
     fn starts_with_windows_drive(value: &str) -> bool {
         let bytes = value.as_bytes();
-        bytes.len() >= 3 && bytes[1] == b':' && bytes[2] == b'/' && bytes[0].is_ascii_alphabetic()
+        bytes.len() >= Self::WINDOWS_DRIVE_PREFIX_LENGTH
+            && bytes[1] == b':'
+            && bytes[2] == b'/'
+            && bytes[0].is_ascii_alphabetic()
     }
 
     fn is_drawio_path(path: &Path) -> bool {

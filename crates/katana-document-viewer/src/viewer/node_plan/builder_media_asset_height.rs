@@ -27,8 +27,8 @@ impl ViewerMediaHeight {
 
     fn diagram_container_height(height: f32, height_mode: ViewerHeightMode) -> f32 {
         match height_mode {
-            // KatanA の interactive diagram は 145px 最小値以外に行高を足さない。
-            // 共通 media margin は export と非 diagram の契約として維持する。
+            /* WHY: KatanA の interactive diagram は 145px 最小値以外に行高を足さない。 */
+            /* WHY: 共通 media margin は export と非 diagram の契約として維持する。 */
             ViewerHeightMode::InteractivePreview => height.max(DIAGRAM_MIN_CONTAINER_HEIGHT),
             ViewerHeightMode::ExportSurface => height + MEDIA_VERTICAL_MARGIN,
         }

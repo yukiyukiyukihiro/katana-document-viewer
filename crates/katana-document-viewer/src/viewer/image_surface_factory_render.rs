@@ -7,7 +7,7 @@ impl ViewerImageSurfaceFactory {
     pub(super) fn from_diagram_artifact_with_optional_background(
         artifact: &Artifact,
         max_width: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         match artifact.manifest.format {
             ArtifactFormat::Svg => {
@@ -32,7 +32,7 @@ impl ViewerImageSurfaceFactory {
     pub(super) fn from_fullscreen_diagram_artifact_with_optional_background(
         artifact: &Artifact,
         max_width: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         match artifact.manifest.format {
             ArtifactFormat::Svg => {
@@ -110,7 +110,7 @@ impl ViewerImageSurfaceFactory {
         max_width: u32,
         root_font_size: Option<f32>,
         content_scale: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         let fingerprint = Self::svg_surface_fingerprint(
             fingerprint.into(),
@@ -158,7 +158,7 @@ impl ViewerImageSurfaceFactory {
         max_width: u32,
         root_font_size: Option<f32>,
         content_scale: u32,
-        background: Option<[u8; 4]>,
+        background: Option<[u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]>,
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         let svg = std::str::from_utf8(&artifact.bytes.bytes)
             .map_err(|_| ViewerImageSurfaceError::InvalidSvgEncoding)?;

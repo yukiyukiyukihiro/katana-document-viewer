@@ -30,32 +30,16 @@ fn preview_build_katana_sample_keeps_heading_inline_code_spans_without_raw_backt
     let heading = first_node_with_label_fragment(scene.tree.root(), "Centered Heading")
         .ok_or("heading node missing")?;
 
+    let spans = &heading.props().text.spans;
     assert!(
-        heading
-            .props()
-            .text
-            .spans
+        spans
             .iter()
             .any(|span| span.text == r#"<h1 align="center">"# && span.style.inline_code)
     );
     assert!(!heading.props().label.contains('`'));
     assert!(!heading.props().label.starts_with('#'));
-    assert!(
-        !heading
-            .props()
-            .text
-            .spans
-            .iter()
-            .any(|span| span.text.contains('`'))
-    );
-    assert!(
-        !heading
-            .props()
-            .text
-            .spans
-            .iter()
-            .any(|span| span.text.contains('#'))
-    );
+    assert!(!spans.iter().any(|span| span.text.contains('`')));
+    assert!(!spans.iter().any(|span| span.text.contains('#')));
     Ok(())
 }
 

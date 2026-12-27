@@ -6,13 +6,19 @@ use super::{
     ViewerTypographyConfig, ViewerViewport, canvas_to_logical_rgba, workspace_root,
 };
 
+const TALL_LOGICAL_HEIGHT: usize = 2_680;
+const TALL_CROP_HEIGHT: usize = 2_890;
+const RGBA_BYTES: usize = 4;
+const ALPHA_INDEX: usize = 3;
+const RGB_COMPONENTS: u16 = 3;
+
 impl PreviewCrop {
     pub(super) fn render_storybook_tall_diagram_crop() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self::render_storybook_top_with_canvas_scales(
             "katana/sample_diagrams.md",
             (KATANA_REFERENCE_DEVICE_SCALE, KATANA_REFERENCE_DEVICE_SCALE),
-            (KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH, 2_680),
-            (SURFACE_WIDTH, 2_890),
+            (KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH, TALL_LOGICAL_HEIGHT),
+            (SURFACE_WIDTH, TALL_CROP_HEIGHT),
             true,
         )?
         .crop)
@@ -59,29 +65,13 @@ impl PreviewCrop {
         let (render_width, render_height) = render_size;
         let (crop_width, crop_height) = crop_size;
         let scene = Self::render_score_scene_for_viewport(path, render_width, render_height, dark)?;
-        let background = StorybookPalette::new(dark).preview_background();
-        let mut canvas = Canvas::new_scaled_with_raster_scale(
+        let canvas = render_score_canvas(
+            &scene,
             render_width,
             render_height,
             layout_scale,
             raster_scale,
-            background,
-        )
-        .with_reference_capture_image_surface_extents();
-        KucThemeBridge::document_host_with_typography(
-            scene.theme.clone(),
-            scene.document_typography,
-        )
-        .render(
-            &mut canvas,
-            scene.tree.root(),
-            SurfaceArea {
-                x: 0,
-                y: 0,
-                width: render_width,
-                height: render_height,
-                scroll_y: 0.0,
-            },
+            dark,
         );
         let physical_width = canvas.width();
         let physical_height = canvas.height();
@@ -133,21 +123,26 @@ impl PreviewCrop {
         )
     }
 
-    pub(super) fn pixel(&self, x: usize, y: usize) -> [u8; 4] {
-        let index = (y * self.width + x) * 4;
+    pub(super) fn pixel(&self, x: usize, y: usize) -> [u8; RGBA_BYTES] {
+        let index = (y * self.width + x) * RGBA_BYTES;
         [
             self.rgba[index],
             self.rgba[index + 1],
             self.rgba[index + 2],
-            self.rgba[index + 3],
+            self.rgba[index + ALPHA_INDEX],
         ]
     }
 
     pub(super) fn brightness(&self, x: usize, y: usize) -> u8 {
         let [red, green, blue, _alpha] = self.pixel(x, y);
-        ((u16::from(red) + u16::from(green) + u16::from(blue)) / 3) as u8
+        ((u16::from(red) + u16::from(green) + u16::from(blue)) / RGB_COMPONENTS) as u8
     }
 }
+
+#[path = "frame_score_canvas.rs"]
+mod score_canvas;
+use score_canvas::render_score_canvas;
+
 #[derive(Clone, Copy)]
 pub(super) struct ScoreCapture {
     pub(super) logical_width: usize,

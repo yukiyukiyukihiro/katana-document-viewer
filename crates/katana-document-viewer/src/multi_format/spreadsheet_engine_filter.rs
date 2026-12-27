@@ -114,11 +114,11 @@ fn move_persisted_filter_hidden_rows_to_filter_layer(
     sheet: &mut crate::multi_format::SpreadsheetSheetArtifact,
     filtered_out_rows: &[usize],
 ) {
-    // SpreadsheetML は手動非表示と保存済み AutoFilter に共通の row.hidden を使う。
-    // 再生可能な保存条件で除外される行は filter layer を正とし、Clear が保存時の
-    // visibility を残さず全行を復元できるようにする。条件外の source 非表示は
-    // authored layer に残る。両者が重なる場合はファイル上で起源を区別できないため、
-    // 保存済み filter の再生結果を採用する。
+    /* WHY: SpreadsheetML は手動非表示と保存済み AutoFilter に共通の row.hidden を使う。
+    再生可能な保存条件で除外される行は filter layer を正とし、Clear が保存時の
+    visibility を残さず全行を復元できるようにする。条件外の source 非表示は
+    authored layer に残る。両者が重なる場合はファイル上で起源を区別できないため、
+    保存済み filter の再生結果を採用する。 */
     for row in filtered_out_rows {
         if let Some(track) = sheet.row_tracks.get_mut(*row)
             && track.hidden

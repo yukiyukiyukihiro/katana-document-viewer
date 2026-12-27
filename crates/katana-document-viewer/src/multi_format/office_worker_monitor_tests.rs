@@ -97,7 +97,7 @@ fn collect_finish(
     let finish_result = match completed {
         Ok(result) => Some(result),
         Err(_) => {
-            // 旧finishのjoin待ちでもworkerを回収し、漏れなくREDにする。
+            /* WHY: 旧finishのjoin待ちでもworkerを回収し、漏れなくREDにする。 */
             worker_thread.unpark();
             finished_rx.recv_timeout(FINISH_WATCHDOG).ok()
         }
@@ -161,35 +161,27 @@ fn finish_preserves_exceeded_state_while_unparking_worker() {
 }
 
 #[test]
-fn monitor_marks_and_terminates_a_process_above_the_limit() {
-    let child = std::process::Command::new("/bin/sleep").arg("5").spawn();
-    assert!(child.is_ok());
-    if let Ok(mut child) = child {
-        let monitor = MacOsMemoryMonitor::start(child.id(), 0);
-        assert!(monitor.is_ok());
-        if let Ok(monitor) = monitor {
-            let deadline = Instant::now() + Duration::from_secs(2);
-            while !monitor.exceeded() && Instant::now() < deadline {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            assert!(monitor.finish());
-            let _ = child.wait();
-        }
+fn monitor_marks_and_terminates_a_process_above_the_limit() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut child = std::process::Command::new("/bin/sleep").arg("5").spawn()?;
+    let monitor = MacOsMemoryMonitor::start(child.id(), 0)?;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !monitor.exceeded() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
     }
+    assert!(monitor.finish());
+    child.wait()?;
+    Ok(())
 }
 
 #[test]
-fn monitor_finishes_without_exceeding_for_stopped_and_missing_processes() {
-    let monitor = MacOsMemoryMonitor::start(std::process::id(), usize::MAX);
-    assert!(monitor.is_ok());
-    if let Ok(monitor) = monitor {
-        std::thread::sleep(Duration::from_millis(20));
-        assert!(!monitor.finish());
-    }
-    let monitor = MacOsMemoryMonitor::start(u32::MAX, usize::MAX);
-    assert!(monitor.is_ok());
-    if let Ok(monitor) = monitor {
-        std::thread::sleep(Duration::from_millis(20));
-        assert!(!monitor.finish());
-    }
+fn monitor_finishes_without_exceeding_for_stopped_and_missing_processes()
+-> Result<(), Box<dyn std::error::Error>> {
+    let monitor = MacOsMemoryMonitor::start(std::process::id(), usize::MAX)?;
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(!monitor.finish());
+    let monitor = MacOsMemoryMonitor::start(u32::MAX, usize::MAX)?;
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(!monitor.finish());
+    Ok(())
 }

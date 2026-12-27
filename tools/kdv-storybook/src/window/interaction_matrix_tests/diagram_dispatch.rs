@@ -1,6 +1,10 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
-pub(super) fn diagram_control_actions() -> [&'static str; 9] {
+const DIAGRAM_CONTROL_COUNT: usize = 9;
+const FULLSCREEN_CONTROL_COUNT: usize = 8;
+
+pub(super) fn diagram_control_actions() -> [&'static str; DIAGRAM_CONTROL_COUNT] {
     [
         "fullscreen",
         "pan-up",
@@ -14,7 +18,7 @@ pub(super) fn diagram_control_actions() -> [&'static str; 9] {
     ]
 }
 
-pub(super) fn fullscreen_diagram_overlay_actions() -> [&'static str; 8] {
+pub(super) fn fullscreen_diagram_overlay_actions() -> [&'static str; FULLSCREEN_CONTROL_COUNT] {
     [
         "pan-up",
         "pan-down",
@@ -87,25 +91,7 @@ pub(super) fn click_diagram_control_from_current_scene(
     storybook: &mut super::super::StorybookWindow,
     action: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let scene = storybook
-        .scene
-        .clone()
-        .ok_or_else(|| std::io::Error::other("diagram scene missing"))?;
-    let fullscreen_open = storybook
-        .diagram_viewports
-        .values()
-        .any(|state| state.fullscreen_open);
-    let (pointer, scroll_y) = if fullscreen_open {
-        let pointer = if action == "fullscreen" {
-            pointer_for_fullscreen_close_in_viewport(&scene)?
-        } else {
-            pointer_for_internal_diagram_action_in_viewport(&scene, action)?
-        };
-        (pointer, 0.0)
-    } else {
-        let hit = pointer_for_media_action(&scene, action)?;
-        (hit.pointer, hit.scroll_y)
-    };
+    let (pointer, scroll_y) = diagram_control_pointer(storybook, action)?;
     storybook.scroll_y = scroll_y;
     assert_eq!(
         UiCursor::Pointer,
@@ -117,4 +103,28 @@ pub(super) fn click_diagram_control_from_current_scene(
         "{action} must dispatch from the KUC hit path"
     );
     Ok(())
+}
+
+fn diagram_control_pointer(
+    storybook: &super::super::StorybookWindow,
+    action: &str,
+) -> Result<(StorybookPointer, f32), Box<dyn std::error::Error>> {
+    let scene = storybook
+        .scene
+        .clone()
+        .ok_or_else(|| std::io::Error::other("diagram scene missing"))?;
+    let fullscreen_open = storybook
+        .diagram_viewports
+        .values()
+        .any(|state| state.fullscreen_open);
+    if fullscreen_open {
+        let pointer = if action == "fullscreen" {
+            pointer_for_fullscreen_close_in_viewport(&scene)?
+        } else {
+            pointer_for_internal_diagram_action_in_viewport(&scene, action)?
+        };
+        return Ok((pointer, 0.0));
+    }
+    let hit = MouseFixture::pointer_for_media_action(&scene, action)?;
+    Ok((hit.pointer, hit.scroll_y))
 }

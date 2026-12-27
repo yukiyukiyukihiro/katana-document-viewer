@@ -4,6 +4,9 @@ use super::window_sidebar_frame_cache::{
 use super::{StorybookFrameCache, StorybookWindow};
 use crate::frame::{FrameRenderRequest, StorybookFrameRenderer};
 
+const DARK_SELECTION: u32 = 0x4C9BFF;
+const LIGHT_SELECTION: u32 = 0x006FD6;
+
 impl StorybookWindow {
     pub(super) fn render_canvas(&mut self, width: usize, height: usize) -> crate::canvas::Canvas {
         let sidebar_key = self.sidebar_frame_cache_key(width, height);
@@ -42,6 +45,29 @@ impl StorybookWindow {
         if scale <= 1.0 {
             return self.render_canvas(width, height);
         }
+        let sidebar_key = self.cache_scaled_sidebar(width, height, scale);
+        let request = self.frame_render_request(width, height);
+        let Some(sidebar) = self.sidebar_frame_cache.canvas_scaled(&sidebar_key, scale) else {
+            let sidebar = StorybookFrameRenderer::render_sidebar_scaled(&request, scale);
+            let mut canvas =
+                StorybookFrameRenderer::render_scaled_with_sidebar(request, &sidebar, scale);
+            self.draw_text_selection(&mut canvas);
+            self.start_deferred_asset_job_for_current_viewport(width, height);
+            return canvas;
+        };
+        let mut canvas =
+            StorybookFrameRenderer::render_scaled_with_sidebar(request, sidebar, scale);
+        self.draw_text_selection(&mut canvas);
+        self.start_deferred_asset_job_for_current_viewport(width, height);
+        canvas
+    }
+
+    fn cache_scaled_sidebar(
+        &mut self,
+        width: usize,
+        height: usize,
+        scale: f32,
+    ) -> StorybookSidebarFrameCacheKey {
         let sidebar_key = self.sidebar_frame_cache_key(width, height);
         if self
             .sidebar_frame_cache
@@ -59,20 +85,7 @@ impl StorybookWindow {
             self.sidebar_frame_cache
                 .insert(sidebar_key.clone(), sidebar);
         }
-        let request = self.frame_render_request(width, height);
-        let Some(sidebar) = self.sidebar_frame_cache.canvas_scaled(&sidebar_key, scale) else {
-            let sidebar = StorybookFrameRenderer::render_sidebar_scaled(&request, scale);
-            let mut canvas =
-                StorybookFrameRenderer::render_scaled_with_sidebar(request, &sidebar, scale);
-            self.draw_text_selection(&mut canvas);
-            self.start_deferred_asset_job_for_current_viewport(width, height);
-            return canvas;
-        };
-        let mut canvas =
-            StorybookFrameRenderer::render_scaled_with_sidebar(request, sidebar, scale);
-        self.draw_text_selection(&mut canvas);
-        self.start_deferred_asset_job_for_current_viewport(width, height);
-        canvas
+        sidebar_key
     }
 
     pub(super) fn render_frame_cache_scaled(
@@ -147,5 +160,9 @@ impl StorybookWindow {
 }
 
 fn text_selection_color(dark: bool) -> u32 {
-    if dark { 0x4C9BFF } else { 0x006FD6 }
+    if dark {
+        DARK_SELECTION
+    } else {
+        LIGHT_SELECTION
+    }
 }

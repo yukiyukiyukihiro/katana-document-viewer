@@ -1,22 +1,12 @@
 use super::*;
 
+const THEME_TEST_WIDTH: usize = 1000;
+const THEME_TEST_HEIGHT: usize = 900;
+
 #[test]
 fn loaded_asset_scene_cache_separates_dark_and_light_diagram_theme()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut storybook = StorybookWindow::new(
-        StorybookArgs::default(),
-        catalog_with("katana/sample_diagrams.md"),
-        PreviewBuilder::default(),
-    );
-    storybook.dark = true;
-    storybook.update_scene_loaded(1000, 900)?;
-    let dark_key = asset_key_for_scroll(&storybook, 0.0);
-    let dark_scene = storybook.scene.clone().ok_or("dark loaded scene missing")?;
-    storybook.remember_loaded_asset_scene(
-        dark_key.clone(),
-        dark_scene.asset_request_key.clone(),
-        dark_scene,
-    );
+    let (mut storybook, dark_key) = dark_loaded_storybook()?;
 
     storybook.dark = false;
     storybook.update_scene(1000, 900)?;
@@ -33,6 +23,30 @@ fn loaded_asset_scene_cache_separates_dark_and_light_diagram_theme()
             .image_surface_count
     );
     Ok(())
+}
+
+fn dark_loaded_storybook() -> Result<
+    (
+        StorybookWindow,
+        crate::window_asset_job::StorybookAssetJobKey,
+    ),
+    Box<dyn std::error::Error>,
+> {
+    let mut storybook = StorybookWindow::new(
+        StorybookArgs::default(),
+        catalog_with("katana/sample_diagrams.md"),
+        PreviewBuilder::default(),
+    );
+    storybook.dark = true;
+    storybook.update_scene_loaded(THEME_TEST_WIDTH, THEME_TEST_HEIGHT)?;
+    let dark_key = asset_key_for_scroll(&storybook, 0.0);
+    let dark_scene = storybook.scene.clone().ok_or("dark loaded scene missing")?;
+    storybook.remember_loaded_asset_scene(
+        dark_key.clone(),
+        dark_scene.asset_request_key.clone(),
+        dark_scene,
+    );
+    Ok((storybook, dark_key))
 }
 
 #[test]

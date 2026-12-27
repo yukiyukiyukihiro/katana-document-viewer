@@ -6,6 +6,8 @@ use crate::artifact::{
 use crate::{DocumentId, SourceRevision};
 use katana_markdown_model::{CodeBlockRole, DiagramKind, KmmNodeId, KmmNodeKind};
 
+const SECTION_LEVEL: u8 = 3;
+
 #[test]
 fn layout_metrics_match_captured_mac_and_linux_section_advances()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -22,9 +24,9 @@ fn layout_metrics_match_captured_mac_and_linux_section_advances()
         4.0,
     );
 
-    // Captured KatanA section transitions are Linux 55.5 and Mac 57.0.
-    // The <= 0.25 tolerance covers physical glyph/galley pixel rounding,
-    // which is separate from egui's 1/32 logical `round_ui` quantization.
+    /* WHY: Captured KatanA section transitions are Linux 55.5 and Mac 57.0. */
+    /* WHY: The <= 0.25 tolerance covers physical glyph/galley pixel rounding. */
+    /* WHY: This is separate from egui's 1/32 logical `round_ui` quantization. */
     assert_section_advance(&linux, 55.5, "Linux")?;
     assert_section_advance(&mac, 57.0, "macOS")?;
     Ok(())
@@ -36,7 +38,7 @@ fn assert_section_advance(
     platform: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let actual = metrics
-        .section_transition_advance(3)
+        .section_transition_advance(SECTION_LEVEL)
         .ok_or_else(|| format!("missing {platform} section advance"))?;
     assert!((actual - expected).abs() <= 0.25);
     Ok(())

@@ -1,6 +1,11 @@
 use crate::export_quality::visual_content_stats::RgbVisualContentStats;
 
 const VISIBLE_ALPHA_MIN: u8 = 8;
+const RGBA_CHANNEL_COUNT: usize = 4;
+const RED_CHANNEL_INDEX: usize = 0;
+const GREEN_CHANNEL_INDEX: usize = 1;
+const BLUE_CHANNEL_INDEX: usize = 2;
+const ALPHA_CHANNEL_INDEX: usize = 3;
 
 pub(super) struct ImageVisualContent;
 
@@ -20,11 +25,15 @@ impl ImageVisualContent {
         stats
     }
 
-    fn observe_visible_pixel(stats: &mut RgbVisualContentStats, pixel: [u8; 4]) {
-        if pixel[3] <= VISIBLE_ALPHA_MIN {
+    fn observe_visible_pixel(stats: &mut RgbVisualContentStats, pixel: [u8; RGBA_CHANNEL_COUNT]) {
+        if pixel[ALPHA_CHANNEL_INDEX] <= VISIBLE_ALPHA_MIN {
             return;
         }
-        stats.observe([pixel[0], pixel[1], pixel[2]]);
+        stats.observe([
+            pixel[RED_CHANNEL_INDEX],
+            pixel[GREEN_CHANNEL_INDEX],
+            pixel[BLUE_CHANNEL_INDEX],
+        ]);
     }
 }
 

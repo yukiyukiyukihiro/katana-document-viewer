@@ -103,12 +103,12 @@ fn output_for(
         },
         &PreviewConfig {
             viewport: ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::PREVIEW_CAPTURE_WIDTH,
+                height: super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },
-        320.0,
+        super::PREVIEW_NEAR_DIAGRAM_WIDTH,
     )
 }
 

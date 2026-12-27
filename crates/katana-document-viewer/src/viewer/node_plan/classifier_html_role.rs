@@ -78,7 +78,8 @@ fn heading_role(value: &str) -> Option<ViewerHtmlRole> {
 }
 
 fn heading_level(value: &str) -> Option<u8> {
-    for level in 1..=6 {
+    const MAX_HEADING_LEVEL: u8 = 6;
+    for level in 1..=MAX_HEADING_LEVEL {
         if value.starts_with(&format!("<h{level}")) {
             return Some(level);
         }

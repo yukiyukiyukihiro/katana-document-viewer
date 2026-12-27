@@ -3,7 +3,7 @@ use katana_ui_core::raster_host::UiTreeDocumentTypography;
 use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::UiTreeSurfaceHost;
 
-// 同じ読み込み処理の途中経過と最終表示だけで共有し、文書をまたいで保持しない。
+/* WHY: 同じ読み込み処理の途中経過と最終表示だけで共有し、文書をまたいで保持しない。 */
 #[derive(Default)]
 pub(crate) struct MeasurementHosts {
     entries: Vec<(ThemeSnapshot, UiTreeDocumentTypography, UiTreeSurfaceHost)>,

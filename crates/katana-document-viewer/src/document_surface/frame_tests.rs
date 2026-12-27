@@ -79,13 +79,16 @@ fn large_grid_border_projection_uses_one_batch_traversal() {
 }
 
 fn large_grid_border_entries() -> Vec<(DocumentGridCoordinate, DocumentGridCellBorders)> {
-    (0..4_096)
+    const CELL_COUNT: usize = 4_096;
+    const GRID_WIDTH: usize = 64;
+    const BORDER_PATTERN_STRIDE: usize = 3;
+    (0..CELL_COUNT)
         .map(|index| {
             let coordinate = DocumentGridCoordinate {
-                row: index / 64,
-                column: index % 64,
+                row: index / GRID_WIDTH,
+                column: index % GRID_WIDTH,
             };
-            let borders = if index % 3 == 0 {
+            let borders = if index % BORDER_PATTERN_STRIDE == 0 {
                 borders(Some(border_side("solid", None)), None, None, None)
             } else {
                 DocumentGridCellBorders::default()

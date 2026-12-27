@@ -10,7 +10,7 @@ struct Temporary<'a> {
 impl<'a> Temporary<'a> {
     fn new(directory: &'a Dir) -> std::io::Result<(Self, File)> {
         let mut name = PathBuf::new();
-        // 名前生成だけを借り、作成・後始末は保持directoryに固定する。
+        /* WHY: 名前生成だけを借り、作成・後始末は保持directoryに固定する。 */
         let temporary = tempfile::Builder::new()
             .prefix(".kdv-")
             .disable_cleanup(true)
@@ -49,12 +49,13 @@ pub(super) fn publish(
 }
 
 fn options() -> OpenOptions {
+    const TEMPORARY_FILE_MODE: u32 = 0o600;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
     {
         use cap_std::fs::OpenOptionsExt;
-        options.mode(0o600);
+        options.mode(TEMPORARY_FILE_MODE);
     }
     options
 }

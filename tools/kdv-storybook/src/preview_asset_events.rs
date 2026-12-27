@@ -3,9 +3,7 @@ use super::preview_asset_request_scope::PreviewAssetRequestScope;
 use crate::preview_build_request::PreviewBuildRequest;
 use crate::preview_build_support::PreviewBuildSupport;
 use crate::preview_scene::PreviewScene;
-use katana_document_viewer::{
-    Artifact, PreviewAssetLoadReport, PreviewOutput, ViewerAssetLoadRequest,
-};
+use katana_document_viewer::{Artifact, PreviewOutput, ViewerAssetLoadRequest};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
@@ -20,6 +18,9 @@ pub(super) struct AssetWorkerMessage {
     artifact: Option<Artifact>,
 }
 
+#[path = "preview_asset_session.rs"]
+mod session;
+use session::AssetSession;
 impl PreviewBuilder {
     pub(crate) fn build_incremental_asset_scenes(
         &self,
@@ -27,68 +28,29 @@ impl PreviewBuilder {
         cancel_token: Arc<AtomicBool>,
         mut emit: impl FnMut(PreviewAssetSceneEvent) -> Result<(), String>,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let source = self.source_for_fixture(request.fixture)?;
-        let config = PreviewBuildSupport::preview_config(
-            request.viewport,
-            request.scene_scroll_y(),
-            request.dark,
-            request.interaction.clone(),
-            request.mode.clone(),
-            request.typography,
-            request.search.clone(),
-        );
-        let output = self.render_output(&source, &config)?;
-        let mut output =
-            self.output_with_cached_artifacts(&source, &config, request.dark, output)?;
-        let requests = PreviewAssetRequestScope::pending_asset_requests(&output)?;
-        let mut report = PreviewAssetLoadReport::default();
+        let mut session = AssetSession::new(self, &request)?;
+        let requests = PreviewAssetRequestScope::pending_asset_requests(&session.output)?;
         if requests.is_empty() {
-            let scene = self.scene_from_output(&source, &request, output, report)?;
-            emit(PreviewAssetSceneEvent {
-                scene,
-                complete: true,
-            })
-            .map_err(std::io::Error::other)?;
-            return Ok(());
+            return session.finish(self, &request, emit);
         }
-        let mut hosts = crate::preview_theme_bridge::MeasurementHosts::default();
-        let worker_output = output.clone();
+        let seed = session.output.clone();
         let received = self.render_assets_incrementally(
-            &worker_output,
+            &seed,
             &requests,
             cancel_token.clone(),
             |messages, complete| {
                 if cancel_token.load(Ordering::Relaxed) {
                     return Ok(());
                 }
-                for message in messages {
-                    if let Some(artifact) = message.artifact {
-                        PreviewAssetRequestScope::append_artifact(
-                            &mut output,
-                            artifact,
-                            &mut report,
-                        );
-                    }
-                }
-                self.store_artifacts(&source, &config, request.dark, &output)
-                    .map_err(|error| error.to_string())?;
-                let scene = self
-                    .scene_with_hosts(&source, &request, output.clone(), &mut hosts)
-                    .map_err(|error| error.to_string())?;
+                let scene = session.apply(self, &request, messages)?;
                 emit(PreviewAssetSceneEvent { scene, complete })
             },
         )?;
         if received == 0 && !cancel_token.load(Ordering::Relaxed) {
-            let scene = self.scene_from_output(&source, &request, output, report)?;
-            emit(PreviewAssetSceneEvent {
-                scene,
-                complete: true,
-            })
-            .map_err(std::io::Error::other)?;
+            return session.finish(self, &request, emit);
         }
         Ok(())
     }
-
     fn render_assets_incrementally(
         &self,
         output: &PreviewOutput,

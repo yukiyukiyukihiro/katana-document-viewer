@@ -11,6 +11,7 @@ use std::path::PathBuf;
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const DOCX: &[u8] = include_bytes!("../../../../assets/fixtures/multi-format/representative.docx");
+const CACHE_LIMIT_BYTES: u64 = 128 * 1024 * 1024;
 
 fn source(format: OfficeDocumentFormat) -> OfficeDocumentSource {
     let mime = match format {
@@ -36,7 +37,7 @@ fn cache() -> Result<(tempfile::TempDir, PersistentDocumentCache), Box<dyn std::
     let root = tempfile::tempdir()?;
     let cache = PersistentDocumentCache::new(
         root.path().join("cache"),
-        128 * 1024 * 1024,
+        CACHE_LIMIT_BYTES,
         "test-environment".into(),
     )?;
     Ok((root, cache))

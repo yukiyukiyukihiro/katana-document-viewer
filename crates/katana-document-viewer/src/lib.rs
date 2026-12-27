@@ -168,33 +168,11 @@ pub use preview_surface::{
     KdvPdfSurfaceFactory, KdvPreviewSurface, KdvPreviewSurfaceFactory,
 };
 pub use theme::{KdvThemeMode, KdvThemeSnapshot};
-pub use viewer::{
-    CopyTextCommand, CopyTextSource, DiagramControlCommand, DiagramControlParity,
-    DiagramControlRequirement, DiagramPanCommand, DiagramPanSource, DiagramViewportState,
-    DiagramZoomCommand, DiagramZoomSource, HostCommand, ImageControlAction, ImageControlCommand,
-    SlideshowCommand, SlideshowSettingsUpdate, SlideshowState, TaskStateCommand,
-    VIEWER_DIAGRAM_DISPLAY_MAX_WIDTH, VIEWER_DIAGRAM_DISPLAY_SCALE, VIEWER_TEXT_COLOR_CHANNELS,
-    ViewerArtifactSearchResolver, ViewerArtifactTextExtraction, ViewerAssetLoadPriority,
-    ViewerAssetLoadRequest, ViewerAssetLoadResult, ViewerAssetPipeline, ViewerAssetReference,
-    ViewerAssetState, ViewerCodeBlockMetrics, ViewerCodeHighlighter, ViewerCommand,
-    ViewerCommandFactory, ViewerConfigRevision, ViewerDiagramControlSlot, ViewerDiagramKind,
-    ViewerHitTestIndex, ViewerHitTestResponse, ViewerHtmlAlignment, ViewerHtmlRole,
-    ViewerImageSurface, ViewerImageSurfaceError, ViewerImageSurfaceFactory, ViewerInput,
-    ViewerInteractionConfig, ViewerLayoutEngine, ViewerLayoutResult, ViewerMediaControlAction,
-    ViewerMediaControlKind, ViewerMediaControlSet, ViewerMediaControlSpec, ViewerMode,
-    ViewerModeSwitch, ViewerNode, ViewerNodeKind, ViewerNodePlan, ViewerNodePlanMetrics,
-    ViewerNodePlanner, ViewerPoint, ViewerRect, ViewerRectFactory, ViewerRenderedAnchor,
-    ViewerScrollCommand, ViewerSearchCommand, ViewerSearchDirection, ViewerSearchEngine,
-    ViewerSearchHighlight, ViewerSearchHighlightKind, ViewerSearchLayoutResolver,
-    ViewerSearchMatch, ViewerSearchMatchId, ViewerSearchState, ViewerSearchTarget,
-    ViewerSearchTextMatch, ViewerSearchTextMatcher, ViewerSession, ViewerSettingsField,
-    ViewerSettingsState, ViewerSettingsUpdate, ViewerSettingsUpdateError, ViewerSettingsValue,
-    ViewerSlideshowControlAction, ViewerStateEngine, ViewerStateSnapshot, ViewerTableAlignment,
-    ViewerTableProjection, ViewerTableRowProjection, ViewerTableVerticalAlignment, ViewerTarget,
-    ViewerTaskControlTarget, ViewerTaskState, ViewerTextRange, ViewerTextSpan, ViewerTextStyle,
-    ViewerTocCommandFactory, ViewerTocItem, ViewerTocModel, ViewerTypographyConfig, ViewerVector,
-    ViewerViewport, ViewerVisibleRange,
-};
-pub use viewer::{ViewerTableCellProjection, ViewerTableMeasurementError, ViewerTableRowMetrics};
+mod viewer_exports;
+pub use viewer_exports::*;
+
+#[cfg(any(not(windows), test))]
+#[path = "system/process.rs"]
+mod system;
 #[cfg(test)]
 mod test_support;

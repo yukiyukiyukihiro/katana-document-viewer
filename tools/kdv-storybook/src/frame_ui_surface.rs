@@ -1,8 +1,6 @@
 use crate::canvas::SurfaceArea;
 use crate::frame::FrameRenderRequest;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, sidebar_content_height, sidebar_content_width, sidebar_content_x,
-};
+use crate::layout::SIDEBAR_CONTENT_INSET;
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_document_viewer::ViewerTypographyConfig;
 use katana_ui_core::raster_host::UiTreeDocumentTypography;
@@ -20,69 +18,73 @@ thread_local! {
     static DOCUMENT_RENDERERS: RefCell<Vec<DocumentRendererCache>> = const { RefCell::new(Vec::new()) };
 }
 
-pub(crate) fn render_ui_tree_for_theme_flag(
-    canvas: &mut crate::canvas::Canvas,
-    root: &UiNode,
-    area: SurfaceArea,
-    dark: bool,
-) {
-    if dark {
-        DARK_RENDERER.with(|renderer| renderer.borrow().render(canvas, root, area));
-        return;
-    }
-    LIGHT_RENDERER.with(|renderer| renderer.borrow().render(canvas, root, area));
-}
+pub(crate) struct FrameUiSurface;
 
-pub(crate) fn render_ui_tree_with_theme(
-    canvas: &mut crate::canvas::Canvas,
-    root: &UiNode,
-    area: SurfaceArea,
-    theme: &ThemeSnapshot,
-) {
-    if theme.eq(&ThemeSnapshot::dark()) {
-        render_ui_tree_for_theme_flag(canvas, root, area, true);
-        return;
+impl FrameUiSurface {
+    pub(crate) fn render_ui_tree_for_theme_flag(
+        canvas: &mut crate::canvas::Canvas,
+        root: &UiNode,
+        area: SurfaceArea,
+        dark: bool,
+    ) {
+        if dark {
+            DARK_RENDERER.with(|renderer| renderer.borrow().render(canvas, root, area));
+            return;
+        }
+        LIGHT_RENDERER.with(|renderer| renderer.borrow().render(canvas, root, area));
     }
-    if theme.eq(&ThemeSnapshot::light()) {
-        render_ui_tree_for_theme_flag(canvas, root, area, false);
-        return;
+
+    pub(crate) fn render_ui_tree_with_theme(
+        canvas: &mut crate::canvas::Canvas,
+        root: &UiNode,
+        area: SurfaceArea,
+        theme: &ThemeSnapshot,
+    ) {
+        if theme.eq(&ThemeSnapshot::dark()) {
+            FrameUiSurface::render_ui_tree_for_theme_flag(canvas, root, area, true);
+            return;
+        }
+        if theme.eq(&ThemeSnapshot::light()) {
+            FrameUiSurface::render_ui_tree_for_theme_flag(canvas, root, area, false);
+            return;
+        }
+        THEME_RENDERERS.with(|renderers| {
+            let mut renderers = renderers.borrow_mut();
+            let index = renderer_index(&mut renderers, theme);
+            renderers[index].renderer.render(canvas, root, area);
+        });
     }
-    THEME_RENDERERS.with(|renderers| {
-        let mut renderers = renderers.borrow_mut();
-        let index = renderer_index(&mut renderers, theme);
-        renderers[index].renderer.render(canvas, root, area);
-    });
-}
 
-pub(crate) fn render_document_ui_tree_with_theme(
-    canvas: &mut crate::canvas::Canvas,
-    root: &UiNode,
-    area: SurfaceArea,
-    theme: &ThemeSnapshot,
-    typography: ViewerTypographyConfig,
-    export_surface: bool,
-    document_typography: UiTreeDocumentTypography,
-) {
-    DOCUMENT_RENDERERS.with(|renderers| {
-        let mut renderers = renderers.borrow_mut();
-        let index = document_renderer_index(
-            &mut renderers,
-            theme,
-            typography,
-            export_surface,
-            document_typography,
-        );
-        renderers[index].renderer.render(canvas, root, area);
-    });
-}
+    pub(crate) fn render_document_ui_tree_with_theme(
+        canvas: &mut crate::canvas::Canvas,
+        root: &UiNode,
+        area: SurfaceArea,
+        theme: &ThemeSnapshot,
+        typography: ViewerTypographyConfig,
+        export_surface: bool,
+        document_typography: UiTreeDocumentTypography,
+    ) {
+        DOCUMENT_RENDERERS.with(|renderers| {
+            let mut renderers = renderers.borrow_mut();
+            let index = document_renderer_index(
+                &mut renderers,
+                theme,
+                typography,
+                export_surface,
+                document_typography,
+            );
+            renderers[index].renderer.render(canvas, root, area);
+        });
+    }
 
-pub(crate) fn sidebar_area(request: &FrameRenderRequest<'_>) -> SurfaceArea {
-    SurfaceArea {
-        x: sidebar_content_x(),
-        y: SIDEBAR_CONTENT_INSET,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(request.height),
-        scroll_y: 0.0,
+    pub(crate) fn sidebar_area(request: &FrameRenderRequest<'_>) -> SurfaceArea {
+        SurfaceArea {
+            x: crate::layout::FrameLayout::sidebar_content_x(),
+            y: SIDEBAR_CONTENT_INSET,
+            width: crate::layout::FrameLayout::sidebar_content_width(),
+            height: crate::layout::FrameLayout::sidebar_content_height(request.height),
+            scroll_y: 0.0,
+        }
     }
 }
 
@@ -150,36 +152,24 @@ mod tests {
 
         let default_doc_typography =
             katana_ui_core::raster_host::UiTreeDocumentTypography::default();
-        let first = document_renderer_index(
-            &mut renderers,
-            &theme,
-            typography,
-            false,
-            default_doc_typography,
-        );
-        let repeated = document_renderer_index(
-            &mut renderers,
-            &theme,
-            typography,
-            false,
-            default_doc_typography,
-        );
-        let other_typography = document_renderer_index(
-            &mut renderers,
-            &theme,
+        let mut lookup = |config, export| {
+            document_renderer_index(
+                &mut renderers,
+                &theme,
+                config,
+                export,
+                default_doc_typography,
+            )
+        };
+        let first = lookup(typography, false);
+        let repeated = lookup(typography, false);
+        let other_typography = lookup(
             ViewerTypographyConfig {
                 preview_font_size: typography.preview_font_size + 1,
             },
             false,
-            default_doc_typography,
         );
-        let export = document_renderer_index(
-            &mut renderers,
-            &theme,
-            typography,
-            true,
-            default_doc_typography,
-        );
+        let export = lookup(typography, true);
 
         assert_eq!(first, repeated);
         assert_ne!(first, other_typography);

@@ -1,5 +1,7 @@
 use super::*;
 
+const MILLIS_PER_PIXEL: u32 = 1000;
+
 #[test]
 fn katana_sample_export_surface_tree_preserves_explicit_diagram_wrapper_geometry()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -18,14 +20,36 @@ fn katana_sample_export_surface_tree_preserves_explicit_diagram_wrapper_geometry
     let image_top_margin = SurfaceParitySupport::dimension_px(&image.props().common.margin.top);
     let image_height = SurfaceParitySupport::node_height_px(image);
     let wrapper_height = SurfaceParitySupport::node_height_px(diagram);
-    let display_height = i32::try_from(
-        image
-            .props()
+    let display_height = diagram_display_height(image)?;
+
+    assert_export_diagram_wrapper(
+        image,
+        image_top_margin,
+        image_height,
+        wrapper_height,
+        display_height,
+    );
+    Ok(())
+}
+
+fn diagram_display_height(
+    node: &katana_ui_core::render_model::UiNode,
+) -> Result<i32, Box<dyn std::error::Error>> {
+    Ok(i32::try_from(
+        node.props()
             .image_surface
             .display_height_milli
-            .div_ceil(1000),
-    )?;
+            .div_ceil(MILLIS_PER_PIXEL),
+    )?)
+}
 
+fn assert_export_diagram_wrapper(
+    image: &katana_ui_core::render_model::UiNode,
+    image_top_margin: i32,
+    image_height: i32,
+    wrapper_height: i32,
+    display_height: i32,
+) {
     assert_eq!(UiVisualRole::ExportMediaFrame, image.props().visual_role);
     assert_eq!(
         0, image_top_margin,
@@ -40,7 +64,6 @@ fn katana_sample_export_surface_tree_preserves_explicit_diagram_wrapper_geometry
         display_height + EXPORT_MEDIA_VERTICAL_MARGIN_PX * 2,
         "the export wrapper reserves both diagram margins without clipping the image"
     );
-    Ok(())
 }
 
 #[test]

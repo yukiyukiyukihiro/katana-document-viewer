@@ -53,12 +53,17 @@ fn render_fixture(path: &str) -> Result<RenderedFixture, Box<dyn std::error::Err
         true,
         ViewerInteractionConfig::default(),
     )?;
-    let canvas = StorybookFrameRenderer::render(FrameRenderRequest {
+    let canvas = render_task_canvas(&fixture, &scene);
+    Ok(RenderedFixture { canvas, scene })
+}
+
+fn render_task_canvas(fixture: &StorybookFixture, scene: &crate::preview::PreviewScene) -> Canvas {
+    StorybookFrameRenderer::render(FrameRenderRequest {
         width: FRAME_WIDTH,
         height: FRAME_HEIGHT,
-        fixtures: &[fixture],
+        fixtures: std::slice::from_ref(fixture),
         selected_index: 0,
-        scene: Some(&scene),
+        scene: Some(scene),
         scroll_y: 0.0,
         sidebar_scroll: Default::default(),
         file_tree_state: Default::default(),
@@ -71,8 +76,7 @@ fn render_fixture(path: &str) -> Result<RenderedFixture, Box<dyn std::error::Err
         hovered_node_id: None,
         hovered_action_node_id: None,
         animation_phase: 0,
-    });
-    Ok(RenderedFixture { canvas, scene })
+    })
 }
 
 fn task_checkbox_states(node: &UiNode) -> BTreeSet<&str> {

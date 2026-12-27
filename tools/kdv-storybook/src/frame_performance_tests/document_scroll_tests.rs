@@ -1,4 +1,8 @@
 use super::*;
+use crate::canvas::Canvas;
+use crate::preview::PreviewScene;
+
+const DEEP_SCROLL_STEP: f32 = 48.0;
 
 #[test]
 #[ignore = "release-only performance gate"]
@@ -65,24 +69,32 @@ fn deep_storybook_scroll_frames_stay_inside_interactive_budget()
 
     let sidebar = render_sidebar_for_scroll(&fixture, &scene);
     render_scroll_frame_with_sidebar(&fixture, &scene, base_scroll, &sidebar);
-    let mut frame_times = Vec::new();
+    assert_deep_scroll_budget(&fixture, &scene, base_scroll, &sidebar);
+    Ok(())
+}
+
+fn assert_deep_scroll_budget(
+    fixture: &StorybookFixture,
+    scene: &PreviewScene,
+    base_scroll: f32,
+    sidebar: &Canvas,
+) {
     let started = Instant::now();
+    let mut frame_times = Vec::new();
     for index in 0..DEEP_SCROLL_FRAME_COUNT {
         let frame_started = Instant::now();
         render_scroll_frame_with_sidebar(
-            &fixture,
-            &scene,
-            base_scroll + (index as f32 * 48.0),
-            &sidebar,
+            fixture,
+            scene,
+            base_scroll + (index as f32 * DEEP_SCROLL_STEP),
+            sidebar,
         );
         frame_times.push(frame_started.elapsed());
     }
     let elapsed = started.elapsed();
-
     assert!(
         elapsed <= DEEP_SCROLL_BUDGET,
         "{DEEP_SCROLL_FRAME_COUNT} deep Storybook scroll frames took {elapsed:?}, frames {frame_times:?}, visible {}, budget {DEEP_SCROLL_BUDGET:?}",
         visible_target_summary(&scene.targets, base_scroll, PREVIEW_HEIGHT)
     );
-    Ok(())
 }

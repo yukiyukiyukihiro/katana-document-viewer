@@ -3,7 +3,7 @@ use super::frame_surface_similarity::SurfaceParityScorer;
 use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
-use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH, preview_content_width};
+use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH};
 use crate::preview::PreviewBuilder;
 use crate::preview_build_request::{PreviewBuildAssetMode, PreviewBuildRequest};
 use katana_document_viewer::{
@@ -12,6 +12,8 @@ use katana_document_viewer::{
 use katana_ui_core::render_model::{UiDimension, UiNode, UiNodeKind, UiVisualRole};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+const RGB_COMPONENTS: usize = 3;
 
 const SURFACE_WIDTH: usize = 1280;
 const FRAME_WIDTH: usize = SIDEBAR_WIDTH + SURFACE_WIDTH * 2 + 32;
@@ -78,7 +80,7 @@ struct ContentBounds {
 struct ContentSample {
     x: usize,
     y: usize,
-    rgb: [u8; 3],
+    rgb: [u8; RGB_COMPONENTS],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

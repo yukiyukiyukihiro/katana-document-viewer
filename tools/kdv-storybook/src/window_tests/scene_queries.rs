@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 const SCENE_WIDTH: usize = 1000;
 const SCENE_HEIGHT: usize = 900;
@@ -26,8 +27,8 @@ pub(super) fn asset_key_for_fixture_scroll(
         task_state_overrides: &storybook.task_state_overrides,
         accordion_open_overrides: &storybook.accordion_open_overrides,
         viewport: ViewerViewport {
-            width: preview_content_width(SCENE_WIDTH) as f32,
-            height: preview_content_height(SCENE_HEIGHT) as f32,
+            width: FrameLayout::preview_content_width(SCENE_WIDTH) as f32,
+            height: FrameLayout::preview_content_height(SCENE_HEIGHT) as f32,
         },
     })
 }
@@ -88,7 +89,7 @@ pub(super) fn assert_preview_scroll_within_scene(
     let Some(scene) = storybook.scene.as_ref() else {
         return Err("scene missing".into());
     };
-    let viewport_height = preview_content_height(height) as f32;
+    let viewport_height = FrameLayout::preview_content_height(height) as f32;
     let max_scroll = (scene.content_height - viewport_height).max(0.0);
     assert!(
         storybook.scroll_y <= max_scroll + f32::EPSILON,

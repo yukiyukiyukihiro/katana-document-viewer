@@ -55,12 +55,15 @@ pub(super) fn starts_with_bullet_list(trimmed: &str) -> bool {
         .any(|prefix| trimmed.starts_with(prefix))
 }
 
+const MIN_ORDERED_LIST_DIGITS: usize = 1;
+const MAX_ORDERED_LIST_DIGITS: usize = 9;
+
 pub(super) fn starts_with_ordered_list(trimmed: &str) -> bool {
     let Some(marker_index) = trimmed.find(['.', ')']) else {
         return false;
     };
     let (digits, rest) = trimmed.split_at(marker_index);
-    (1..=9).contains(&digits.len())
+    (MIN_ORDERED_LIST_DIGITS..=MAX_ORDERED_LIST_DIGITS).contains(&digits.len())
         && digits.chars().all(|value| value.is_ascii_digit())
         && rest[1..].starts_with([' ', '\t'])
 }

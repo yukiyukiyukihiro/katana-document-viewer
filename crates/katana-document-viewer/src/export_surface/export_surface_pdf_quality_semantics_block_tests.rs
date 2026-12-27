@@ -152,10 +152,12 @@ fn first_block_index(blocks: &[SurfaceBlock], marker: &str) -> Option<usize> {
 
 struct PdfSurfaceJapaneseParagraphCase;
 
+const REPRODUCTION_LINE_COUNT: usize = 12;
+
 impl PdfSurfaceJapaneseParagraphCase {
     fn assert_wraps() -> Result<(), Box<dyn std::error::Error>> {
-        let long_paragraph =
-            "これはPDF出力の日本語折り返しを確認するための合成テキストです。".repeat(12);
+        let long_paragraph = "これはPDF出力の日本語折り返しを確認するための合成テキストです。"
+            .repeat(REPRODUCTION_LINE_COUNT);
         let graph = SurfaceTestSupport::graph_from_markdown(
             "japanese-wrap.md",
             [

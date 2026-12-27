@@ -1,8 +1,5 @@
 use super::StorybookMouse;
-use super::mouse_test_support::{
-    WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_task, sample_basic_scene,
-    sample_diagram_controls_scene,
-};
+use super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use katana_document_viewer::ViewerCommand;
 
 #[path = "mouse_hit_alignment_scroll_tests.rs"]
@@ -14,7 +11,7 @@ use support::{CanvasPointer, hit_for_link_label, hit_for_media_action, hit_for_t
 
 #[test]
 fn link_hit_rect_center_click_matches_kuc_drawn_action() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = crate::mouse::mouse_test_support::MouseFixture::sample_basic_scene()?;
     let hit = hit_for_link_label(&scene, "Normal link")?;
     let pointer = CanvasPointer::from_hit_rect_center(&hit);
     let command = StorybookMouse::command_for_click(
@@ -34,7 +31,7 @@ fn link_hit_rect_center_click_matches_kuc_drawn_action() -> Result<(), Box<dyn s
 
 #[test]
 fn task_hit_rect_center_click_toggles_task() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = crate::mouse::mouse_test_support::MouseFixture::sample_basic_scene()?;
     let hit = hit_for_task_marker(&scene, "[ ]")?;
     let pointer = CanvasPointer::from_hit_rect_center(&hit);
     let command = StorybookMouse::command_for_click(
@@ -51,9 +48,9 @@ fn task_hit_rect_center_click_toggles_task() -> Result<(), Box<dyn std::error::E
 
 #[test]
 fn task_test_pointer_uses_kuc_hit_rect_center() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = crate::mouse::mouse_test_support::MouseFixture::sample_basic_scene()?;
     let hit = hit_for_task_marker(&scene, "[ ]")?;
-    let pointer = pointer_for_task(&scene, "[ ]")?;
+    let pointer = crate::mouse::mouse_test_support::MouseFixture::pointer_for_task(&scene, "[ ]")?;
     let (center_x, center_y) = hit.center_point();
     let area = crate::layout::StorybookPreviewArea::for_window(
         WINDOW_WIDTH,
@@ -71,7 +68,7 @@ fn task_test_pointer_uses_kuc_hit_rect_center() -> Result<(), Box<dyn std::error
 #[test]
 fn diagram_control_hit_rect_center_click_matches_drawn_button()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_diagram_controls_scene()?;
+    let scene = crate::mouse::mouse_test_support::MouseFixture::sample_diagram_controls_scene()?;
     let hit = hit_for_media_action(&scene, "fullscreen")?;
     let pointer = CanvasPointer::from_hit_rect_center(&hit);
     let command = StorybookMouse::command_for_click(

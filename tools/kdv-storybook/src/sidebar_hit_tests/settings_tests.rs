@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 #[test]
 fn sidebar_hit_selects_kuc_settings_select_from_control_lane() {
@@ -26,7 +27,7 @@ fn sidebar_hit_selects_kuc_settings_select_from_label_lane() {
     let interaction = ViewerInteractionConfig::default();
     let target = settings_update_target(&fixtures, &interaction, "theme", 900);
     let hit = match SidebarHit::hit(
-        sidebar_content_x() as f32 + target.left + 1.0,
+        FrameLayout::sidebar_content_x() as f32 + target.left + 1.0,
         target_canvas_y(&target),
         request(&fixtures, &interaction, 0, 900),
     ) {
@@ -103,9 +104,7 @@ fn sidebar_hit_does_not_synthesize_readonly_settings_field_action() {
 
 #[test]
 fn sidebar_hit_selects_scrolled_file_tree_item() {
-    let fixtures = (0..40)
-        .map(|index| fixture(&format!("katana/group/file-{index}.md")))
-        .collect::<Vec<_>>();
+    let fixtures = file_group();
     let interaction = ViewerInteractionConfig::default();
     let scroll = StorybookSidebarScroll {
         tree_y: 560,
@@ -133,6 +132,13 @@ fn sidebar_hit_selects_scrolled_file_tree_item() {
         matches!(selected, Some(index) if index >= 20),
         "scrolled FileTree did not expose lower fixture items: {selected:?}"
     );
+}
+
+fn file_group() -> Vec<StorybookFixture> {
+    const GROUP_SIZE: usize = 40;
+    (0..GROUP_SIZE)
+        .map(|index| fixture(&format!("katana/group/file-{index}.md")))
+        .collect::<Vec<_>>()
 }
 
 #[test]

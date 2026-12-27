@@ -53,13 +53,13 @@ impl<'a> PortablePath<'a> {
     }
 
     pub(crate) fn relative_to(&self, root: &Path) -> Option<String> {
-        if let Ok(relative) = self.path.strip_prefix(root) {
-            return Some(normalized_path(relative));
-        }
-        let normalized = normalized_path(self.path);
-        let normalized_root = normalized_path(root);
-        let prefix = format!("{}/", normalized_root.trim_end_matches('/'));
-        normalized.strip_prefix(&prefix).map(str::to_owned)
+        let Ok(relative) = self.path.strip_prefix(root) else {
+            let normalized = normalized_path(self.path);
+            let normalized_root = normalized_path(root);
+            let prefix = format!("{}/", normalized_root.trim_end_matches('/'));
+            return normalized.strip_prefix(&prefix).map(str::to_owned);
+        };
+        Some(normalized_path(relative))
     }
 }
 

@@ -5,13 +5,16 @@
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ViewerNodePlanMetrics {
     body_row_height: f32,
-    heading_row_heights: [f32; 6],
+    heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
     newline_advance: f32,
     item_spacing_y: Option<f32>,
 }
 
 impl ViewerNodePlanMetrics {
-    pub fn new(body_row_height: f32, heading_row_heights: [f32; 6]) -> Self {
+    pub fn new(
+        body_row_height: f32,
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
+    ) -> Self {
         assert!(
             Self::values_are_valid(body_row_height, heading_row_heights),
             "viewer node plan metrics must be finite and positive"
@@ -30,7 +33,7 @@ impl ViewerNodePlanMetrics {
     /// native `label("\\n")` layout without exposing renderer types here.
     pub fn new_with_newline_advance(
         body_row_height: f32,
-        heading_row_heights: [f32; 6],
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
         newline_advance: f32,
     ) -> Self {
         assert!(
@@ -54,7 +57,7 @@ impl ViewerNodePlanMetrics {
     /// neutral scalars and does not expose renderer types.
     pub fn new_with_layout(
         body_row_height: f32,
-        heading_row_heights: [f32; 6],
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
         newline_advance: f32,
         item_spacing_y: f32,
     ) -> Self {
@@ -77,7 +80,7 @@ impl ViewerNodePlanMetrics {
 
     pub fn try_new_with_newline_advance(
         body_row_height: f32,
-        heading_row_heights: [f32; 6],
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
         newline_advance: f32,
     ) -> Option<Self> {
         Self::values_are_valid_with_newline(body_row_height, heading_row_heights, newline_advance)
@@ -89,13 +92,19 @@ impl ViewerNodePlanMetrics {
             })
     }
 
-    pub fn try_new(body_row_height: f32, heading_row_heights: [f32; 6]) -> Option<Self> {
+    pub fn try_new(
+        body_row_height: f32,
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
+    ) -> Option<Self> {
         Self::values_are_valid(body_row_height, heading_row_heights)
             .then(|| Self::new(body_row_height, heading_row_heights))
     }
 
     pub fn heading_row_height(self, level: u8) -> f32 {
-        self.heading_row_heights[level.saturating_sub(1).min(5) as usize]
+        self.heading_row_heights[level
+            .saturating_sub(1)
+            .min(super::super::super::VIEWER_LAST_HEADING_INDEX)
+            as usize]
     }
 
     pub fn body_row_height(self) -> f32 {
@@ -134,13 +143,16 @@ impl ViewerNodePlanMetrics {
         )
     }
 
-    fn values_are_valid(body_row_height: f32, heading_row_heights: [f32; 6]) -> bool {
+    fn values_are_valid(
+        body_row_height: f32,
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
+    ) -> bool {
         Self::values_are_valid_with_newline(body_row_height, heading_row_heights, body_row_height)
     }
 
     fn values_are_valid_with_newline(
         body_row_height: f32,
-        heading_row_heights: [f32; 6],
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
         newline_advance: f32,
     ) -> bool {
         body_row_height.is_finite()
@@ -148,13 +160,13 @@ impl ViewerNodePlanMetrics {
             && newline_advance.is_finite()
             && newline_advance > 0.0
             && heading_row_heights
-                .into_iter()
-                .all(|height| height.is_finite() && height > 0.0)
+                .iter()
+                .all(|height| height.is_finite() && *height > 0.0)
     }
 
     fn values_are_valid_with_layout(
         body_row_height: f32,
-        heading_row_heights: [f32; 6],
+        heading_row_heights: [f32; super::super::super::VIEWER_HEADING_LEVEL_COUNT],
         newline_advance: f32,
         item_spacing_y: f32,
     ) -> bool {

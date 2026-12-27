@@ -10,6 +10,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const MIN_EMOJI_SPANS: usize = 8;
 const MIN_CHROMATIC_EMOJI_PIXELS: usize = 32;
+const PREVIEW_INSET: usize = 16;
+const PREVIEW_BOTTOM_INSET: usize = 32;
+const RGB_SHIFT_RED: u32 = 16;
+const RGB_SHIFT_GREEN: u32 = 8;
+const RGB_CHANNEL_MASK: u32 = 0xff;
 
 #[test]
 fn storybook_frame_preserves_os_color_emoji_pixels() -> Result<(), Box<dyn std::error::Error>> {
@@ -72,10 +77,17 @@ fn katana_sample_basic_special_characters_preserve_os_color_emoji_pixels()
 }
 
 fn chromatic_preview_pixel_count(canvas: &crate::canvas::Canvas) -> usize {
-    let x_start = SIDEBAR_WIDTH.saturating_add(16).min(canvas.width());
-    let x_end = canvas.width().saturating_sub(16).max(x_start);
-    let y_start = HEADER_HEIGHT.saturating_add(16).min(canvas.height());
-    let y_end = canvas.height().saturating_sub(32).max(y_start);
+    let x_start = SIDEBAR_WIDTH
+        .saturating_add(PREVIEW_INSET)
+        .min(canvas.width());
+    let x_end = canvas.width().saturating_sub(PREVIEW_INSET).max(x_start);
+    let y_start = HEADER_HEIGHT
+        .saturating_add(PREVIEW_INSET)
+        .min(canvas.height());
+    let y_end = canvas
+        .height()
+        .saturating_sub(PREVIEW_BOTTOM_INSET)
+        .max(y_start);
     let mut count = 0;
     for y in y_start..y_end {
         for x in x_start..x_end {
@@ -91,11 +103,11 @@ fn chromatic_target_pixel_count(
     scroll_y: f32,
 ) -> usize {
     let x_start = SIDEBAR_WIDTH
-        .saturating_add(16)
+        .saturating_add(PREVIEW_INSET)
         .saturating_add(target.rect.x.max(0.0).round() as usize)
         .min(canvas.width());
     let y_start = HEADER_HEIGHT
-        .saturating_add(16)
+        .saturating_add(PREVIEW_INSET)
         .saturating_add((target.rect.y - scroll_y).max(0.0).round() as usize)
         .min(canvas.height());
     let x_end = x_start
@@ -114,9 +126,9 @@ fn chromatic_target_pixel_count(
 }
 
 fn is_chromatic(pixel: u32) -> bool {
-    let red = (pixel >> 16) & 0xff;
-    let green = (pixel >> 8) & 0xff;
-    let blue = pixel & 0xff;
+    let red = (pixel >> RGB_SHIFT_RED) & RGB_CHANNEL_MASK;
+    let green = (pixel >> RGB_SHIFT_GREEN) & RGB_CHANNEL_MASK;
+    let blue = pixel & RGB_CHANNEL_MASK;
     red != green || green != blue
 }
 

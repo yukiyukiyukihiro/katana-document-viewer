@@ -1,6 +1,9 @@
 use crate::export_surface::SurfaceBlock;
 use crate::{ViewerNode, ViewerNodePlan};
 
+const NODE_DEBUG_SAMPLE_COUNT: usize = 12;
+const BLOCK_DEBUG_SAMPLE_COUNT: usize = 18;
+
 const HEIGHT_MARKERS: &[&str] = &[
     "KatanA Rendering Regression Test",
     "HTML Centering",
@@ -46,7 +49,7 @@ pub(super) fn first_line(text: &str) -> &str {
 fn first_nodes(plan: &ViewerNodePlan) -> String {
     plan.nodes
         .iter()
-        .take(12)
+        .take(NODE_DEBUG_SAMPLE_COUNT)
         .map(node_debug)
         .collect::<Vec<_>>()
         .join(" | ")
@@ -56,18 +59,18 @@ fn last_nodes(plan: &ViewerNodePlan) -> String {
     plan.nodes
         .iter()
         .rev()
-        .take(12)
+        .take(NODE_DEBUG_SAMPLE_COUNT)
         .map(node_debug)
         .collect::<Vec<_>>()
         .join(" | ")
 }
 
 fn first_blocks(blocks: &[SurfaceBlock]) -> String {
-    block_debug(blocks.iter().take(18))
+    block_debug(blocks.iter().take(BLOCK_DEBUG_SAMPLE_COUNT))
 }
 
 fn last_blocks(blocks: &[SurfaceBlock]) -> String {
-    block_debug(blocks.iter().rev().take(18))
+    block_debug(blocks.iter().rev().take(BLOCK_DEBUG_SAMPLE_COUNT))
 }
 
 fn height_marker_deltas(plan: &ViewerNodePlan, blocks: &[SurfaceBlock]) -> String {

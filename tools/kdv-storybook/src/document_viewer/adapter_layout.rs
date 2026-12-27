@@ -6,6 +6,8 @@ use katana_ui_core::layout::Column;
 use katana_ui_core::render_model::{UiDimension, UiEdgeInsets, UiNode};
 
 const MIN_VISIBLE_PLAN_GAP_PX: f32 = 0.5;
+const WINDOWS_DENSITY: f64 = 2.0;
+const HALF_PIXEL: f64 = 0.5;
 const EXPORT_SURFACE_PADDING_TOP: u16 = KDV_VIEWER_SURFACE_PADDING_PX;
 const EXPORT_SURFACE_PADDING_HORIZONTAL: u16 = KDV_VIEWER_SURFACE_PADDING_PX;
 const EXPORT_SURFACE_PADDING_BOTTOM: u16 = KDV_VIEWER_SURFACE_PADDING_PX;
@@ -19,8 +21,8 @@ impl KucViewerAdapter {
             return gap;
         }
         let gap = if cfg!(target_os = "windows") {
-            // 游ゴシックでの参照は2倍密度。半ピクセル単位の行間を積算してから整数にする。
-            (f64::from(gap) * 2.0).round() * 0.5
+            /* WHY: 游ゴシックでの参照は2倍密度。半ピクセル単位の行間を積算してから整数にする。 */
+            (f64::from(gap) * WINDOWS_DENSITY).round() * HALF_PIXEL
         } else if cfg!(target_os = "linux") {
             f64::from(gap)
         } else {

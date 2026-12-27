@@ -1,4 +1,5 @@
-use crate::preview_interaction_command_support::build_scene;
+use crate::preview_interaction_command_support::CommandFixture;
+
 use katana_document_viewer::{ViewerCommand, ViewerCommandFactory, ViewerInteractionConfig};
 use katana_ui_core::render_model::{UiHostActionKind, UiHostActionPlan, UiTextSpanAction};
 use std::collections::BTreeSet;
@@ -6,7 +7,8 @@ use std::collections::BTreeSet;
 #[test]
 fn preview_interaction_command_metadata_links_resolve_real_viewer_targets()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene("katana/sample_basic.md", ViewerInteractionConfig::default())?;
+    let scene =
+        CommandFixture::build_scene("katana/sample_basic.md", ViewerInteractionConfig::default())?;
     let actions = UiHostActionPlan::collect_from_tree(&scene.tree)
         .into_iter()
         .filter(|action| {

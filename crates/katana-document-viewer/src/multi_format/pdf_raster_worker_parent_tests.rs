@@ -6,6 +6,9 @@ use crate::multi_format::{
     BinaryDocumentSource, OfficeWorkerError, PdfPageRenderRequest, PdfViewerLimits,
     PdfViewerSession, ViewerSourceIdentity,
 };
+const TEST_WIDTH: u32 = 2;
+const TEST_HEIGHT: u32 = 3;
+const TEST_RGBA_BYTES: u64 = 24;
 
 #[test]
 fn raster_rgba_requires_the_actual_file_length_to_match_the_response()
@@ -29,9 +32,9 @@ fn completed() -> PdfRasterResponse {
     PdfRasterResponse::Completed {
         page_index: 0,
         scale_bits: 1.0_f32.to_bits(),
-        width: 2,
-        height: 3,
-        rgba_bytes: 24,
+        width: TEST_WIDTH,
+        height: TEST_HEIGHT,
+        rgba_bytes: TEST_RGBA_BYTES,
     }
 }
 

@@ -1,5 +1,7 @@
 use super::*;
 
+const FALLBACK_WIDTH: usize = 800;
+
 impl MatrixSupport {
     pub(super) fn count_role(node: &UiNode, role: &str) -> usize {
         usize::from(node.props().text.role == role)
@@ -65,7 +67,7 @@ impl MatrixSupport {
         scene
             .surface
             .as_ref()
-            .map_or(800, |surface| surface.width.max(1) as usize)
+            .map_or(FALLBACK_WIDTH, |surface| surface.width.max(1) as usize)
     }
 
     pub(super) fn fixture_path(path: &str) -> PathBuf {

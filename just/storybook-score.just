@@ -41,13 +41,16 @@ storybook-score-check:
     # storybook-accordion-check-core, storybook-toc-check-core,
     # storybook-unresolved-metadata-check-core, storybook-scroll-resize-contract-check,
     # and storybook-performance-check-core.
-    {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_score_visual_uses_katana_preview_crop_reference -- --test-threads=1
-    {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_sample_top_local_text_metrics_match_katana_reference -- --test-threads=1
-    {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_score_visual_uses_katana_sample_diagrams_crop_reference -- --test-threads=1
-    {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_sample_diagrams_local_svg_metrics_match_katana_reference -- --test-threads=1
+    # 同じ参照を使う採点は一度の起動にまとめ、今回生成した図だけを再利用する。
+    {{RTK_CMD}}python3 scripts/maintenance/reference_score.py {{CARGO}} test -p kdv-storybook --locked -- --test-threads=1 \
+        storybook_score_visual_uses_katana_preview_crop_reference \
+        storybook_sample_top_local_text_metrics_match_katana_reference \
+        storybook_score_visual_uses_katana_sample_diagrams_crop_reference \
+        storybook_sample_diagrams_local_svg_metrics_match_katana_reference \
+        storybook_score_visual_uses_katana_export_png_reference \
+        linux_origins::
     {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_preview_crop_score_uses_scaled_canvas_pixels -- --test-threads=1
     {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_preview_crop_score_excludes_storybook_overlay_controls -- --test-threads=1
-    {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_score_visual_uses_katana_export_png_reference -- --test-threads=1
     {{RTK_CMD}}{{CARGO}} test -p katana-document-viewer --locked storybook_score_gate_keeps_interactive_controls_disabled_for_reference_comparison -- --test-threads=1
     {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_score_export_surface_excludes_overlay_controls -- --test-threads=1
     {{RTK_CMD}}{{CARGO}} test -p kdv-storybook --locked storybook_score_audit -- --test-threads=1

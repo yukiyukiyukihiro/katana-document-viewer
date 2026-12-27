@@ -2,7 +2,7 @@ use super::office_worker_process::OfficeWorkerProcess;
 use super::office_worker_protocol::{MAX_RESPONSE_BYTES, RESPONSE_NAME};
 use super::office_worker_workspace::OfficeWorkerWorkspace;
 use super::pdf_raster_worker_protocol::{
-    PdfRasterRequest, PdfRasterResponse, REQUEST_NAME, RGBA_NAME,
+    PdfRasterRequest, PdfRasterResponse, REQUEST_NAME, RGBA_CHANNELS, RGBA_NAME,
 };
 use super::pdf_raster_worker_reader::read_regular_bounded;
 use super::{
@@ -29,7 +29,7 @@ impl PdfRasterWorkerRunner {
         let payload = PdfRasterRequest {
             page_index: request.page_index,
             scale_bits: request.scale.to_bits(),
-            max_rgba_bytes: limits.max_render_pixels.saturating_mul(4),
+            max_rgba_bytes: limits.max_render_pixels.saturating_mul(RGBA_CHANNELS),
         };
         let encoded = serde_json::to_vec(&payload).map_err(OfficeWorkerError::protocol_json)?;
         std::fs::write(workspace.path().join(REQUEST_NAME), encoded)
@@ -90,7 +90,7 @@ fn complete_response(
         height,
         rgba_bytes,
         limits,
-        limits.max_render_pixels.saturating_mul(4),
+        limits.max_render_pixels.saturating_mul(RGBA_CHANNELS),
     )?;
     Ok((width, height, rgba_bytes))
 }
@@ -120,7 +120,7 @@ fn validate_dimensions(
     output_limit: u64,
 ) -> Result<(), OfficeWorkerError> {
     let pixels = u64::from(width) * u64::from(height);
-    if width == 0 || height == 0 || pixels.checked_mul(4) != Some(bytes) {
+    if width == 0 || height == 0 || pixels.checked_mul(RGBA_CHANNELS) != Some(bytes) {
         return Err(OfficeWorkerError::protocol(
             "raster response has invalid RGBA dimensions".to_owned(),
         ));

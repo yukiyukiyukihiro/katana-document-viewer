@@ -4,6 +4,10 @@ use katana_document_viewer::{
     PersistentPdfViewerSession, ViewerSourceIdentity,
 };
 
+const CACHE_MIB: u64 = 128;
+const KIB: u64 = 1024;
+const PDF_SCALE: f32 = 0.5;
+
 mod office;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -21,12 +25,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let cache = PersistentDocumentCache::new(
         std::env::current_dir()?.join("cache"),
-        128 * 1024 * 1024,
+        CACHE_MIB * KIB * KIB,
         "registry-consumer-v1".into(),
     )?;
     office::verify(&cache)?;
     let mut session = PersistentPdfViewerSession::open(source, PdfViewerLimits::strict(), cache)?;
-    let (page, hit) = session.render_page(PdfPageRenderRequest::new(0, 0.5))?;
+    let (page, hit) = session.render_page(PdfPageRenderRequest::new(0, PDF_SCALE))?;
     if hit != expected_hit || page.surface.rgba.is_empty() {
         return Err("registry consumer persistent artifact contract failed".into());
     }

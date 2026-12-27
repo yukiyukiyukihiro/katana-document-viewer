@@ -11,6 +11,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+const SCENE_WIDTH: f32 = 900.0;
+const SCENE_HEIGHT: f32 = 600.0;
+
 #[test]
 fn storybook_loaded_diagram_scene_writes_svg_to_physical_cache_root()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -92,8 +95,8 @@ fn loaded_request(fixture: &StorybookFixture) -> PreviewBuildRequest<'_> {
     PreviewBuildRequest {
         fixture,
         viewport: ViewerViewport {
-            width: 900.0,
-            height: 600.0,
+            width: SCENE_WIDTH,
+            height: SCENE_HEIGHT,
         },
         dark: true,
         theme: None,

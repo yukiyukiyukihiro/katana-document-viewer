@@ -8,6 +8,10 @@ use katana_ui_core::widget::molecules::{
     CloseableTabStrip, ComboBox, SearchBox, SelectBox, SelectionList,
 };
 
+const INITIAL_SPLIT: u8 = 26;
+const MIN_SPLIT: u8 = 18;
+const MAX_SPLIT: u8 = 50;
+
 mod actions;
 mod fixtures;
 mod queries;
@@ -31,19 +35,19 @@ impl ConsumerApp {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            search: fixtures::search_input(),
-            quick_search: fixtures::quick_search_box(),
-            workspace_select: fixtures::workspace_select(),
-            symbol_combo: fixtures::symbol_combo(),
-            notes: fixtures::notes_area(),
-            tabs: fixtures::workspace_tabs(),
-            navigation: fixtures::navigation_list(),
-            navigation_scroll: fixtures::navigation_scroll(),
+            search: fixtures::ConsumerFixtures::search_input(),
+            quick_search: fixtures::ConsumerFixtures::quick_search_box(),
+            workspace_select: fixtures::ConsumerFixtures::workspace_select(),
+            symbol_combo: fixtures::ConsumerFixtures::symbol_combo(),
+            notes: fixtures::ConsumerFixtures::notes_area(),
+            tabs: fixtures::ConsumerFixtures::workspace_tabs(),
+            navigation: fixtures::ConsumerFixtures::navigation_list(),
+            navigation_scroll: fixtures::ConsumerFixtures::navigation_scroll(),
             split: SplitPane::new()
                 .axis(SplitPaneAxis::Horizontal)
-                .ratio_percent(26)
-                .min_percent(18)
-                .max_percent(50)
+                .ratio_percent(INITIAL_SPLIT)
+                .min_percent(MIN_SPLIT)
+                .max_percent(MAX_SPLIT)
                 .resize_mode(SplitPaneResizeMode::PointerAndKeyboard),
         }
     }
@@ -68,7 +72,7 @@ impl ConsumerApp {
     }
 
     fn main_panel(&self) -> Column {
-        fixtures::main_panel(
+        fixtures::ConsumerFixtures::main_panel(
             self.tabs.clone(),
             self.search.clone(),
             self.quick_search.clone(),
@@ -86,6 +90,8 @@ impl Default for ConsumerApp {
 }
 
 #[must_use]
-pub fn root_kind(tree: &UiTree) -> UiNodeKind {
-    tree.root().kind()
+impl ConsumerApp {
+    pub fn root_kind(tree: &UiTree) -> UiNodeKind {
+        tree.root().kind()
+    }
 }

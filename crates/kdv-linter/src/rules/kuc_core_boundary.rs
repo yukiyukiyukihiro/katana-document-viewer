@@ -81,16 +81,17 @@ impl<'ast> Visit<'ast> for SourceImportChecker<'_> {
     }
 }
 
-// concat! と env! で組み立てる複数行のパスも文字列部分をつないで検査する。
+/* WHY: concat! と env! で組み立てる複数行のパスも文字列部分をつないで検査する。 */
 fn literal_parts(tokens: proc_macro2::TokenStream) -> String {
     let mut result = String::new();
     for token in tokens {
         match token {
             proc_macro2::TokenTree::Group(group) => result.push_str(&literal_parts(group.stream())),
             proc_macro2::TokenTree::Literal(lit) => {
-                if let Ok(path) = syn::parse_str::<syn::LitStr>(&lit.to_string()) {
-                    result.push_str(&path.value());
-                }
+                let Ok(path) = syn::parse_str::<syn::LitStr>(&lit.to_string()) else {
+                    continue;
+                };
+                result.push_str(&path.value());
             }
             _ => {}
         }

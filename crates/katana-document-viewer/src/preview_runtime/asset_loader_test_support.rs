@@ -40,12 +40,12 @@ pub(super) fn output_for_document(
         },
         &PreviewConfig {
             viewport: crate::ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::super::PREVIEW_CAPTURE_WIDTH,
+                height: super::super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },
-        320.0,
+        super::super::PREVIEW_NEAR_DIAGRAM_WIDTH,
     )
 }
 

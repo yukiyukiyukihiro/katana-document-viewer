@@ -114,8 +114,10 @@ fn image_surface_uses_explicit_artifact_text_extraction_for_selection() {
         },
     );
 
-    let ui_node = factory.image_surface_node(&node, &artifact_id, image_surface());
+    assert_selection_text(&factory.image_surface_node(&node, &artifact_id, image_surface()));
+}
 
+fn assert_selection_text(ui_node: &katana_ui_core::render_model::UiNode) {
     assert_eq!(
         "Raster Needle",
         ui_node.props().image_surface.selection_text

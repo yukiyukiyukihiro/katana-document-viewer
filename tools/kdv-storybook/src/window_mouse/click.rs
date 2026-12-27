@@ -34,6 +34,16 @@ impl StorybookWindow {
         {
             return Ok(true);
         }
+        self.apply_document_click(pointer, width, height, fullscreen_diagram_active)
+    }
+
+    fn apply_document_click(
+        &mut self,
+        pointer: StorybookPointer,
+        width: usize,
+        height: usize,
+        fullscreen_diagram_active: bool,
+    ) -> Result<bool, Box<dyn std::error::Error>> {
         let Some(scene) = self.scene.as_ref() else {
             return Ok(false);
         };

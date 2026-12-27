@@ -7,6 +7,9 @@ use katana_document_viewer::{
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+const SCENE_WIDTH: f32 = 900.0;
+const SCENE_HEIGHT: f32 = 600.0;
+
 #[test]
 fn repeated_state_only_scene_build_reuses_fixture_source() -> Result<(), Box<dyn std::error::Error>>
 {
@@ -26,8 +29,8 @@ fn request(fixture: &StorybookFixture) -> PreviewBuildRequest<'_> {
     PreviewBuildRequest {
         fixture,
         viewport: ViewerViewport {
-            width: 900.0,
-            height: 600.0,
+            width: SCENE_WIDTH,
+            height: SCENE_HEIGHT,
         },
         dark: true,
         theme: None,

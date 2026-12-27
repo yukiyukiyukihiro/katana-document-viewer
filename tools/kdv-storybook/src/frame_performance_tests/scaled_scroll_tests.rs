@@ -1,5 +1,7 @@
 use super::*;
 
+const SCROLL_STEP: f32 = 48.0;
+
 #[test]
 #[ignore = "release-only performance gate"]
 fn interactive_window_loaded_diagram_scaled_scroll_frames_stay_inside_budget()
@@ -25,20 +27,7 @@ fn interactive_window_loaded_diagram_scaled_scroll_frames_stay_inside_budget()
     storybook.scroll_y_for_tests(base_scroll);
     storybook.render_cached_scroll_canvas_scaled_for_tests(FRAME_WIDTH, FRAME_HEIGHT, 2.0)?;
 
-    let mut frame_times = Vec::new();
-    let started = Instant::now();
-    for index in 0..WINDOW_SCROLL_FRAME_COUNT {
-        storybook.scroll_y_for_tests(base_scroll + (index as f32 * 48.0));
-        let frame_started = Instant::now();
-        storybook.render_cached_scroll_canvas_scaled_for_tests(FRAME_WIDTH, FRAME_HEIGHT, 2.0)?;
-        frame_times.push(frame_started.elapsed());
-    }
-    let elapsed = started.elapsed();
-
-    assert!(
-        elapsed <= WINDOW_SCROLL_BUDGET,
-        "{WINDOW_SCROLL_FRAME_COUNT} interactive loaded diagram 2x scroll frames took {elapsed:?}, frames {frame_times:?}, budget {WINDOW_SCROLL_BUDGET:?}"
-    );
+    assert_scaled_scroll_budget(&mut storybook, base_scroll)?;
     Ok(())
 }
 
@@ -67,8 +56,35 @@ fn interactive_window_loaded_diagram_wheel_present_frames_stay_inside_budget()
     storybook.scroll_y_for_tests(base_scroll);
     storybook.render_cached_scroll_canvas_scaled_for_tests(FRAME_WIDTH, FRAME_HEIGHT, 2.0)?;
 
-    let mut frame_times = Vec::new();
+    assert_wheel_scroll_budget(&mut storybook)?;
+    Ok(())
+}
+
+fn assert_scaled_scroll_budget(
+    storybook: &mut StorybookWindow,
+    base_scroll: f32,
+) -> Result<(), Box<dyn std::error::Error>> {
     let started = Instant::now();
+    let mut frame_times = Vec::new();
+    for index in 0..WINDOW_SCROLL_FRAME_COUNT {
+        storybook.scroll_y_for_tests(base_scroll + (index as f32 * SCROLL_STEP));
+        let frame_started = Instant::now();
+        storybook.render_cached_scroll_canvas_scaled_for_tests(FRAME_WIDTH, FRAME_HEIGHT, 2.0)?;
+        frame_times.push(frame_started.elapsed());
+    }
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed <= WINDOW_SCROLL_BUDGET,
+        "{WINDOW_SCROLL_FRAME_COUNT} interactive loaded diagram 2x scroll frames took {elapsed:?}, frames {frame_times:?}, budget {WINDOW_SCROLL_BUDGET:?}"
+    );
+    Ok(())
+}
+
+fn assert_wheel_scroll_budget(
+    storybook: &mut StorybookWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let started = Instant::now();
+    let mut frame_times = Vec::new();
     for _ in 0..WINDOW_SCROLL_FRAME_COUNT {
         let frame_started = Instant::now();
         storybook.render_wheel_scroll_presented_frame_for_tests(
@@ -80,7 +96,6 @@ fn interactive_window_loaded_diagram_wheel_present_frames_stay_inside_budget()
         frame_times.push(frame_started.elapsed());
     }
     let elapsed = started.elapsed();
-
     assert!(
         elapsed <= WINDOW_SCROLL_BUDGET,
         "{WINDOW_SCROLL_FRAME_COUNT} interactive loaded diagram wheel+present frames took {elapsed:?}, frames {frame_times:?}, budget {WINDOW_SCROLL_BUDGET:?}"

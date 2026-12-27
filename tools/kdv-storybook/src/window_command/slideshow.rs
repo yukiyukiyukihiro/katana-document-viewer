@@ -1,4 +1,5 @@
-use super::{SlideshowCommand, StorybookWindow, ViewerMode, preview_viewport_height};
+use super::{SlideshowCommand, StorybookWindow, ViewerMode};
+use crate::layout::FrameLayout;
 
 impl StorybookWindow {
     pub(super) fn apply_slideshow_command(&mut self, command: &SlideshowCommand) -> bool {
@@ -29,7 +30,7 @@ impl StorybookWindow {
         let window_height = self
             .frame_size
             .map_or(self.args.height, |(_, height)| height);
-        let viewport_height = preview_viewport_height(window_height) as f32;
+        let viewport_height = FrameLayout::preview_viewport_height(window_height) as f32;
         let current = scene.slideshow_current_page as isize;
         let max_page = scene.slideshow_max_page as isize;
         let next_page = (current + delta).clamp(0, max_page) as usize;

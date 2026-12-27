@@ -1,4 +1,3 @@
-use crate::layout::preview_viewport_height;
 use crate::preview::PreviewScene;
 use katana_document_viewer::ViewerMode;
 use minifb::{Key, KeyRepeat, Window};
@@ -21,7 +20,7 @@ struct SlideshowSceneState {
 
 impl StorybookSlideshowKeys {
     pub(crate) fn viewport_height_for_window(window_height: usize) -> f32 {
-        preview_viewport_height(window_height) as f32
+        crate::layout::FrameLayout::preview_viewport_height(window_height) as f32
     }
 
     pub fn apply(

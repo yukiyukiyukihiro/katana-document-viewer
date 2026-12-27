@@ -4,6 +4,9 @@ use katana_document_viewer::{ViewerInteractionConfig, ViewerViewport};
 use katana_ui_core::render_model::{UiNode, UiNodeKind};
 use std::path::PathBuf;
 
+const DRAWIO_WIDTH: f32 = 960.0;
+const DOCUMENT_HEIGHT: f32 = 7200.0;
+
 const DRAWIO_BASIC_FIXTURES: &[&str] = &[
     "katana/drawio/basic/01-empty-mxfile.drawio",
     "katana/drawio/basic/02-standalone-mxgraphmodel.drawio",
@@ -52,8 +55,8 @@ impl DrawioMatrixSupport {
                 path: Self::fixture_path(path),
             },
             ViewerViewport {
-                width: 960.0,
-                height: 7200.0,
+                width: DRAWIO_WIDTH,
+                height: DOCUMENT_HEIGHT,
             },
             true,
             ViewerInteractionConfig::default(),

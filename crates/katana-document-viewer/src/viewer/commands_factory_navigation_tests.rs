@@ -3,6 +3,11 @@ use katana_markdown_model::{
     ByteRange, KmmNodeId, LineColumn, LineColumnRange, RawSnippet, SourceSpan,
 };
 
+const SEARCH_MATCH_LENGTH: usize = 6;
+const SEARCH_TARGET_X: f32 = 12.0;
+const TARGET_RECT_WIDTH: f32 = 80.0;
+const TARGET_RECT_HEIGHT: f32 = 24.0;
+
 #[test]
 fn toc_item_becomes_scroll_to_heading_command() -> Result<(), String> {
     let item = crate::viewer::ViewerTocItem {
@@ -90,11 +95,14 @@ fn search_target(
             id: crate::viewer::ViewerSearchMatchId(format!("hit-{index}")),
             node_id: KmmNodeId(format!("node-{index}")),
             source: source("needle"),
-            range: crate::viewer::ViewerTextRange { start: 0, end: 6 },
+            range: crate::viewer::ViewerTextRange {
+                start: 0,
+                end: SEARCH_MATCH_LENGTH,
+            },
             text: "needle".to_string(),
             artifact_id,
         },
-        rect: rect(12.0, y),
+        rect: rect(SEARCH_TARGET_X, y),
     }
 }
 
@@ -102,8 +110,8 @@ fn rect(x: f32, y: f32) -> crate::viewer::ViewerRect {
     crate::viewer::ViewerRect {
         x,
         y,
-        width: 80.0,
-        height: 24.0,
+        width: TARGET_RECT_WIDTH,
+        height: TARGET_RECT_HEIGHT,
     }
 }
 

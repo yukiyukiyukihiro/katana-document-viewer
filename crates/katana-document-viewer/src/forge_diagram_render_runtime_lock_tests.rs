@@ -67,7 +67,8 @@ fn spawn_plantuml_render_lock_probe(
         with_krr_plantuml_render_lock(|| {
             let now = active.fetch_add(1, Ordering::SeqCst) + 1;
             max_active.fetch_max(now, Ordering::SeqCst);
-            thread::sleep(Duration::from_millis(20));
+            const LOCK_HOLD_MILLIS: u64 = 20;
+            thread::sleep(Duration::from_millis(LOCK_HOLD_MILLIS));
             active.fetch_sub(1, Ordering::SeqCst);
         });
     })

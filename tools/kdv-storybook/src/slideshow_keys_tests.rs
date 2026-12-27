@@ -1,7 +1,6 @@
 use super::{SlideshowKeyPress, SlideshowSceneState, StorybookSlideshowKeys};
-use crate::layout::{
-    HEADER_HEIGHT, PREVIEW_CONTENT_INSET, STATUS_BAR_HEIGHT, preview_viewport_height,
-};
+use crate::layout::FrameLayout;
+use crate::layout::{HEADER_HEIGHT, PREVIEW_CONTENT_INSET, STATUS_BAR_HEIGHT};
 use katana_document_viewer::ViewerMode;
 use minifb::Key;
 
@@ -80,7 +79,7 @@ fn slideshow_spec_keys_change_pages_and_close_mode() {
 #[test]
 fn slideshow_page_height_uses_preview_viewport_not_header_only_window_height() {
     let window_height = 900;
-    let expected = preview_viewport_height(window_height) as f32;
+    let expected = FrameLayout::preview_viewport_height(window_height) as f32;
     let header_only = window_height.saturating_sub(HEADER_HEIGHT) as f32;
 
     assert_eq!(
@@ -101,7 +100,7 @@ fn slideshow_next_page_scrolls_by_storybook_preview_viewport_height() {
     let viewport_height = StorybookSlideshowKeys::viewport_height_for_window(900);
 
     assert!(apply_next(&mut mode, &mut scroll_y, 0, 3, viewport_height));
-    assert!((scroll_y - preview_viewport_height(900) as f32).abs() < f32::EPSILON);
+    assert!((scroll_y - FrameLayout::preview_viewport_height(900) as f32).abs() < f32::EPSILON);
 }
 
 #[test]

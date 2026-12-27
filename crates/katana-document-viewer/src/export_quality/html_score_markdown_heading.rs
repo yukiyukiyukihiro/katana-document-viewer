@@ -1,3 +1,5 @@
+const MAX_HEADING_LEVEL: usize = 6;
+
 pub(super) fn source_has_heading(lines: &[String]) -> bool {
     source_heading_count(lines) > 0
 }
@@ -18,7 +20,7 @@ fn source_atx_heading_count(lines: &[String]) -> usize {
         .filter(|line| {
             let trimmed = line.trim_start();
             trimmed.starts_with('#')
-                && trimmed.chars().take_while(|value| *value == '#').count() <= 6
+                && trimmed.chars().take_while(|value| *value == '#').count() <= MAX_HEADING_LEVEL
         })
         .count()
 }
@@ -41,7 +43,9 @@ fn looks_like_setext_heading_text(line: &str) -> bool {
     if trimmed.is_empty() || is_setext_marker(trimmed) {
         return false;
     }
-    if trimmed.starts_with('#') && trimmed.chars().take_while(|value| *value == '#').count() <= 6 {
+    if trimmed.starts_with('#')
+        && trimmed.chars().take_while(|value| *value == '#').count() <= MAX_HEADING_LEVEL
+    {
         return false;
     }
     if starts_with_bullet_list(trimmed) || starts_with_ordered_list(trimmed) {

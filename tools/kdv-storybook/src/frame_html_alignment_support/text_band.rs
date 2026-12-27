@@ -1,5 +1,7 @@
 use super::PreviewBounds;
 
+const CENTER_TOLERANCE: f32 = 120.0;
+
 const MINIMUM_TEXT_PIXELS_PER_ROW: usize = 4;
 const MAXIMUM_TEXT_PIXELS_PER_ROW: usize = 850;
 
@@ -59,7 +61,7 @@ impl TextBand {
     }
 
     pub(crate) fn is_centered(&self, preview: PreviewBounds) -> bool {
-        (self.center_x() - preview.center_x()).abs() <= 120.0
+        (self.center_x() - preview.center_x()).abs() <= CENTER_TOLERANCE
     }
 
     pub(crate) fn assert_centered(&self, preview: PreviewBounds) {

@@ -85,37 +85,39 @@ struct AlertContract {
 
 impl AlertContract {
     fn all() -> &'static [Self] {
-        &[
-            Self {
-                title: "Note",
-                raw_prefix: "NOTE:",
-                color_token: "alert-note",
-                tone: UiTone::Accent,
-            },
-            Self {
-                title: "Tip",
-                raw_prefix: "TIP:",
-                color_token: "alert-tip",
-                tone: UiTone::Success,
-            },
-            Self {
-                title: "Important",
-                raw_prefix: "IMPORTANT:",
-                color_token: "alert-important",
-                tone: UiTone::Accent,
-            },
-            Self {
-                title: "Warning",
-                raw_prefix: "WARNING:",
-                color_token: "alert-warning",
-                tone: UiTone::Warning,
-            },
-            Self {
-                title: "Caution",
-                raw_prefix: "CAUTION:",
-                color_token: "alert-caution",
-                tone: UiTone::Danger,
-            },
-        ]
+        ALERT_CONTRACTS
     }
 }
+
+const ALERT_CONTRACTS: &[AlertContract] = &[
+    AlertContract {
+        title: "Note",
+        raw_prefix: "NOTE:",
+        color_token: "alert-note",
+        tone: UiTone::Accent,
+    },
+    AlertContract {
+        title: "Tip",
+        raw_prefix: "TIP:",
+        color_token: "alert-tip",
+        tone: UiTone::Success,
+    },
+    AlertContract {
+        title: "Important",
+        raw_prefix: "IMPORTANT:",
+        color_token: "alert-important",
+        tone: UiTone::Accent,
+    },
+    AlertContract {
+        title: "Warning",
+        raw_prefix: "WARNING:",
+        color_token: "alert-warning",
+        tone: UiTone::Warning,
+    },
+    AlertContract {
+        title: "Caution",
+        raw_prefix: "CAUTION:",
+        color_token: "alert-caution",
+        tone: UiTone::Danger,
+    },
+];

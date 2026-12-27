@@ -9,6 +9,10 @@ pub(super) use katana_document_viewer::{
 };
 pub(super) use katana_ui_core::render_model::{UiImageSurfaceRenderPlan, UiNode};
 pub(super) use std::path::{Path, PathBuf};
+
+const INPUT_FILES: usize = 4;
+const GEOMETRY_INDEX: usize = 3;
+
 pub(super) const VISUAL_SCORE_THRESHOLD: u8 = 95;
 pub(super) const SURFACE_WIDTH: usize = 1280;
 pub(super) const CROP_HEIGHT: usize = 2400;
@@ -20,34 +24,17 @@ pub(super) const LEGACY_SCORE_RENDER_SCALE: f32 =
     KATANA_REFERENCE_CROP_PHYSICAL_WIDTH as f32 / SURFACE_WIDTH as f32;
 pub(super) const KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH: usize = 1187;
 pub(super) const KATANA_PREVIEW_CONTENT_LOGICAL_HEIGHT: usize = 2225;
-pub(super) const KATANA_PREVIEW_CROP_MACOS_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-top.png";
-pub(super) const KATANA_PREVIEW_CROP_LINUX_X64_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-top-linux-x86_64.png";
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-pub(super) const KATANA_PREVIEW_CROP_REFERENCE: &str = KATANA_PREVIEW_CROP_LINUX_X64_REFERENCE;
-#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-pub(super) const KATANA_PREVIEW_CROP_REFERENCE: &str = KATANA_PREVIEW_CROP_MACOS_REFERENCE;
-#[cfg(not(target_os = "linux"))]
-pub(super) const KATANA_SAMPLE_DIAGRAMS_CROP_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-diagrams-top.png";
-#[cfg(target_os = "linux")]
-pub(super) const KATANA_SAMPLE_DIAGRAMS_CROP_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-diagrams-top-linux.png";
-#[cfg(not(target_os = "linux"))]
-pub(super) const KATANA_SAMPLE_DIAGRAMS_TALL_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-diagrams-tall.png";
-#[cfg(target_os = "linux")]
-pub(super) const KATANA_SAMPLE_DIAGRAMS_TALL_REFERENCE: &str =
-    "assets/reference/katana/preview_crops/sample-diagrams-tall-linux.png";
-#[cfg(not(target_os = "linux"))]
-pub(super) const GANTT_WINDOW: std::ops::Range<usize> = 2_400..2_630;
-#[cfg(target_os = "linux")]
-pub(super) const GANTT_WINDOW: std::ops::Range<usize> = 2_350..2_570;
-#[cfg(not(target_os = "linux"))]
-pub(super) const GANTT_BOTTOM_ROWS: std::ops::Range<usize> = 2_568..2_584;
-#[cfg(target_os = "linux")]
-pub(super) const GANTT_BOTTOM_ROWS: std::ops::Range<usize> = 2_500..2_516;
+use super::super::reference_platform::REFERENCES;
+pub(super) use super::super::reference_platform::{
+    KATANA_PREVIEW_CROP_LINUX_X64_REFERENCE, KATANA_PREVIEW_CROP_MACOS_REFERENCE,
+};
+
+pub(super) const KATANA_PREVIEW_CROP_REFERENCE: &str = REFERENCES.preview;
+pub(super) const KATANA_SAMPLE_DIAGRAMS_CROP_REFERENCE: &str = REFERENCES.diagrams;
+pub(super) const KATANA_SAMPLE_DIAGRAMS_TALL_REFERENCE: &str = REFERENCES.tall;
+pub(super) const GANTT_WINDOW: std::ops::Range<usize> = REFERENCES.gantt_window;
+pub(super) const GANTT_BOTTOM_ROWS: std::ops::Range<usize> = REFERENCES.bottom_rows;
+
 pub(super) fn assert_current_preview_crop_score(
     fixture: &str,
     dark: bool,
@@ -63,7 +50,8 @@ pub(super) fn assert_current_preview_crop_score(
         VISUAL_SCORE_THRESHOLD,
     )
 }
-pub(super) fn current_crop_input_paths() -> Result<[PathBuf; 4], Box<dyn std::error::Error>> {
+pub(super) fn current_crop_input_paths()
+-> Result<[PathBuf; INPUT_FILES], Box<dyn std::error::Error>> {
     let mut paths = Vec::new();
     for name in [
         "KDV_CURRENT_CROP_MANIFEST",
@@ -79,11 +67,11 @@ pub(super) fn current_crop_input_paths() -> Result<[PathBuf; 4], Box<dyn std::er
         .map_err(|_| "expected four explicit inputs".into())
 }
 pub(super) fn verify_current_crop_provenance(
-    paths: &[PathBuf; 4],
+    paths: &[PathBuf; INPUT_FILES],
     fixture: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let verifier = workspace_root()?.join("scripts/feasibility/verify-current-preview-crop.py");
-    let output = std::process::Command::new("python3")
+    let output = crate::system::ProcessService::create_command("python3")
         .arg("-B")
         .arg(verifier)
         .arg("--manifest")
@@ -93,7 +81,7 @@ pub(super) fn verify_current_crop_provenance(
         .arg("--full")
         .arg(&paths[2])
         .arg("--geometry")
-        .arg(&paths[3])
+        .arg(&paths[GEOMETRY_INDEX])
         .args(["--expected-fixture", fixture])
         .output()?;
     if !output.status.success() {
@@ -103,7 +91,12 @@ pub(super) fn verify_current_crop_provenance(
         )
         .into());
     }
-    // IHDRとhashだけでは画像データ破損を検出できないため、fullも採点前に実画素まで読む。
+    decode_capture_images(paths)?;
+    Ok(())
+}
+
+fn decode_capture_images(paths: &[PathBuf; INPUT_FILES]) -> Result<(), Box<dyn std::error::Error>> {
+    /* WHY: IHDRとhashだけでは画像データ破損を検出できないため、fullも採点前に実画素まで読む。 */
     for (lane, path) in ["crop", "full"].into_iter().zip(&paths[1..=2]) {
         let input = std::fs::File::open(path)?;
         let image = image::ImageReader::with_format(
@@ -116,9 +109,10 @@ pub(super) fn verify_current_crop_provenance(
     }
     Ok(())
 }
+
 pub(super) struct CurrentPngFixture {
     pub(super) _directory: tempfile::TempDir,
-    pub(super) paths: [PathBuf; 4],
+    pub(super) paths: [PathBuf; INPUT_FILES],
 }
 pub(super) fn current_png_fixture(
     lane: &str,
@@ -132,7 +126,7 @@ pub(super) fn current_png_fixture_for(
     corruption: &str,
 ) -> Result<CurrentPngFixture, Box<dyn std::error::Error>> {
     let directory = tempfile::tempdir()?;
-    let output = std::process::Command::new("python3")
+    let output = crate::system::ProcessService::create_command("python3")
         .args([
             "-B",
             "-c",

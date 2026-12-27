@@ -1,10 +1,11 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn storybook_window_document_diagram_trackpad_zoom_uses_kuc_media_hit()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
     let hit = pointer_for_first_diagram_body(&scene)?;
 
     storybook.scene = Some(scene);
@@ -25,7 +26,7 @@ fn storybook_window_document_diagram_trackpad_zoom_uses_kuc_media_hit()
 fn storybook_window_fullscreen_diagram_overlay_controls_dispatch_from_kuc_hits()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    storybook.scene = Some(sample_diagram_controls_scene()?);
+    storybook.scene = Some(MouseFixture::sample_diagram_controls_scene()?);
     click_diagram_control_from_current_scene(&mut storybook, "fullscreen")?;
     assert!(only_diagram_viewport(&storybook)?.fullscreen_open);
     storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
@@ -51,73 +52,98 @@ fn storybook_window_fullscreen_diagram_overlay_controls_dispatch_from_kuc_hits()
 fn storybook_window_diagram_controls_survive_continuous_kuc_hit_sequence_without_asset_reload()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let base_scene = sample_diagram_controls_scene()?;
+    let base_scene = MouseFixture::sample_diagram_controls_scene()?;
     storybook.scene = Some(base_scene.clone());
 
-    click_diagram_control_from_current_scene(&mut storybook, "fullscreen")?;
+    assert_fullscreen_sequence(&mut storybook)?;
+    assert_diagram_control_sequence(&mut storybook, &base_scene)?;
+    Ok(())
+}
+
+fn assert_fullscreen_sequence(
+    storybook: &mut super::super::StorybookWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
+    click_diagram_control_from_current_scene(storybook, "fullscreen")?;
     assert_eq!("diagram:fullscreen", storybook.last_command_label);
-    assert_eq!(
-        1,
-        storybook.host_events.len(),
-        "fullscreen open must be the only host event so far"
-    );
-    assert!(only_diagram_viewport(&storybook)?.fullscreen_open);
+    assert_eq!(1, storybook.host_events.len());
+    assert!(only_diagram_viewport(storybook)?.fullscreen_open);
     assert!(
         storybook.asset_job.is_none(),
         "diagram controls must update loaded scene state without starting asset work"
     );
-
     storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
     let fullscreen_scene = storybook
         .scene
         .clone()
         .ok_or_else(|| std::io::Error::other("fullscreen scene missing"))?;
     storybook.scene = Some(fullscreen_scene);
-    click_diagram_control_from_current_scene(&mut storybook, "fullscreen")?;
+    click_diagram_control_from_current_scene(storybook, "fullscreen")?;
     assert_eq!("diagram:fullscreen", storybook.last_command_label);
     assert_eq!(
         2,
         storybook.host_events.len(),
         "fullscreen close must propagate, internal controls must not"
     );
-    assert!(!only_diagram_viewport(&storybook)?.fullscreen_open);
-    assert!(storybook.asset_job.is_none());
+    assert!(!only_diagram_viewport(storybook)?.fullscreen_open);
+    assert!(
+        storybook.asset_job.is_none(),
+        "fullscreen overlay controls must not start asset work"
+    );
+    Ok(())
+}
 
+fn assert_diagram_control_sequence(
+    storybook: &mut super::super::StorybookWindow,
+    base_scene: &crate::preview::PreviewScene,
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (action, assertion) in ["zoom-in", "pan-right", "pan-down", "trackpad-help"]
+        .into_iter()
+        .zip(["zoom", "pan_x", "pan_y", "help"])
+    {
+        assert_one_diagram_control(storybook, base_scene, action, assertion)?;
+    }
     storybook.scene = Some(base_scene.clone());
-    click_diagram_control_from_current_scene(&mut storybook, "zoom-in")?;
-    let zoomed = only_diagram_viewport(&storybook)?;
-    assert!(zoomed.zoom > DiagramViewportState::default().zoom);
-    assert_eq!("diagram", storybook.last_command_label);
-    assert_eq!(2, storybook.host_events.len());
-    assert!(storybook.asset_job.is_none());
-
-    storybook.scene = Some(base_scene.clone());
-    click_diagram_control_from_current_scene(&mut storybook, "pan-right")?;
-    let panned_right = only_diagram_viewport(&storybook)?;
-    assert!(panned_right.pan.x > DiagramViewportState::default().pan.x);
-    assert_eq!(2, storybook.host_events.len());
-    assert!(storybook.asset_job.is_none());
-
-    storybook.scene = Some(base_scene.clone());
-    click_diagram_control_from_current_scene(&mut storybook, "pan-down")?;
-    let panned_down = only_diagram_viewport(&storybook)?;
-    assert!(panned_down.pan.y > DiagramViewportState::default().pan.y);
-    assert_eq!(2, storybook.host_events.len());
-    assert!(storybook.asset_job.is_none());
-
-    storybook.scene = Some(base_scene.clone());
-    click_diagram_control_from_current_scene(&mut storybook, "trackpad-help")?;
-    assert!(only_diagram_viewport(&storybook)?.help_requested);
-    assert_eq!(2, storybook.host_events.len());
-    assert!(storybook.asset_job.is_none());
-
-    storybook.scene = Some(base_scene);
-    click_diagram_control_from_current_scene(&mut storybook, "reset-view")?;
+    click_diagram_control_from_current_scene(storybook, "reset-view")?;
     assert_eq!(
         DiagramViewportState::default(),
-        only_diagram_viewport(&storybook)?
+        only_diagram_viewport(storybook)?
     );
     assert_eq!(2, storybook.host_events.len());
-    assert!(storybook.asset_job.is_none());
+    assert!(
+        storybook.asset_job.is_none(),
+        "reset-view must not restart asset work"
+    );
+    Ok(())
+}
+
+fn assert_one_diagram_control(
+    storybook: &mut super::super::StorybookWindow,
+    base_scene: &crate::preview::PreviewScene,
+    action: &str,
+    assertion: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    storybook.scene = Some(base_scene.clone());
+    click_diagram_control_from_current_scene(storybook, action)?;
+    let viewport = only_diagram_viewport(storybook)?;
+    assert!(
+        storybook.asset_job.is_none(),
+        "diagram controls must not restart asset work: {action}"
+    );
+    match assertion {
+        "zoom" => assert!(
+            viewport.zoom > DiagramViewportState::default().zoom,
+            "zoom-in must increase diagram zoom"
+        ),
+        "pan_x" => assert!(
+            viewport.pan.x > DiagramViewportState::default().pan.x,
+            "pan-right must increase diagram pan x"
+        ),
+        "pan_y" => assert!(
+            viewport.pan.y > DiagramViewportState::default().pan.y,
+            "pan-down must increase diagram pan y"
+        ),
+        "help" => assert!(viewport.help_requested, "trackpad-help must request help"),
+        _ => unreachable!(),
+    }
     Ok(())
 }

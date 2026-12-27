@@ -1,10 +1,15 @@
 use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
-use crate::layout::{HEADER_HEIGHT, preview_content_width};
+use crate::layout::HEADER_HEIGHT;
 use crate::preview::{PreviewBuilder, PreviewScene};
 use katana_document_viewer::{ViewerInteractionConfig, ViewerViewport};
 use std::path::PathBuf;
+
+const EXPECTED_BANDS: usize = 6;
+const RIGHT_LINK: usize = 3;
+const RIGHT_UPPERCASE_LINK: usize = 4;
+const LEFT_TEXT: usize = 5;
 
 #[path = "frame_html_alignment_support.rs"]
 mod support;
@@ -44,7 +49,7 @@ impl HtmlAlignmentFrameSupport {
             ViewerInteractionConfig::default(),
         )?;
         let canvas = Self::render_scene(frame_width, &fixture, &scene);
-        Ok(RenderedHtmlFixture { canvas })
+        Ok(RenderedHtmlFixture { canvas, scene })
     }
 
     fn render_scene(
@@ -95,11 +100,11 @@ impl HtmlAlignmentFrameSupport {
     }
 
     fn preview_width(frame_width: usize) -> usize {
-        preview_content_width(frame_width)
+        crate::layout::FrameLayout::preview_content_width(frame_width)
     }
 
     fn preview_height(frame_height: usize) -> usize {
-        frame_height.saturating_sub(HEADER_HEIGHT + 32)
+        frame_height.saturating_sub(HEADER_HEIGHT + crate::layout::STATUS_BAR_HEIGHT)
     }
 }
 
@@ -115,22 +120,23 @@ struct HtmlAlignmentBands {
 
 impl HtmlAlignmentBands {
     fn new(bands: &[TextBand]) -> Result<Self, Box<dyn std::error::Error>> {
-        if bands.len() < 6 {
+        if bands.len() < EXPECTED_BANDS {
             return Err(format!("expected at least 6 HTML text bands, got {bands:?}").into());
         }
         Ok(Self {
             centered_heading: bands[0],
             centered_subheading: bands[1],
             centered_paragraph: bands[2],
-            right_link: bands[3],
-            right_uppercase_link: bands[4],
-            left_text: bands[5],
+            right_link: bands[RIGHT_LINK],
+            right_uppercase_link: bands[RIGHT_UPPERCASE_LINK],
+            left_text: bands[LEFT_TEXT],
         })
     }
 }
 
 struct RenderedHtmlFixture {
     canvas: Canvas,
+    scene: PreviewScene,
 }
 
 #[path = "frame_html_alignment_tests/alignment_tests.rs"]
@@ -139,4 +145,4 @@ mod alignment;
 #[path = "frame_html_alignment_tests/link_bounds_tests.rs"]
 mod link_bounds;
 
-use link_bounds::{count_link_blue_pixels, link_blue_bounds};
+use link_bounds::count_link_blue_pixels;

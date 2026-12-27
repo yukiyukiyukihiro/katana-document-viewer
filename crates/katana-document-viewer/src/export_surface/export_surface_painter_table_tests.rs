@@ -95,16 +95,23 @@ fn table_cell_line_spans_preserve_inline_code_decoration() {
 fn table_cell_paint_for_test<'a>(
     spans: &'a [crate::export_surface_span::SurfaceTextSpan],
 ) -> SurfaceTableCellPaint<'a> {
+    const TEST_ROW_INDEX: usize = 1;
+    const CELL_X: u32 = 10;
+    const CELL_Y: u32 = 8;
+    const CELL_WIDTH: u32 = 120;
+    const CELL_HEIGHT: u32 = 40;
+    const TABLE_FONT_SIZE: f32 = 22.0;
+    const TABLE_LINE_HEIGHT: u32 = 34;
     SurfaceTableCellPaint {
         spans,
         alignment: TableAlignment::Left,
-        row_index: 1,
-        x: 10,
-        y: 8,
-        width: 120,
-        row_height: 40,
-        table_font_size: 22.0,
-        table_line_height: 34,
+        row_index: TEST_ROW_INDEX,
+        x: CELL_X,
+        y: CELL_Y,
+        width: CELL_WIDTH,
+        row_height: CELL_HEIGHT,
+        table_font_size: TABLE_FONT_SIZE,
+        table_line_height: TABLE_LINE_HEIGHT,
     }
 }
 

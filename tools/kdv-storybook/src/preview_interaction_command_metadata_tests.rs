@@ -1,7 +1,5 @@
-use crate::preview_interaction_command_metadata_support::{
-    SceneActionTarget, collect_action_targets,
-};
-use crate::preview_interaction_command_support::build_scene;
+use crate::preview_interaction_command_metadata_support::SceneActionTarget;
+
 use katana_document_viewer::{
     DiagramControlCommand, DiagramPanSource, DiagramZoomSource, ImageControlAction, ViewerCommand,
     ViewerCommandFactory, ViewerInteractionConfig, ViewerMediaControlKind, ViewerTarget,
@@ -17,7 +15,7 @@ fn viewer_media_actions_resolve_real_viewer_targets() -> Result<(), Box<dyn std:
 
 #[test]
 fn math_scene_does_not_emit_image_or_diagram_controls() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
+    let scene = crate::preview_interaction_command_support::CommandFixture::build_scene(
         "katana/sample_basic.md",
         ViewerInteractionConfig {
             image_controls_enabled: true,
@@ -29,14 +27,16 @@ fn math_scene_does_not_emit_image_or_diagram_controls() -> Result<(), Box<dyn st
 
     assert_math_target_exists(&scene.targets)?;
     assert!(
-        collect_action_targets(&scene, ViewerMediaControlKind::Image).is_empty(),
+        SceneActionTarget::collect_action_targets(&scene, ViewerMediaControlKind::Image).is_empty(),
         "math-only media fixture must not expose image controls"
     );
     assert!(
-        collect_action_targets(&scene, ViewerMediaControlKind::Diagram).is_empty(),
+        SceneActionTarget::collect_action_targets(&scene, ViewerMediaControlKind::Diagram)
+            .is_empty(),
         "math-only media fixture must not expose diagram controls"
     );
-    let code_targets = collect_action_targets(&scene, ViewerMediaControlKind::Code);
+    let code_targets =
+        SceneActionTarget::collect_action_targets(&scene, ViewerMediaControlKind::Code);
     assert!(
         !code_targets.is_empty(),
         "fixture must still expose code copy controls for real code blocks"
@@ -46,14 +46,14 @@ fn math_scene_does_not_emit_image_or_diagram_controls() -> Result<(), Box<dyn st
 }
 
 fn assert_image_targets() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
+    let scene = crate::preview_interaction_command_support::CommandFixture::build_scene(
         "direct/kdv-icon.png",
         ViewerInteractionConfig {
             image_controls_enabled: true,
             ..ViewerInteractionConfig::default()
         },
     )?;
-    let targets = collect_action_targets(&scene, ViewerMediaControlKind::Image);
+    let targets = SceneActionTarget::collect_action_targets(&scene, ViewerMediaControlKind::Image);
 
     assert!(!targets.is_empty());
     assert_unique_action_target_pairs(&targets);
@@ -64,14 +64,15 @@ fn assert_image_targets() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn assert_diagram_targets() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
+    let scene = crate::preview_interaction_command_support::CommandFixture::build_scene(
         "katana/sample_diagrams.md",
         ViewerInteractionConfig {
             diagram_controls_enabled: true,
             ..ViewerInteractionConfig::default()
         },
     )?;
-    let targets = collect_action_targets(&scene, ViewerMediaControlKind::Diagram);
+    let targets =
+        SceneActionTarget::collect_action_targets(&scene, ViewerMediaControlKind::Diagram);
 
     assert!(!targets.is_empty());
     assert_unique_action_target_pairs(&targets);

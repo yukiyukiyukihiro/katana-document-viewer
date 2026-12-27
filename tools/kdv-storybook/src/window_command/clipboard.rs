@@ -1,7 +1,7 @@
 #[cfg(all(not(test), any(target_os = "macos", target_os = "linux")))]
 use std::io::Write;
 #[cfg(all(not(test), any(target_os = "macos", target_os = "linux")))]
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 #[cfg(all(not(test), target_os = "macos"))]
 const CLIPBOARD_READ_ARGS: &[&str] = &[];
@@ -22,7 +22,7 @@ const CLIPBOARD_WRITE_COMMAND: &str = "xclip";
 
 #[cfg(all(not(test), any(target_os = "macos", target_os = "linux")))]
 pub(in crate::window) fn write_clipboard_text(text: &str) -> Result<(), std::io::Error> {
-    let mut child = Command::new(CLIPBOARD_WRITE_COMMAND)
+    let mut child = crate::system::ProcessService::create_command(CLIPBOARD_WRITE_COMMAND)
         .args(CLIPBOARD_WRITE_ARGS)
         .stdin(Stdio::piped())
         .spawn()?;
@@ -43,7 +43,7 @@ pub(in crate::window) fn write_clipboard_text(text: &str) -> Result<(), std::io:
 
 #[cfg(all(not(test), any(target_os = "macos", target_os = "linux")))]
 pub(in crate::window) fn read_clipboard_text() -> Result<String, std::io::Error> {
-    let output = Command::new(CLIPBOARD_READ_COMMAND)
+    let output = crate::system::ProcessService::create_command(CLIPBOARD_READ_COMMAND)
         .args(CLIPBOARD_READ_ARGS)
         .output()?;
     if output.status.success() {

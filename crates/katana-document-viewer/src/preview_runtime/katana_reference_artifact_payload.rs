@@ -1,5 +1,8 @@
 use std::path::Path;
 
+const HTML_MINIMUM_BYTES: usize = 512;
+const RASTER_MINIMUM_BYTES: usize = 1024;
+
 pub(crate) struct ReferenceArtifactPayload {
     pub(crate) relative_path: &'static str,
 }
@@ -58,9 +61,9 @@ impl ReferenceArtifactPayload {
             .extension()
             .and_then(std::ffi::OsStr::to_str)
         {
-            Some("html") => 512,
-            Some("pdf") => 1024,
-            Some("png") => 1024,
+            Some("html") => HTML_MINIMUM_BYTES,
+            Some("pdf") => RASTER_MINIMUM_BYTES,
+            Some("png") => RASTER_MINIMUM_BYTES,
             _ => 1,
         }
     }

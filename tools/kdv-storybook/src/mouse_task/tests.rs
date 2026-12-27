@@ -5,6 +5,8 @@ use katana_document_viewer::{
 };
 use katana_ui_core::render_model::{UiTaskControlAction, UiTaskMarker};
 
+const MARKER_SIZE: f32 = 24.0;
+
 #[test]
 fn row_source_keeps_rendered_row_when_row_index_matches() {
     let action = task_action(1, UiTaskMarker::Done);
@@ -65,8 +67,8 @@ fn target_with_source(raw: &str) -> ViewerTarget {
         rect: ViewerRect {
             x: 0.0,
             y: 0.0,
-            width: 24.0,
-            height: 24.0,
+            width: MARKER_SIZE,
+            height: MARKER_SIZE,
         },
     }
 }

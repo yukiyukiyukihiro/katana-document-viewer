@@ -15,6 +15,11 @@ use katana_ui_core::render_model::UiNode;
 use katana_ui_core_storybook::{UiTreeRenderArea, UiTreeStorybookHost};
 use std::path::PathBuf;
 
+const ALPHA_INDEX: usize = 3;
+const RGBA_BYTES: usize = 4;
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 const FRAME_WIDTH: usize = 1280;
 const FRAME_HEIGHT: usize = 12000;
 const PREVIEW_WIDTH: f32 = 900.0;
@@ -96,15 +101,17 @@ fn count_pixels(canvas: &Canvas, color: u32) -> usize {
 fn has_syntax_pixel(node: &UiNode, canvas: &Canvas) -> bool {
     node.props().text.spans.iter().any(|span| {
         let color = span.style.color_rgba;
-        color[3] > 0 && span.style.monospace && count_color(canvas, rgba_to_rgb(color)) > 0
+        color[ALPHA_INDEX] > 0
+            && span.style.monospace
+            && count_color(canvas, rgba_to_rgb(color)) > 0
     }) || node
         .children()
         .iter()
         .any(|child| has_syntax_pixel(child, canvas))
 }
 
-fn rgba_to_rgb(value: [u8; 4]) -> u32 {
-    (u32::from(value[0]) << 16) | (u32::from(value[1]) << 8) | u32::from(value[2])
+fn rgba_to_rgb(value: [u8; RGBA_BYTES]) -> u32 {
+    (u32::from(value[0]) << RED_SHIFT) | (u32::from(value[1]) << GREEN_SHIFT) | u32::from(value[2])
 }
 
 fn fixture(path: &str) -> StorybookFixture {

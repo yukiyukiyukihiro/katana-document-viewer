@@ -5,6 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 const MAX_OUTLINE_ITEMS: usize = 10_000;
 const MAX_OUTLINE_DEPTH: usize = 64;
+const UTF16_BE_MARKER: &[u8; 2] = &[0xFE, 0xFF];
+const UTF16_UNIT_BYTES: usize = 2;
 
 pub(super) struct PdfOutlineBuilder;
 
@@ -85,9 +87,9 @@ fn destination_page(
 
 fn decode_title(value: PdfString<'_>) -> String {
     let bytes = value.as_bytes();
-    if let Some(utf16) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+    if let Some(utf16) = bytes.strip_prefix(UTF16_BE_MARKER) {
         let units = utf16
-            .as_chunks::<2>()
+            .as_chunks::<UTF16_UNIT_BYTES>()
             .0
             .iter()
             .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))

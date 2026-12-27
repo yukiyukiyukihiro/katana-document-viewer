@@ -13,7 +13,7 @@ fn assert_html_to_paragraph_gap(
         node(KmmNodeKind::HtmlBlock(role), html, Vec::new()),
         node(KmmNodeKind::Paragraph, "body", vec![text_node("body")]),
     ]);
-    input.typography.preview_font_size = 14;
+    input.typography.preview_font_size = crate::viewer::VIEWER_DEFAULT_FONT_SIZE;
 
     let plan = ViewerNodePlanner::create(&input, 0.0);
 

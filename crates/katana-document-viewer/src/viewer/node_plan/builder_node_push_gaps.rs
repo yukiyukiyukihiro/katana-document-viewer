@@ -4,6 +4,7 @@ use super::super::{PREVIEW_BLOCK_GAP, ParagraphLayout, ViewerNodePlanBuilder};
 const HTML_H1_TRAILING_GAP_PX: f32 = 1.0;
 
 impl<'a> ViewerNodePlanBuilder<'a> {
+    const TABLE_HEADING_GAP: f32 = 6.0;
     pub(super) fn should_insert_gap_before(&self, next_kind: &ViewerNodeKind) -> bool {
         let Some(previous) = self.nodes.last() else {
             return false;
@@ -136,7 +137,7 @@ impl<'a> ViewerNodePlanBuilder<'a> {
     ) -> f32 {
         match (previous_kind, next_kind) {
             (ViewerNodeKind::Table, ViewerNodeKind::Heading { .. }) => {
-                self.canonical_body_row_height() + 6.0
+                self.canonical_body_row_height() + Self::TABLE_HEADING_GAP
             }
             (ViewerNodeKind::Heading { .. }, ViewerNodeKind::Table) => {
                 self.canonical_body_row_height()
@@ -152,7 +153,7 @@ impl<'a> ViewerNodePlanBuilder<'a> {
             (ViewerNodeKind::Heading { level }, ViewerNodeKind::Diagram { .. }) => self
                 .metrics
                 .and_then(|metrics| metrics.heading_to_diagram_gap(*level))
-                .unwrap_or(6.0),
+                .unwrap_or(Self::TABLE_HEADING_GAP),
             _ => PREVIEW_BLOCK_GAP,
         }
     }

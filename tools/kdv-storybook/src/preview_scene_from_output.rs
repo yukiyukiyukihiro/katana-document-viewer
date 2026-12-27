@@ -1,16 +1,17 @@
+use katana_document_viewer::PreviewConfig;
+use katana_ui_core::theme::ThemeSnapshot;
+#[path = "preview_scene_layout.rs"]
+mod layout;
 use super::PreviewBuilder;
 use crate::KucViewerPlan;
 use crate::preview_build_request::PreviewBuildRequest;
 use crate::preview_build_support::{KucConfigState, PreviewBuildSupport};
-use crate::preview_scene::{
-    PreviewScene, scroll_redraw_diagram_boundary_rects, scroll_redraw_sensitive_rects,
-    viewer_internal_anchor_lookup, viewer_target_lookup, viewer_targets,
-};
-use crate::preview_search_targets::StorybookSearchTargets;
+use crate::preview_scene::PreviewScene;
 use crate::preview_theme_bridge::{KucThemeBridge, MeasurementHosts};
 use katana_document_viewer::{
     MarkdownSource, PreviewAssetLoadReport, PreviewOutput, ViewerNodeKind, ViewerNodePlan,
 };
+use layout::SceneLayout;
 use std::collections::BTreeSet;
 
 #[path = "preview_scene_asset_report.rs"]
@@ -35,19 +36,7 @@ impl PreviewBuilder {
         mut output: PreviewOutput,
         hosts: &mut MeasurementHosts,
     ) -> Result<PreviewScene, Box<dyn std::error::Error>> {
-        let theme_snapshot = request
-            .theme
-            .clone()
-            .unwrap_or_else(|| PreviewBuildSupport::kdv_theme(request.dark));
-        let config = PreviewBuildSupport::preview_config_for_theme(
-            request.viewport,
-            request.scene_scroll_y(),
-            theme_snapshot.clone(),
-            request.interaction.clone(),
-            request.mode.clone(),
-            request.typography,
-            request.search.clone(),
-        );
+        let (theme_snapshot, config) = Self::render_config(request);
         if request.attach_surface {
             self.engine.attach_surface(&mut output, &config);
         }
@@ -62,85 +51,38 @@ impl PreviewBuilder {
         } else {
             KucThemeBridge::try_document_typography(request.typography)?
         };
-        let KucViewerPlan {
-            paint_request,
-            node_plan,
-            content_height,
-        } = self.host.project_with_hosts(
-            &output,
-            &PreviewBuildSupport::kuc_config(
-                &config,
-                theme.clone(),
-                request.typography,
-                KucConfigState {
-                    diagram_viewports: request.diagram_viewports.clone(),
-                    image_viewports: request.image_viewports.clone(),
-                    task_state_overrides: request.task_state_overrides.clone(),
-                    accordion_open_overrides: request.accordion_open_overrides.clone(),
-                    copied_code_node_ids: request.copied_code_node_ids.clone(),
-                },
-            )?
-            .export_surface(request.export_surface),
+        let projected = self.project_scene(&output, request, &config, &theme, hosts)?;
+        let layout = SceneLayout::measure(
+            projected,
             hosts,
-        )?;
-        let tree = paint_request.into_tree();
-        let asset_request_count = Self::pending_asset_count(&output, &node_plan);
-        let asset_request_key = Self::pending_asset_key(&output, &node_plan);
-        let asset_report = scene_asset_report(&output, &node_plan);
-        let image_surface_count = PreviewBuildSupport::count_image_surfaces(tree.root());
-        let targets = viewer_targets(
-            &node_plan,
-            &tree,
-            hosts.get(&theme, document_typography),
-            config.viewport.width,
-            content_height,
-        )?;
-        let content_height = Self::content_height_for_targets(
-            content_height,
-            &targets,
+            theme,
+            document_typography,
             &config,
             request.export_surface,
-        );
-        let target_lookup = viewer_target_lookup(&targets);
-        let internal_anchor_lookup = viewer_internal_anchor_lookup(&node_plan, &targets);
-        let scroll_redraw_sensitive_rects = scroll_redraw_sensitive_rects(&node_plan, &targets);
-        let scroll_redraw_diagram_boundary_rects =
-            scroll_redraw_diagram_boundary_rects(&node_plan, &targets);
-        let search_targets = StorybookSearchTargets::collect(
-            &node_plan,
-            &output.input.artifacts,
-            &output.input.search.query,
-        );
-        let diagram_node_ids = diagram_node_ids(&node_plan);
-        Ok(PreviewScene {
-            document_id: Self::document_id(source, request),
-            image_surface_count,
-            tree,
-            theme,
-            host_action_cache: Default::default(),
-            node_count: node_plan.nodes.len(),
-            mode: output.state.mode,
-            typography: request.typography,
-            document_typography,
-            export_surface: request.export_surface,
-            asset_request_count,
-            asset_request_key,
-            loaded_asset_count: asset_report.loaded_artifact_count,
-            failed_asset_count: asset_report.failed_artifact_count,
-            surface: output.surface.clone(),
-            content_height,
-            scroll_redraw_sensitive_rects,
-            scroll_redraw_diagram_boundary_rects,
-            slideshow_current_page: output.state.slideshow.current_page_index,
-            slideshow_max_page: output.state.slideshow.max_page_index,
+        )?;
+        let document_id = Self::document_id(source, request);
+        Ok(layout.into_scene(document_id, request, output))
+    }
+
+    fn project_scene(
+        &self,
+        output: &PreviewOutput,
+        request: &PreviewBuildRequest<'_>,
+        config: &PreviewConfig,
+        theme: &ThemeSnapshot,
+        hosts: &mut MeasurementHosts,
+    ) -> Result<KucViewerPlan, Box<dyn std::error::Error>> {
+        let state = KucConfigState {
             diagram_viewports: request.diagram_viewports.clone(),
-            diagram_node_ids,
-            search_targets,
-            targets,
-            target_lookup,
-            internal_anchor_lookup,
-            warnings: output.diagnostics.warnings,
-        })
+            image_viewports: request.image_viewports.clone(),
+            task_state_overrides: request.task_state_overrides.clone(),
+            accordion_open_overrides: request.accordion_open_overrides.clone(),
+            copied_code_node_ids: request.copied_code_node_ids.clone(),
+        };
+        let kuc =
+            PreviewBuildSupport::kuc_config(config, theme.clone(), request.typography, state)?
+                .export_surface(request.export_surface);
+        Ok(self.host.project_with_hosts(output, &kuc, hosts)?)
     }
 
     fn content_height_for_targets(
@@ -159,8 +101,7 @@ impl PreviewBuilder {
         else {
             return content_height;
         };
-        // KUC host の矩形をスクロール契約とし、adapter の事前 geometry が持つ
-        // 二重の末尾余白を残すと最終 target の下で bottom scroll が止まるため。
+        /* WHY: KUC host の矩形をスクロール契約とし、adapter の事前 geometry が持つ 二重の末尾余白を残すと最終 target の下で bottom scroll が止まるため。 */
         last_target_y + config.viewport.height
     }
 

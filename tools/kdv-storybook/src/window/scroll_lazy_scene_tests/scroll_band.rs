@@ -1,5 +1,8 @@
 use super::*;
 
+const FRAME_WIDTH: usize = 1_000;
+const FRAME_HEIGHT: usize = 900;
+
 #[test]
 fn preview_scroll_keeps_current_scene_and_asset_job_scope() -> Result<(), Box<dyn std::error::Error>>
 {
@@ -8,8 +11,12 @@ fn preview_scroll_keeps_current_scene_and_asset_job_scope() -> Result<(), Box<dy
         catalog_with("katana/sample_diagrams.md"),
         PreviewBuilder::with_diagram_engine(Arc::new(FastDiagramEngine)),
     );
-    storybook.update_frame_size(1000, 900);
-    storybook.update_scene(1000, 900)?;
+    assert_scroll_scope(&mut storybook)
+}
+
+fn assert_scroll_scope(storybook: &mut StorybookWindow) -> Result<(), Box<dyn std::error::Error>> {
+    storybook.update_frame_size(FRAME_WIDTH, FRAME_HEIGHT);
+    storybook.update_scene(FRAME_WIDTH, FRAME_HEIGHT)?;
     let first_stats = storybook.preview.builder_cache_stats()?;
     let first_scene = storybook.scene.clone().ok_or("scene missing")?;
     let first_scope = first_scene.asset_request_key.clone();
@@ -20,8 +27,8 @@ fn preview_scroll_keeps_current_scene_and_asset_job_scope() -> Result<(), Box<dy
         .key()
         .clone();
 
-    assert!(storybook.apply_preview_scroll(-24.0, 900));
-    let _canvas = storybook.render_canvas(1000, 900);
+    assert!(storybook.apply_preview_scroll(-24.0, FRAME_HEIGHT));
+    let _canvas = storybook.render_canvas(FRAME_WIDTH, FRAME_HEIGHT);
     let scrolled_stats = storybook.preview.builder_cache_stats()?;
     let scrolled_scene = storybook.scene.as_ref().ok_or("scrolled scene missing")?;
     let scrolled_job_key = storybook

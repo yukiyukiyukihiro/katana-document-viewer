@@ -8,6 +8,9 @@ use katana_document_viewer::{
 use katana_ui_core::render_model::{UiDimension, UiNode, UiNodeKind};
 use std::path::PathBuf;
 
+const SCENE_WIDTH: f32 = 800.0;
+const SCENE_HEIGHT: f32 = 600.0;
+
 #[path = "preview_assets_tests.rs"]
 mod assets;
 #[path = "preview_support_tests.rs"]
@@ -101,8 +104,8 @@ fn build_scene(path: &str) -> Result<super::PreviewScene, Box<dyn std::error::Er
             path: fixture_path(&format!("assets/fixtures/{path}")),
         },
         ViewerViewport {
-            width: 800.0,
-            height: 600.0,
+            width: SCENE_WIDTH,
+            height: SCENE_HEIGHT,
         },
         true,
         ViewerInteractionConfig::default(),
@@ -112,9 +115,7 @@ fn build_scene(path: &str) -> Result<super::PreviewScene, Box<dyn std::error::Er
 #[test]
 fn sample_top_description_target_uses_rendered_line_height()
 -> Result<(), Box<dyn std::error::Error>> {
-    const NATIVE_VIEWPORT_WIDTH: f32 = 1187.0;
-    const NATIVE_VIEWPORT_HEIGHT: f32 = 2225.0;
-    // 固定 KatanA の描画結果では游ゴシックと Noto Sans CJK で本文が1行に収まる。
+    /* WHY: 固定 KatanA の描画結果では游ゴシックと Noto Sans CJK で本文が1行に収まる。 */
     let (description_top, description_height): (f32, f32) = if cfg!(target_os = "linux") {
         (71.5, 20.5)
     } else if cfg!(target_os = "windows") {
@@ -122,34 +123,8 @@ fn sample_top_description_target_uses_rendered_line_height()
     } else {
         (73.5, 42.0)
     };
-    let fixture = StorybookFixture {
-        label: "katana/sample.md".to_string(),
-        path: fixture_path("assets/fixtures/katana/sample.md"),
-    };
-    let scene = PreviewBuilder::default().build_with_typography(
-        &fixture,
-        ViewerViewport {
-            width: NATIVE_VIEWPORT_WIDTH,
-            height: NATIVE_VIEWPORT_HEIGHT,
-        },
-        false,
-        ViewerTypographyConfig {
-            preview_font_size: 14,
-        },
-    )?;
-    let target = scene
-        .targets
-        .iter()
-        .find(|target| {
-            target
-                .source
-                .raw
-                .text
-                .starts_with("This document is a comprehensive sample")
-        })
-        .ok_or("sample top description target missing")?;
-    let rendered = node_with_id(scene.tree.root(), target.node_id.0.as_str())
-        .ok_or("sample top description rendered node missing")?;
+    let scene = description_scene()?;
+    let (target, rendered) = description_nodes(&scene)?;
 
     let expected_bottom = (description_top + description_height.ceil()).ceil();
     let expected_top = description_top.floor();
@@ -166,6 +141,9 @@ fn sample_top_description_target_uses_rendered_line_height()
     Ok(())
 }
 
+#[path = "preview_description_fixture.rs"]
+mod fixture;
+use fixture::{description_nodes, description_scene};
 fn fixture_path(path: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../{path}"))
 }

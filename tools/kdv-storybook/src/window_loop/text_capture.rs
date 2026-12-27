@@ -27,16 +27,7 @@ impl StorybookWindow {
         if clipboard != payload {
             return Err("window selection screenshot smoke clipboard payload mismatch".into());
         }
-        crate::window::window_clipboard_smoke::write_canvas_png(
-            &self.args.screenshot_output,
-            &after,
-        )?;
-        println!(
-            "storybook-window-selection-screenshot-smoke: ok path={} bytes={} lines={}",
-            self.args.screenshot_output.display(),
-            payload.len(),
-            payload.lines().count()
-        );
+        self.write_selection_smoke_result(&after, &payload)?;
         Ok(())
     }
 
@@ -61,19 +52,7 @@ impl StorybookWindow {
             &hovered,
             "window hover screenshot smoke frame did not change",
         )?;
-        crate::window::window_clipboard_smoke::write_stage_canvas_png(
-            &self.args.screenshot_output,
-            "hover",
-            &hovered,
-        )?;
-        crate::window::window_clipboard_smoke::write_canvas_png(
-            &self.args.screenshot_output,
-            &base,
-        )?;
-        println!(
-            "storybook-window-hover-screenshot-smoke: ok path={} node={node_id} stages=hover",
-            self.args.screenshot_output.display()
-        );
+        self.write_hover_smoke_result(base, hovered, &node_id)?;
         Ok(())
     }
 
@@ -104,14 +83,63 @@ impl StorybookWindow {
             "window footnote screenshot smoke frame did not change",
         )?;
         self.require_document_y_visible_for_window_smoke(target_y, width, height)?;
+        self.write_footnote_smoke_result(&definition, target_y)?;
+        Ok(())
+    }
+
+    fn write_selection_smoke_result(
+        &self,
+        canvas: &crate::canvas::Canvas,
+        payload: &str,
+    ) -> Result<(), StorybookError> {
+        crate::window::window_clipboard_smoke::write_canvas_png(
+            &self.args.screenshot_output,
+            canvas,
+        )?;
+        println!(
+            "storybook-window-selection-screenshot-smoke: ok path={} bytes={} lines={}",
+            self.args.screenshot_output.display(),
+            payload.len(),
+            payload.lines().count()
+        );
+        Ok(())
+    }
+
+    fn write_hover_smoke_result(
+        &self,
+        base: crate::canvas::Canvas,
+        hovered: crate::canvas::Canvas,
+        node_id: &str,
+    ) -> Result<(), StorybookError> {
         crate::window::window_clipboard_smoke::write_stage_canvas_png(
             &self.args.screenshot_output,
-            "definition",
-            &definition,
+            "hover",
+            &hovered,
         )?;
         crate::window::window_clipboard_smoke::write_canvas_png(
             &self.args.screenshot_output,
-            &definition,
+            &base,
+        )?;
+        println!(
+            "storybook-window-hover-screenshot-smoke: ok path={} node={node_id} stages=hover",
+            self.args.screenshot_output.display()
+        );
+        Ok(())
+    }
+
+    fn write_footnote_smoke_result(
+        &self,
+        definition: &crate::canvas::Canvas,
+        target_y: f32,
+    ) -> Result<(), StorybookError> {
+        crate::window::window_clipboard_smoke::write_stage_canvas_png(
+            &self.args.screenshot_output,
+            "definition",
+            definition,
+        )?;
+        crate::window::window_clipboard_smoke::write_canvas_png(
+            &self.args.screenshot_output,
+            definition,
         )?;
         println!(
             "storybook-window-footnote-screenshot-smoke: ok path={} stages=reference,definition target_y={target_y:.1}",

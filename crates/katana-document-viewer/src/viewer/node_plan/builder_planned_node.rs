@@ -4,6 +4,8 @@ use crate::viewer::asset::ViewerAssetReference;
 use crate::viewer::types::ViewerRect;
 use katana_markdown_model::{KmmNodeId, SourceSpan};
 
+const CSS_ROOT_FONT_SIZE: f32 = 16.0;
+
 pub(super) struct PlannedNode {
     pub(super) node_id: KmmNodeId,
     pub(super) kind: ViewerNodeKind,
@@ -60,13 +62,13 @@ impl PlannedNode {
                 return 0;
             }
         };
-        if value[number.len()..].trim_start().starts_with("rem") {
-            return (parsed * 16.0).round().clamp(0.0, f32::from(u16::MAX)) as u16;
-        }
-        if value[number.len()..].trim_start().starts_with("em") {
-            return (parsed * 16.0).round().clamp(0.0, f32::from(u16::MAX)) as u16;
-        }
-        parsed.round().clamp(0.0, f32::from(u16::MAX)) as u16
+        let unit = value[number.len()..].trim_start();
+        let scale = if unit.starts_with("rem") || unit.starts_with("em") {
+            CSS_ROOT_FONT_SIZE
+        } else {
+            1.0
+        };
+        (parsed * scale).round().clamp(0.0, f32::from(u16::MAX)) as u16
     }
 }
 

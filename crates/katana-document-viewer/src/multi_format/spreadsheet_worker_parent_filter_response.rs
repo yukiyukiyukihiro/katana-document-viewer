@@ -71,12 +71,14 @@ fn visibility_rows(bitmap: &[u8], legacy_rows: &[usize]) -> Vec<usize> {
 }
 
 fn filtered_out_rows_from_bitmap(bitmap: &[u8]) -> Vec<usize> {
+    const BITS_PER_BYTE: usize = 8;
     bitmap
         .iter()
         .enumerate()
         .flat_map(|(byte_index, byte)| {
-            (0..8)
-                .filter_map(move |bit| (byte & (1_u8 << bit) != 0).then_some(byte_index * 8 + bit))
+            (0..BITS_PER_BYTE).filter_map(move |bit| {
+                (byte & (1_u8 << bit) != 0).then_some(byte_index * BITS_PER_BYTE + bit)
+            })
         })
         .collect()
 }

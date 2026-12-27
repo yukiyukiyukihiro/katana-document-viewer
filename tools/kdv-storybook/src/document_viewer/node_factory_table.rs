@@ -30,9 +30,55 @@ impl KucNodeFactory<'_> {
         let Some(projection) = self.table_projections.get(&node.node_id.0) else {
             return self.text_node(node);
         };
-        // interactive preview の左右12px余白は planner が所有するため、planner の幅を使う。
-        // raw viewport 幅へ戻すと table だけ余白を失い、他の node と geometry がずれる。
+        self.table_node_from_projection(node, projection)
+    }
+
+    fn table_node_from_projection(
+        &self,
+        node: &ViewerNode,
+        projection: &ViewerTableProjection,
+    ) -> UiNode {
+        /* WHY: interactive preview の左右12px余白は planner が所有するため、planner の幅を使う。
+         * raw viewport 幅へ戻すと table だけ余白を失い、他の node と geometry がずれる。 */
         let content_width = node.rect.width.round().max(1.0) as u32;
+        let (row_heights, column_widths, total_height) =
+            self.table_dimensions(node, projection, content_width);
+        let Some(grid) = self.table_grid(
+            node,
+            projection,
+            row_heights,
+            column_widths,
+            content_width,
+            total_height,
+        ) else {
+            return self.text_node(node);
+        };
+        self.render_table_grid(node, grid, total_height)
+    }
+
+    fn render_table_grid(&self, node: &ViewerNode, grid: GenericGrid, total_height: u32) -> UiNode {
+        UiNode::new(UiNodeKind::Row, Self::text_label(node))
+            .child(
+                UiNode::from(grid)
+                    .height(UiDimension::Px(total_height.min(u32::from(u16::MAX)) as u16)),
+            )
+            .margin(UiEdgeInsets {
+                left: UiDimension::Px(node.rect.x.round().max(0.0) as u16),
+                ..UiEdgeInsets::default()
+            })
+            .font_role(self.font_role_for_node(node))
+            .text(UiTextProps {
+                role: self.text_role_for_node(node).to_owned(),
+                ..UiTextProps::default()
+            })
+    }
+
+    fn table_dimensions(
+        &self,
+        node: &ViewerNode,
+        projection: &ViewerTableProjection,
+        content_width: u32,
+    ) -> (Vec<u32>, Vec<u32>, u32) {
         let row_heights = self
             .table_row_metrics
             .get(&node.node_id.0)
@@ -40,7 +86,43 @@ impl KucNodeFactory<'_> {
             .unwrap_or_else(|| projection.row_heights(content_width, self.typography));
         let column_widths = projection.column_widths(content_width);
         let total_height = row_heights.iter().copied().sum::<u32>().max(1);
-        let cells = projection
+        (row_heights, column_widths, total_height)
+    }
+
+    fn table_grid(
+        &self,
+        node: &ViewerNode,
+        projection: &ViewerTableProjection,
+        row_heights: Vec<u32>,
+        column_widths: Vec<u32>,
+        content_width: u32,
+        total_height: u32,
+    ) -> Option<GenericGrid> {
+        let grid = GenericGrid::new(
+            &Self::text_label(node),
+            projection.rows.len(),
+            projection.column_count,
+        )
+        .row_tracks(GridTrackSizeProvider::Variable {
+            sizes: row_heights,
+            fallback_size: 1,
+        })
+        .column_tracks(GridTrackSizeProvider::Variable {
+            sizes: column_widths,
+            fallback_size: 1,
+        })
+        .viewport(GridViewport::new(content_width, total_height))
+        .overscan(projection.rows.len(), projection.column_count)
+        .show_grid_lines(true)
+        .with_cell_spans(table_grid_spans(projection))
+        .ok()?
+        .with_visible_cells(self.table_cells(projection))
+        .ok()?;
+        Some(grid)
+    }
+
+    fn table_cells(&self, projection: &ViewerTableProjection) -> Vec<GridCellContent> {
+        projection
             .rows
             .iter()
             .enumerate()
@@ -67,44 +149,7 @@ impl KucNodeFactory<'_> {
                         })
                     })
             })
-            .collect();
-        let grid = GenericGrid::new(
-            &Self::text_label(node),
-            projection.rows.len(),
-            projection.column_count,
-        )
-        .row_tracks(GridTrackSizeProvider::Variable {
-            sizes: row_heights,
-            fallback_size: 1,
-        })
-        .column_tracks(GridTrackSizeProvider::Variable {
-            sizes: column_widths,
-            fallback_size: 1,
-        })
-        .viewport(GridViewport::new(content_width, total_height))
-        .overscan(projection.rows.len(), projection.column_count)
-        .show_grid_lines(true);
-        let grid = match grid.with_cell_spans(table_grid_spans(projection)) {
-            Ok(grid) => grid,
-            Err(_) => return self.text_node(node),
-        };
-        match grid.with_visible_cells(cells) {
-            Ok(grid) => UiNode::new(UiNodeKind::Row, Self::text_label(node))
-                .child(
-                    UiNode::from(grid)
-                        .height(UiDimension::Px(total_height.min(u32::from(u16::MAX)) as u16)),
-                )
-                .margin(UiEdgeInsets {
-                    left: UiDimension::Px(node.rect.x.round().max(0.0) as u16),
-                    ..UiEdgeInsets::default()
-                })
-                .font_role(self.font_role_for_node(node))
-                .text(UiTextProps {
-                    role: self.text_role_for_node(node).to_owned(),
-                    ..UiTextProps::default()
-                }),
-            Err(_) => self.text_node(node),
-        }
+            .collect()
     }
 }
 

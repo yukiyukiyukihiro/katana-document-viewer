@@ -2,6 +2,10 @@ use super::KucThemeBridge;
 use katana_document_viewer::{KdvThemeMode, KdvThemeSnapshot};
 use katana_ui_core::theme::{ColorToken, Rgba, ThemeId, ThemeSnapshot};
 
+const HEX_DIGITS: usize = 6;
+const GREEN_END: usize = 4;
+const HEX_RADIX: u32 = 16;
+
 impl KucThemeBridge {
     pub(crate) fn from_kdv(theme: &KdvThemeSnapshot) -> Result<ThemeSnapshot, String> {
         let mut snapshot = match theme.mode {
@@ -31,7 +35,7 @@ impl KucThemeBridge {
     }
 
     pub(super) fn color_tokens(theme: &KdvThemeSnapshot) -> Vec<(&'static str, &str)> {
-        vec![
+        let mut tokens: Vec<(&'static str, &str)> = vec![
             ("background", &theme.background),
             ("surface", &theme.background),
             ("panel", &theme.background),
@@ -53,6 +57,13 @@ impl KucThemeBridge {
                 "table-even-row-background",
                 &theme.table_even_row_background,
             ),
+        ];
+        tokens.extend(Self::annotation_colors(theme));
+        tokens
+    }
+
+    fn annotation_colors(theme: &KdvThemeSnapshot) -> Vec<(&'static str, &str)> {
+        vec![
             ("alert-background", &theme.alert_background),
             ("alert-note", &theme.alert_note),
             ("alert-tip", &theme.alert_tip),
@@ -124,17 +135,17 @@ impl KucThemeBridge {
         let Some(hex) = value.strip_prefix('#') else {
             return Err(format!("theme color {name} must be #rrggbb: {value}"));
         };
-        if hex.len() != 6 {
+        if hex.len() != HEX_DIGITS {
             return Err(format!("theme color {name} must be 6 hex digits: {value}"));
         }
         let red = Self::hex_pair(name, value, &hex[0..2])?;
-        let green = Self::hex_pair(name, value, &hex[2..4])?;
-        let blue = Self::hex_pair(name, value, &hex[4..6])?;
-        Ok([red, green, blue, 255])
+        let green = Self::hex_pair(name, value, &hex[2..GREEN_END])?;
+        let blue = Self::hex_pair(name, value, &hex[GREEN_END..HEX_DIGITS])?;
+        Ok([red, green, blue, u8::MAX])
     }
 
     pub(super) fn hex_pair(name: &str, value: &str, pair: &str) -> Result<u8, String> {
-        u8::from_str_radix(pair, 16)
+        u8::from_str_radix(pair, HEX_RADIX)
             .map_err(|error| format!("theme color {name} is invalid {value}: {error}"))
     }
 }

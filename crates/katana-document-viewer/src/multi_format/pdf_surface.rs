@@ -2,6 +2,10 @@ use super::{PdfDocumentArtifact, PdfPageRenderRequest, PdfViewerError};
 use crate::ViewerImageSurface;
 use image::ImageFormat;
 
+const RGB_CHANNELS: usize = 3;
+const MAX_CHANNEL_VALUE: u16 = 255;
+const ROUNDING_OFFSET: u16 = 127;
+
 pub(crate) struct PdfSurfaceDecoder;
 
 impl PdfSurfaceDecoder {
@@ -34,10 +38,12 @@ impl PdfSurfaceDecoder {
 }
 
 fn flatten_pixel(pixel: &mut [u8]) {
-    let alpha = u16::from(pixel[3]);
-    for channel in &mut pixel[..3] {
+    let alpha = u16::from(pixel[RGB_CHANNELS]);
+    for channel in &mut pixel[..RGB_CHANNELS] {
         let value = u16::from(*channel);
-        *channel = ((value * alpha + 255 * (255 - alpha) + 127) / 255) as u8;
+        *channel =
+            ((value * alpha + MAX_CHANNEL_VALUE * (MAX_CHANNEL_VALUE - alpha) + ROUNDING_OFFSET)
+                / MAX_CHANNEL_VALUE) as u8;
     }
-    pixel[3] = 255;
+    pixel[RGB_CHANNELS] = MAX_CHANNEL_VALUE as u8;
 }

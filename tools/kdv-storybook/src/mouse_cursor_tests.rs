@@ -1,15 +1,13 @@
 use super::StorybookMouseCursor;
-use super::mouse_test_support::{
-    WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_accordion, pointer_for_internal_diagram_action,
-    pointer_for_link, pointer_for_media_action, sample_basic_scene, sample_diagram_controls_scene,
-};
+use super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::KucDiagramControlResolver;
+use crate::mouse::mouse_test_support::MouseFixture;
 use katana_ui_core::render_model::UiCursor;
 
 #[test]
 fn link_hover_uses_pointer_cursor_from_kuc_node() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_link(&scene, "Normal link", "https://github.com")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_link(&scene, "Normal link", "https://github.com")?;
 
     let cursor = StorybookMouseCursor::cursor_for_hover(
         &scene,
@@ -26,8 +24,8 @@ fn link_hover_uses_pointer_cursor_from_kuc_node() -> Result<(), Box<dyn std::err
 
 #[test]
 fn link_hover_resolves_viewer_target_for_block_hover() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_link(&scene, "Normal link", "https://github.com")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_link(&scene, "Normal link", "https://github.com")?;
 
     let hovered_node_id = StorybookMouseCursor::hovered_node_id_for_hover(
         &scene,
@@ -51,7 +49,7 @@ fn link_hover_resolves_viewer_target_for_block_hover() -> Result<(), Box<dyn std
 #[test]
 fn sidebar_area_does_not_resolve_document_host_action_hover()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
 
     let cursor = StorybookMouseCursor::cursor_for_hover(
         &scene,
@@ -77,8 +75,8 @@ fn sidebar_area_does_not_resolve_document_host_action_hover()
 
 #[test]
 fn media_control_hover_uses_pointer_cursor() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
 
     let cursor = StorybookMouseCursor::cursor_for_hover(
         &scene,
@@ -96,8 +94,8 @@ fn media_control_hover_uses_pointer_cursor() -> Result<(), Box<dyn std::error::E
 #[test]
 fn internal_diagram_control_hover_resolves_kuc_control_node_for_border()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_internal_diagram_action(&scene, "zoom-in")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_internal_diagram_action(&scene, "zoom-in")?;
 
     let hovered_action_node_id = StorybookMouseCursor::hovered_action_node_id_for_hover(
         &scene,
@@ -107,29 +105,7 @@ fn internal_diagram_control_hover_resolves_kuc_control_node_for_border()
         WINDOW_WIDTH,
         WINDOW_HEIGHT,
     )
-    .ok_or_else(|| {
-        let hovered_node_id = StorybookMouseCursor::hovered_node_id_for_hover(
-            &scene,
-            hit.scroll_y,
-            hit.pointer.x,
-            hit.pointer.y,
-            WINDOW_WIDTH,
-            WINDOW_HEIGHT,
-        );
-        let hovered_node_action = hovered_node_id
-            .as_ref()
-            .and_then(|node_id| {
-                KucDiagramControlResolver::internal_action_for_node(
-                    scene.tree.root(),
-                    &katana_ui_core::render_model::UiNodeId::new(node_id.as_str()),
-                )
-            })
-            .map(|action| action.command.to_string());
-        std::io::Error::other(format!(
-            "missing internal diagram hover node: pointer=({:.1},{:.1}) scroll_y={:.1} hovered_node_id={:?} hovered_node_action={:?}",
-            hit.pointer.x, hit.pointer.y, hit.scroll_y, hovered_node_id, hovered_node_action
-        ))
-    })?;
+    .ok_or_else(|| missing_hover_error(&scene, &hit))?;
     let action = KucDiagramControlResolver::internal_action_for_node(
         scene.tree.root(),
         &hovered_action_node_id,
@@ -140,10 +116,37 @@ fn internal_diagram_control_hover_resolves_kuc_control_node_for_border()
     Ok(())
 }
 
+fn missing_hover_error(
+    scene: &crate::preview::PreviewScene,
+    hit: &crate::mouse::mouse_test_support::PointerHit,
+) -> std::io::Error {
+    let hovered_node_id = StorybookMouseCursor::hovered_node_id_for_hover(
+        scene,
+        hit.scroll_y,
+        hit.pointer.x,
+        hit.pointer.y,
+        WINDOW_WIDTH,
+        WINDOW_HEIGHT,
+    );
+    let hovered_node_action = hovered_node_id
+        .as_ref()
+        .and_then(|node_id| {
+            KucDiagramControlResolver::internal_action_for_node(
+                scene.tree.root(),
+                &katana_ui_core::render_model::UiNodeId::new(node_id.as_str()),
+            )
+        })
+        .map(|action| action.command.to_string());
+    std::io::Error::other(format!(
+        "missing internal diagram hover node: pointer=({:.1},{:.1}) scroll_y={:.1} hovered_node_id={:?} hovered_node_action={:?}",
+        hit.pointer.x, hit.pointer.y, hit.scroll_y, hovered_node_id, hovered_node_action
+    ))
+}
+
 #[test]
 fn accordion_header_hover_uses_pointer_cursor() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_accordion(&scene)?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_accordion(&scene)?;
 
     let cursor = StorybookMouseCursor::cursor_for_hover(
         &scene,
@@ -161,8 +164,8 @@ fn accordion_header_hover_uses_pointer_cursor() -> Result<(), Box<dyn std::error
 #[test]
 fn accordion_hover_resolves_viewer_target_for_block_hover() -> Result<(), Box<dyn std::error::Error>>
 {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_accordion(&scene)?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_accordion(&scene)?;
 
     let hovered_node_id = StorybookMouseCursor::hovered_node_id_for_hover(
         &scene,

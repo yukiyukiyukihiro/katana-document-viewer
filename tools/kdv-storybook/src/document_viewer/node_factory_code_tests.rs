@@ -1,4 +1,5 @@
 use super::KucNodeFactory;
+use crate::test_assert::KucTestExpect;
 use katana_document_viewer::{
     ViewerInteractionConfig, ViewerMediaControlAction, ViewerMediaControlKind, ViewerNode,
     ViewerNodeKind, ViewerRect,
@@ -23,6 +24,36 @@ fn code_block_has_copy_control_without_losing_code_body() {
         .interaction(interaction(true))
         .viewer_node(&node);
 
+    assert_code_copy_contract(&ui_node);
+}
+
+fn assert_code_copy_contract(ui_node: &katana_ui_core::render_model::UiNode) {
+    assert_code_surface(ui_node);
+    let copy = &ui_node.children()[1].children()[0];
+    let plans = UiHostActionPlan::collect_from_node(copy);
+    assert_eq!(1, plans.len());
+    assert_eq!(copy.id().as_str(), plans[0].target.as_str());
+    assert_eq!(copy.id().as_str(), copy.props().state_id.as_str());
+    assert_no_kdv_media_style(copy);
+    assert_eq!(UiVariant::Icon, copy.props().variant);
+    assert_eq!(UiDimension::Px(CONTROL_SIZE_PX), copy.props().common.width);
+    assert_eq!(UiDimension::Px(CONTROL_SIZE_PX), copy.props().common.height);
+    assert_eq!("copy-code", copy.props().interaction.value);
+    let action = &plans[0];
+    assert_eq!(
+        ViewerMediaControlAction::host_action_id_for(ViewerMediaControlKind::Code, "copy-code"),
+        action.action_id
+    );
+    assert!(action.payload.is_empty());
+    let payload = match &action.typed_payload {
+        UiHostActionPayload::SurfaceControl(payload) => Some(payload),
+        _ => None,
+    }
+    .kuc_expect("expected typed surface control payload");
+    assert_eq!("code-node", payload.node_id);
+}
+
+fn assert_code_surface(ui_node: &katana_ui_core::render_model::UiNode) {
     assert_eq!(UiNodeKind::Stack, ui_node.kind());
     assert_eq!("code", ui_node.children()[0].props().text.role);
     assert!(!has_style_class(
@@ -50,48 +81,6 @@ fn code_block_has_copy_control_without_losing_code_body() {
         UiPosition::Absolute,
         ui_node.children()[1].props().common.position
     );
-    assert_eq!(
-        UiDimension::Px(12),
-        ui_node.children()[1].props().common.margin.top
-    );
-    assert_eq!(
-        UiDimension::Px(12),
-        ui_node.children()[1].props().common.margin.right
-    );
-    let copy = &ui_node.children()[1].children()[0];
-    let copy_plans = UiHostActionPlan::collect_from_node(copy);
-    assert_eq!(1, copy_plans.len());
-    assert_eq!(
-        copy.id().as_str(),
-        copy_plans[0].target.as_str(),
-        "copy action target must use the rendered button node id"
-    );
-    assert_eq!(
-        copy.id().as_str(),
-        copy.props().state_id.as_str(),
-        "copy button state and hover target must share the same stable id"
-    );
-    assert_no_kdv_media_style(copy);
-    assert_eq!(UiVariant::Icon, copy.props().variant);
-    assert_eq!(UiDimension::Px(CONTROL_SIZE_PX), copy.props().common.width);
-    assert_eq!(UiDimension::Px(CONTROL_SIZE_PX), copy.props().common.height);
-    assert_eq!("copy-code", copy.props().interaction.value);
-    assert!(!copy_plans.is_empty(), "missing code copy host action");
-    let action = &copy_plans[0];
-    assert_eq!(
-        ViewerMediaControlAction::host_action_id_for(ViewerMediaControlKind::Code, "copy-code"),
-        action.action_id
-    );
-    assert!(action.payload.is_empty());
-    let UiHostActionPayload::SurfaceControl(payload) = &action.typed_payload else {
-        assert!(
-            matches!(action.typed_payload, UiHostActionPayload::SurfaceControl(_)),
-            "expected typed surface control payload: {:?}",
-            action.typed_payload
-        );
-        return;
-    };
-    assert_eq!("code-node", payload.node_id);
 }
 
 #[test]

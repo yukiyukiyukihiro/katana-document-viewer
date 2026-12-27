@@ -4,6 +4,7 @@ use crate::{
 };
 
 const CONTENT_HEIGHT: f32 = 200_000.0;
+const MERMAID_MATRIX_VIEWPORT_WIDTH: f32 = 1024.0;
 const MINIMUM_MERMAID_DIAGRAMS: usize = 50;
 
 #[test]
@@ -59,7 +60,7 @@ fn plan_for(
 fn config() -> PreviewConfig {
     PreviewConfig {
         viewport: ViewerViewport {
-            width: 1024.0,
+            width: MERMAID_MATRIX_VIEWPORT_WIDTH,
             height: CONTENT_HEIGHT,
         },
         ..PreviewConfig::default()

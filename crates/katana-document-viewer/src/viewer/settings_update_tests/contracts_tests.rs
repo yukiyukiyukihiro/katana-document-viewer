@@ -59,9 +59,10 @@ fn assert_font_size_clamps(state: &mut ViewerSettingsState) -> SettingsResult {
 }
 
 fn assert_mode_type_error(state: &mut ViewerSettingsState) {
+    const INVALID_MODE_NUMBER: i64 = 3;
     let number_error = state.apply_update(ViewerSettingsUpdate {
         field: ViewerSettingsField::Mode,
-        value: ViewerSettingsValue::Number(3),
+        value: ViewerSettingsValue::Number(INVALID_MODE_NUMBER),
     });
 
     assert!(matches!(

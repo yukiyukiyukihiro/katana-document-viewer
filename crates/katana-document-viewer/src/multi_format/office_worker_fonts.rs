@@ -20,7 +20,7 @@ const NOTO_FILENAME: &str = "NotoSansJP-VariableFont_wght.ttf";
 pub(super) const NOTO_BYTES: &[u8] =
     include_bytes!("../../assets/fonts/NotoSansJP-VariableFont_wght.ttf");
 
-// Linuxでも記号のフォールバックにNotoを選べるよう、office2pdfのディレクトリ探索に登録する。
+/* WHY: Linuxでも記号のフォールバックにNotoを選べるよう、office2pdfのディレクトリ探索に登録する。 */
 #[cfg(any(test, not(target_os = "macos")))]
 pub(super) fn stage_fallback_font(workspace: &Path) -> Result<PathBuf, (String, String)> {
     let directory = workspace.join("fonts");

@@ -22,19 +22,7 @@ impl StorybookSurface {
         let path = workspace_root()?.join(format!("assets/fixtures/{path}"));
         let source = std::fs::read_to_string(&path)?;
         let content = export_input::ExportScoreInputNormalizer::normalize(&source);
-        let document = KatanaMarkdownModel::parse(MarkdownInput::from_content(
-            path.display().to_string(),
-            content.clone(),
-        ))?;
-        let snapshot = DocumentSnapshotFactory::from_kmm(
-            DocumentSource {
-                uri: SourceUri(format!("file://{}", path.display())),
-                kind: SourceKind::Markdown,
-                revision: SourceRevision("storybook-score".to_string()),
-                content,
-            },
-            document,
-        );
+        let snapshot = Self::export_snapshot(&path, content)?;
         let theme = KdvThemeSnapshot::katana_light();
         let pipeline = ForgePipeline::new(DiagramRenderingBackend::new(KrrDiagramRenderEngine));
         let graph = pipeline.build(&BuildRequest {
@@ -75,6 +63,27 @@ impl StorybookSurface {
     }
 }
 
+impl StorybookSurface {
+    fn export_snapshot(
+        path: &Path,
+        content: String,
+    ) -> Result<katana_document_viewer::DocumentSnapshot, Box<dyn std::error::Error>> {
+        let document = KatanaMarkdownModel::parse(MarkdownInput::from_content(
+            path.display().to_string(),
+            content.clone(),
+        ))?;
+        let snapshot = DocumentSnapshotFactory::from_kmm(
+            DocumentSource {
+                uri: SourceUri(format!("file://{}", path.display())),
+                kind: SourceKind::Markdown,
+                revision: SourceRevision("storybook-score".to_string()),
+                content,
+            },
+            document,
+        );
+        Ok(snapshot)
+    }
+}
 fn action_count(node: &UiNode, action: &str) -> usize {
     usize::from(node.props().interaction.value == action)
         + node
@@ -85,31 +94,19 @@ fn action_count(node: &UiNode, action: &str) -> usize {
 }
 
 pub(super) fn assert_no_overlay_controls(node: &UiNode, fixture: &str) {
-    assert_eq!(
-        0,
-        action_count(node, "copy-code"),
-        "export score surface must exclude code copy controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "copy-source"),
-        "export score surface must exclude diagram copy controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "fullscreen"),
-        "export score surface must exclude diagram fullscreen controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "zoom-in"),
-        "export score surface must exclude diagram zoom controls for {fixture}"
-    );
-    assert_eq!(
-        0,
-        action_count(node, "reset-view"),
-        "export score surface must exclude diagram reset controls for {fixture}"
-    );
+    for action in [
+        "copy-code",
+        "copy-source",
+        "fullscreen",
+        "zoom-in",
+        "reset-view",
+    ] {
+        assert_eq!(
+            0,
+            action_count(node, action),
+            "export score surface must exclude {action} controls for {fixture}"
+        );
+    }
     let mut host_actions = Vec::new();
     collect_host_actions(node, &mut host_actions);
     assert!(

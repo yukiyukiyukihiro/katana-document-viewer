@@ -38,19 +38,22 @@ impl LazySceneCacheKey {
             image_controls_enabled: request.interaction.image_controls_enabled,
             diagram_controls_enabled: request.interaction.diagram_controls_enabled,
             code_controls_enabled: request.interaction.code_controls_enabled,
-            diagram_viewports: request
-                .diagram_viewports
-                .iter()
-                .map(|(key, value)| (key.clone(), DiagramViewportStateKey::from(*value)))
-                .collect(),
-            image_viewports: request
-                .image_viewports
-                .iter()
-                .map(|(key, value)| (key.clone(), DiagramViewportStateKey::from(*value)))
-                .collect(),
+            diagram_viewports: Self::viewport_keys(&request.diagram_viewports),
+            image_viewports: Self::viewport_keys(&request.image_viewports),
             task_state_overrides: request.task_state_overrides.clone(),
             accordion_open_overrides: request.accordion_open_overrides.clone(),
             copied_code_node_ids: request.copied_code_node_ids.clone(),
         })
+    }
+    fn viewport_keys(
+        viewports: &std::collections::BTreeMap<
+            String,
+            katana_document_viewer::DiagramViewportState,
+        >,
+    ) -> Vec<(String, DiagramViewportStateKey)> {
+        viewports
+            .iter()
+            .map(|(key, value)| (key.clone(), DiagramViewportStateKey::from(*value)))
+            .collect()
     }
 }

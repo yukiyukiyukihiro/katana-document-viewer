@@ -9,7 +9,25 @@ pub(super) fn write_scroll_performance_artifact(
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
+    let text = scroll_performance_artifact_text(sample)?;
+    std::fs::write(path, text)?;
+    Ok(())
+}
+
+fn scroll_performance_artifact_text(
+    sample: &ScrollPerformanceSample,
+) -> Result<String, Box<dyn std::error::Error>> {
     let mut text = String::new();
+    write_measurement_header(&mut text, sample)?;
+    write_measurement_phase_maxima(&mut text, sample)?;
+    write_measurement_fallback_count(&mut text, sample)?;
+    Ok(text)
+}
+
+fn write_measurement_header(
+    text: &mut String,
+    sample: &ScrollPerformanceSample,
+) -> std::fmt::Result {
     writeln!(text, "scenario=large_loaded_diagram_wheel_present")?;
     writeln!(text, "fixture={}", sample.fixture_label)?;
     writeln!(text, "window_width={LARGE_FRAME_WIDTH}")?;
@@ -18,6 +36,21 @@ pub(super) fn write_scroll_performance_artifact(
     writeln!(text, "frame_count={WINDOW_SCROLL_FRAME_COUNT}")?;
     writeln!(text, "budget_ms={}", duration_ms(WINDOW_SCROLL_BUDGET))?;
     writeln!(text, "elapsed_ms={}", duration_ms(sample.elapsed))?;
+    Ok(())
+}
+
+fn write_measurement_phase_maxima(
+    text: &mut String,
+    sample: &ScrollPerformanceSample,
+) -> std::fmt::Result {
+    write_measurement_render_maxima(text, sample)?;
+    write_measurement_phase_details(text, sample)
+}
+
+fn write_measurement_render_maxima(
+    text: &mut String,
+    sample: &ScrollPerformanceSample,
+) -> std::fmt::Result {
     writeln!(
         text,
         "max_frame_ms={}",
@@ -33,6 +66,13 @@ pub(super) fn write_scroll_performance_artifact(
         "max_present_ms={}",
         duration_ms(max_duration(&sample.present_times))
     )?;
+    Ok(())
+}
+
+fn write_measurement_phase_details(
+    text: &mut String,
+    sample: &ScrollPerformanceSample,
+) -> std::fmt::Result {
     writeln!(
         text,
         "max_apply_ms={}",
@@ -57,14 +97,18 @@ pub(super) fn write_scroll_performance_artifact(
         text,
         "max_asset_defer_ms={}",
         duration_ms(max_duration(&sample.asset_times))
-    )?;
+    )
+}
+
+fn write_measurement_fallback_count(
+    text: &mut String,
+    sample: &ScrollPerformanceSample,
+) -> std::fmt::Result {
     writeln!(
         text,
         "full_preview_redraw_fallback_count={}",
         sample.full_preview_redraw_fallback_count
-    )?;
-    std::fs::write(path, text)?;
-    Ok(())
+    )
 }
 
 pub(super) fn max_duration(values: &[Duration]) -> Duration {

@@ -10,6 +10,9 @@ use katana_ui_core_storybook::UiTreeHostActionHit;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 pub(super) const FRAME_WIDTH: usize = 1280;
 const FRAME_HEIGHT: usize = 720;
 const PREVIEW_HEIGHT: f32 = 600.0;
@@ -69,7 +72,7 @@ pub(super) fn color(theme: &ThemeSnapshot, token: &str) -> Result<u32, std::io::
 }
 
 fn rgb(rgba: Rgba) -> u32 {
-    ((u32::from(rgba[0])) << 16) | ((u32::from(rgba[1])) << 8) | u32::from(rgba[2])
+    ((u32::from(rgba[0])) << RED_SHIFT) | ((u32::from(rgba[1])) << GREEN_SHIFT) | u32::from(rgba[2])
 }
 
 fn fixture(label: &str) -> StorybookFixture {

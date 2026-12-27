@@ -3,6 +3,9 @@ use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::object::{FromBytes, String as PdfString};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+const DEEP_OUTLINE_COUNT: usize = 65;
+const DEEP_OUTLINE_LAST_INDEX: usize = 64;
+const DEEP_OUTLINE_START_ID: usize = 6;
 
 #[test]
 fn outline_preserves_hierarchy_direct_destinations_and_actions() -> TestResult {
@@ -87,11 +90,14 @@ fn pdf_with_deep_outline() -> Vec<u8> {
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources <<>> /Contents 4 0 R >>"
             .to_vec(),
         b"<< /Length 0 >>\nstream\n\nendstream".to_vec(),
-        b"<< /Type /Outlines /First 6 0 R /Last 6 0 R /Count 65 >>".to_vec(),
+        format!(
+            "<< /Type /Outlines /First {DEEP_OUTLINE_START_ID} 0 R /Last {DEEP_OUTLINE_START_ID} 0 R /Count {DEEP_OUTLINE_COUNT} >>"
+        )
+        .into_bytes(),
     ];
-    for index in 0..65 {
-        let object_id = index + 6;
-        let child = if index < 64 {
+    for index in 0..DEEP_OUTLINE_COUNT {
+        let object_id = index + DEEP_OUTLINE_START_ID;
+        let child = if index < DEEP_OUTLINE_LAST_INDEX {
             format!(" /First {} 0 R", object_id + 1)
         } else {
             String::new()

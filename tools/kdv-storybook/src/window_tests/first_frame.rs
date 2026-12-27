@@ -1,5 +1,9 @@
 use super::*;
 
+const ASSET_TIMEOUT_SECS: u64 = 10;
+const DIAGRAM_FRAME_WIDTH: usize = 1280;
+const DIAGRAM_FRAME_HEIGHT: usize = 720;
+
 #[test]
 #[ignore = "release-only performance gate"]
 fn fixture_switch_first_frame_lazy_rebuild_is_inside_600ms_budget()
@@ -44,34 +48,42 @@ fn fixture_switch_pending_first_frame_is_inside_200ms_budget()
     storybook.update_scene(1280, 720)?;
     let _ = storybook.render_canvas(1280, 720);
 
-    assert!(storybook.apply_sidebar_hit(
-        SidebarHitResult::FileTree(FileTreeAction::SelectFile {
-            file_id: "katana/sample_diagrams.md".to_string()
-        }),
-        1280,
-        720,
-    )?);
+    select_fixture(&mut storybook, "katana/sample_diagrams.md", 1280, 720)?;
 
-    let started = Instant::now();
-    storybook.update_scene_for_refresh(1280, 720)?;
-    let update_elapsed = started.elapsed();
-    let render_started = Instant::now();
-    let request = frame_render_request(&storybook, 1280, 720);
-    let sidebar = StorybookFrameRenderer::render_sidebar(&request);
-    let sidebar_elapsed = render_started.elapsed();
-    let _ = StorybookFrameRenderer::render_with_sidebar(request, &sidebar);
-    let elapsed = started.elapsed();
-    let render_elapsed = elapsed.saturating_sub(update_elapsed);
-    let preview_elapsed = render_elapsed.saturating_sub(sidebar_elapsed);
+    let timings = measure_pending_frame(&mut storybook)?;
     let scene = storybook.scene.as_ref().ok_or("scene missing")?;
 
     assert!(scene.asset_request_count >= 3);
     assert_eq!(0, scene.loaded_asset_count);
     assert!(node_role_count(scene.tree.root(), "media-pending") >= 3);
     assert!(
-        elapsed <= Duration::from_millis(200),
-        "fixture switch pending first frame took {elapsed:?}, update {update_elapsed:?}, render {render_elapsed:?}, sidebar {sidebar_elapsed:?}, preview {preview_elapsed:?}, budget 200ms"
+        timings.elapsed <= Duration::from_millis(200),
+        "fixture switch pending first frame took {:?}, update {:?}, render {:?}, sidebar {:?}, preview {:?}, budget 200ms",
+        timings.elapsed,
+        timings.update,
+        timings.render,
+        timings.sidebar,
+        timings.preview
     );
+    Ok(())
+}
+
+#[path = "first_frame_timings.rs"]
+mod timings;
+use timings::measure_pending_frame;
+fn select_fixture(
+    storybook: &mut StorybookWindow,
+    file_id: &str,
+    width: usize,
+    height: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert!(storybook.apply_sidebar_hit(
+        SidebarHitResult::FileTree(FileTreeAction::SelectFile {
+            file_id: file_id.to_string(),
+        }),
+        width,
+        height,
+    )?);
     Ok(())
 }
 
@@ -123,13 +135,12 @@ fn fixture_switch_pending_first_frame_completes_loaded_diagram_assets()
     storybook.update_scene(1280, 720)?;
     let _ = storybook.render_canvas(1280, 720);
 
-    assert!(storybook.apply_sidebar_hit(
-        SidebarHitResult::FileTree(FileTreeAction::SelectFile {
-            file_id: "katana/drawio/basic/03-basic-flow.drawio".to_string()
-        }),
+    select_fixture(
+        &mut storybook,
+        "katana/drawio/basic/03-basic-flow.drawio",
         1280,
         720,
-    )?);
+    )?;
 
     storybook.update_scene_for_refresh(1280, 720)?;
     let pending_canvas = storybook.render_canvas(1280, 720);
@@ -139,22 +150,26 @@ fn fixture_switch_pending_first_frame_completes_loaded_diagram_assets()
     assert_eq!(0, scene.loaded_asset_count);
     assert!(node_role_count(scene.tree.root(), "media-pending") >= 1);
     let initial_image_surface_count = scene.image_surface_count;
-    let deadline = Instant::now() + Duration::from_secs(10);
+    wait_for_loaded_diagram(&mut storybook, &pending_canvas, initial_image_surface_count)
+}
+
+fn wait_for_loaded_diagram(
+    storybook: &mut StorybookWindow,
+    pending_canvas: &crate::canvas::Canvas,
+    initial_image_surface_count: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let deadline = Instant::now() + Duration::from_secs(ASSET_TIMEOUT_SECS);
     while Instant::now() < deadline {
         if storybook.apply_asset_job()? {
             let scene = storybook.scene.as_ref().ok_or("scene missing")?;
             assert_eq!(0, scene.asset_request_count);
             assert_eq!(0, node_role_count(scene.tree.root(), "media-pending"));
             assert!(scene.image_surface_count > initial_image_surface_count);
-            let loaded_canvas = storybook.render_canvas(1280, 720);
-            assert!(
-                pixel_diff_count(&pending_canvas, &loaded_canvas) > 64,
-                "loaded diagram frame must differ from pending diagram frame"
-            );
+            let loaded_canvas = storybook.render_canvas(DIAGRAM_FRAME_WIDTH, DIAGRAM_FRAME_HEIGHT);
+            assert!(pixel_diff_count(pending_canvas, &loaded_canvas) > 64);
             return Ok(());
         }
         std::thread::yield_now();
     }
-
     Err("diagram asset job did not complete before deadline".into())
 }

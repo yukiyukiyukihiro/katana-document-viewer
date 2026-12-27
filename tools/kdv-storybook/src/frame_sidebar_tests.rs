@@ -1,9 +1,7 @@
 use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH, sidebar_content_width, sidebar_content_x,
-};
+use crate::layout::{SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH};
 use katana_document_viewer::ViewerInteractionConfig;
 use katana_ui_core_storybook::StorybookPresentation;
 use std::path::PathBuf;
@@ -21,25 +19,7 @@ fn sidebar_frame_keeps_file_tree_above_settings() {
         fixture("direct/sample.md"),
         fixture("katana/html-alignment.htm"),
     ];
-    let canvas = StorybookFrameRenderer::render(FrameRenderRequest {
-        width: FRAME_WIDTH,
-        height: FRAME_HEIGHT,
-        fixtures: &fixtures,
-        selected_index: 1,
-        scene: None,
-        scroll_y: 0.0,
-        sidebar_scroll: Default::default(),
-        file_tree_state: Default::default(),
-        settings_state: &Default::default(),
-        dark: true,
-        interaction: &ViewerInteractionConfig::default(),
-        typography: Default::default(),
-        last_command_label: "none",
-        task_context_menu: None,
-        hovered_node_id: None,
-        hovered_action_node_id: None,
-        animation_phase: 0,
-    });
+    let canvas = render_sidebar(&fixtures, 1);
 
     assert!(pixel_count(&canvas, SIDEBAR_SELECTION, 0, SIDEBAR_SPLIT_Y) > 64);
     assert!(
@@ -56,27 +36,9 @@ fn sidebar_frame_keeps_file_tree_above_settings() {
 #[test]
 fn sidebar_frame_file_tree_selection_uses_kuc_full_row_background() {
     let fixtures = [fixture("katana/drawio/basic/05-edge-variants.drawio")];
-    let canvas = StorybookFrameRenderer::render(FrameRenderRequest {
-        width: FRAME_WIDTH,
-        height: FRAME_HEIGHT,
-        fixtures: &fixtures,
-        selected_index: 0,
-        scene: None,
-        scroll_y: 0.0,
-        sidebar_scroll: Default::default(),
-        file_tree_state: Default::default(),
-        settings_state: &Default::default(),
-        dark: true,
-        interaction: &ViewerInteractionConfig::default(),
-        typography: Default::default(),
-        last_command_label: "none",
-        task_context_menu: None,
-        hovered_node_id: None,
-        hovered_action_node_id: None,
-        animation_phase: 0,
-    });
+    let canvas = render_sidebar(&fixtures, 0);
 
-    let expected = sidebar_content_width().saturating_sub(8);
+    let expected = crate::layout::FrameLayout::sidebar_content_width().saturating_sub(8);
     let selected_row_pixels = max_row_pixel_count(
         &canvas,
         SIDEBAR_SELECTION,
@@ -100,7 +62,7 @@ fn pixel_count(canvas: &Canvas, color: u32, y_start: usize, y_end: usize) -> usi
 
 fn row_pixel_count(canvas: &Canvas, color: u32, y: usize) -> usize {
     let mut count = 0;
-    for x in sidebar_content_x()..SIDEBAR_WIDTH.min(canvas.width()) {
+    for x in crate::layout::FrameLayout::sidebar_content_x()..SIDEBAR_WIDTH.min(canvas.width()) {
         if canvas.pixels()[y * canvas.width() + x] == color {
             count += 1;
         }
@@ -116,6 +78,28 @@ fn max_row_pixel_count(canvas: &Canvas, color: u32, y_start: usize, y_end: usize
     max_count
 }
 
+fn render_sidebar(fixtures: &[StorybookFixture], selected_index: usize) -> Canvas {
+    StorybookFrameRenderer::render(FrameRenderRequest {
+        width: FRAME_WIDTH,
+        height: FRAME_HEIGHT,
+        fixtures,
+        selected_index,
+        scene: None,
+        scroll_y: 0.0,
+        sidebar_scroll: Default::default(),
+        file_tree_state: Default::default(),
+        settings_state: &Default::default(),
+        dark: true,
+        interaction: &ViewerInteractionConfig::default(),
+        typography: Default::default(),
+        last_command_label: "none",
+        task_context_menu: None,
+        hovered_node_id: None,
+        hovered_action_node_id: None,
+        animation_phase: 0,
+    })
+}
+
 fn max_physical_sidebar_row_pixel_count(
     canvas: &Canvas,
     color: u32,
@@ -124,7 +108,8 @@ fn max_physical_sidebar_row_pixel_count(
 ) -> usize {
     let mut max_count = 0;
     let physical_sidebar_width = SIDEBAR_WIDTH * canvas.scale_factor() as usize;
-    let physical_content_x = sidebar_content_x() * canvas.scale_factor() as usize;
+    let physical_content_x =
+        crate::layout::FrameLayout::sidebar_content_x() * canvas.scale_factor() as usize;
     for y in y_start..y_end.min(canvas.height()) {
         let mut count = 0;
         for x in physical_content_x..physical_sidebar_width.min(canvas.width()) {

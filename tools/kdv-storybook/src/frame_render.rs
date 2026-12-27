@@ -4,7 +4,7 @@ use super::{FrameRenderRequest, StorybookFrameRenderer};
 
 use crate::canvas::{Canvas, CanvasBlitRequest, SurfaceArea};
 use crate::catalog::StorybookFixture;
-use crate::frame_ui_surface::render_ui_tree_with_theme;
+
 use crate::layout::SIDEBAR_WIDTH;
 use crate::palette::StorybookPalette;
 use crate::sidebar::StorybookSidebarScroll;
@@ -17,41 +17,47 @@ use katana_ui_core::theme::ThemeSnapshot;
 impl StorybookFrameRenderer {
     pub fn prewarm() {
         static PREWARMED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-        PREWARMED.get_or_init(|| {
-            let fixtures = [StorybookFixture {
-                label: "prewarm.md".to_string(),
-                path: std::path::PathBuf::new(),
-            }];
-            let settings_state = StorybookSettingsState::default();
-            let interaction = ViewerInteractionConfig::default();
-            let request = FrameRenderRequest {
-                width: 320,
-                height: 180,
-                fixtures: &fixtures,
-                selected_index: 0,
-                scene: None,
-                scroll_y: 0.0,
-                sidebar_scroll: StorybookSidebarScroll::default(),
-                file_tree_state: FileTreeState::default(),
-                settings_state: &settings_state,
-                dark: true,
-                interaction: &interaction,
-                typography: ViewerTypographyConfig::default(),
-                last_command_label: "none",
-                task_context_menu: None,
-                hovered_node_id: None,
-                hovered_action_node_id: None,
-                animation_phase: 0,
-            };
-            let sidebar = Self::render_sidebar(&request);
-            let _ = Self::render_with_sidebar(request, &sidebar);
-        });
+        PREWARMED.get_or_init(Self::prewarm_once);
+    }
+
+    fn prewarm_once() {
+        let fixtures = [StorybookFixture {
+            label: "prewarm.md".to_string(),
+            path: std::path::PathBuf::new(),
+        }];
+        let settings_state = StorybookSettingsState::default();
+        let interaction = ViewerInteractionConfig::default();
+        let request = FrameRenderRequest {
+            width: 320,
+            height: 180,
+            fixtures: &fixtures,
+            selected_index: 0,
+            scene: None,
+            scroll_y: 0.0,
+            sidebar_scroll: StorybookSidebarScroll::default(),
+            file_tree_state: FileTreeState::default(),
+            settings_state: &settings_state,
+            dark: true,
+            interaction: &interaction,
+            typography: ViewerTypographyConfig::default(),
+            last_command_label: "none",
+            task_context_menu: None,
+            hovered_node_id: None,
+            hovered_action_node_id: None,
+            animation_phase: 0,
+        };
+        let sidebar = Self::render_sidebar(&request);
+        Self::prewarm_frame(request, &sidebar);
+    }
+
+    fn prewarm_frame(request: FrameRenderRequest<'_>, sidebar: &Canvas) {
+        let _ = Self::render_with_sidebar(request, sidebar);
     }
 
     pub fn prewarm_theme(theme: &ThemeSnapshot) {
         let mut canvas = Canvas::new(1, 1, 0);
         let root = UiNode::new(UiNodeKind::Stack, "theme-prewarm");
-        render_ui_tree_with_theme(
+        crate::frame_ui_surface::FrameUiSurface::render_ui_tree_with_theme(
             &mut canvas,
             &root,
             SurfaceArea {

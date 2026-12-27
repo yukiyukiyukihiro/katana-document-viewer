@@ -9,6 +9,71 @@ impl StorybookWindow {
         height: usize,
         before: &Canvas,
     ) -> Result<Canvas, StorybookError> {
+        let pointer = self.capture_diagram_hover(window, action, width, height)?;
+        self.finish_diagram_action(window, action, width, height, before, pointer)
+    }
+
+    fn finish_diagram_action(
+        &mut self,
+        window: &mut Window,
+        action: &DiagramSmokeAction,
+        width: usize,
+        height: usize,
+        before: &Canvas,
+        pointer: super::StorybookPointer,
+    ) -> Result<Canvas, StorybookError> {
+        let before_viewports = self.diagram_viewports.clone();
+        if !self.apply_canvas_click(pointer, width, height)? {
+            return Err(format!(
+                "window diagram screenshot smoke action did not dispatch: {}",
+                action.command
+            )
+            .into());
+        }
+        self.update_full_height_diagram_scene_for_window_smoke(width, height)?;
+        self.update_window_buffer(window, width, height, true)?;
+        let after = self.presented_frame_for_current_window(width, height)?;
+        self.require_diagram_viewport_update(&before_viewports, action)?;
+        if self.diagram_smoke_requires_frame_diff(action) {
+            crate::window::window_clipboard_smoke::require_frame_diff(
+                before,
+                &after,
+                &format!(
+                    "window diagram screenshot smoke {} frame did not change",
+                    action.command
+                ),
+            )?;
+        }
+        crate::window::window_clipboard_smoke::write_stage_canvas_png(
+            &self.args.screenshot_output,
+            action.stage,
+            &after,
+        )?;
+        Ok(after)
+    }
+
+    fn require_diagram_viewport_update(
+        &self,
+        before: &std::collections::BTreeMap<String, katana_document_viewer::DiagramViewportState>,
+        action: &DiagramSmokeAction,
+    ) -> Result<(), StorybookError> {
+        if self.diagram_viewports == *before {
+            return Err(format!(
+                "window diagram screenshot smoke action did not update viewport state: {}",
+                action.command
+            )
+            .into());
+        }
+        Ok(())
+    }
+
+    fn capture_diagram_hover(
+        &mut self,
+        window: &mut Window,
+        action: &DiagramSmokeAction,
+        width: usize,
+        height: usize,
+    ) -> Result<super::StorybookPointer, StorybookError> {
         self.scroll_to_host_action_for_window_smoke(action.command, width, height)?;
         self.clear_document_hover_state();
         self.update_window_buffer(window, width, height, true)?;
@@ -36,47 +101,6 @@ impl StorybookWindow {
             &format!("hover-{}", action.stage),
             &hovered,
         )?;
-        let before_viewports = self.diagram_viewports.clone();
-        if !self.apply_canvas_click(pointer, width, height)? {
-            return Err(format!(
-                "window diagram screenshot smoke action did not dispatch: {}",
-                action.command
-            )
-            .into());
-        }
-        self.update_full_height_diagram_scene_for_window_smoke(width, height)?;
-        self.update_window_buffer(window, width, height, true)?;
-        let after = self.presented_frame_for_current_window(width, height)?;
-        if self.diagram_viewports == before_viewports {
-            return Err(format!(
-                "window diagram screenshot smoke action did not update viewport state: {}",
-                action.command
-            )
-            .into());
-        }
-        let requires_frame_diff = self.diagram_smoke_requires_frame_diff(action);
-        if requires_frame_diff {
-            crate::window::window_clipboard_smoke::require_frame_diff(
-                before,
-                &after,
-                &format!(
-                    "window diagram screenshot smoke {} frame did not change",
-                    action.command
-                ),
-            )?;
-            crate::window::window_clipboard_smoke::write_stage_canvas_png(
-                &self.args.screenshot_output,
-                action.stage,
-                &after,
-            )?;
-        }
-        if !requires_frame_diff {
-            crate::window::window_clipboard_smoke::write_stage_canvas_png(
-                &self.args.screenshot_output,
-                action.stage,
-                &after,
-            )?;
-        }
-        Ok(after)
+        Ok(pointer)
     }
 }

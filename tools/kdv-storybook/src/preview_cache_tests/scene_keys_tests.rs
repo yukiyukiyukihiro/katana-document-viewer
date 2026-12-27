@@ -64,14 +64,6 @@ fn lazy_scene_cache_keeps_code_control_specific_scenes() -> Result<(), Box<dyn s
 
 #[test]
 fn lazy_scene_cache_updates_when_table_theme_changes() -> Result<(), Box<dyn std::error::Error>> {
-    fn first_grid(
-        node: &katana_ui_core::render_model::UiNode,
-    ) -> Option<&katana_ui_core::render_model::UiNode> {
-        if node.kind() == katana_ui_core::render_model::UiNodeKind::Grid {
-            return Some(node);
-        }
-        node.children().iter().find_map(first_grid)
-    }
     let builder = PreviewBuilder::default();
     let fixture = fixture("katana/sample.md");
     let mut first = lazy_request(&fixture);
@@ -96,6 +88,15 @@ fn lazy_scene_cache_updates_when_table_theme_changes() -> Result<(), Box<dyn std
     let stats = builder.builder_cache_stats()?;
     assert_eq!(2, stats.lazy_scene_misses);
     Ok(())
+}
+
+fn first_grid(
+    node: &katana_ui_core::render_model::UiNode,
+) -> Option<&katana_ui_core::render_model::UiNode> {
+    if node.kind() == katana_ui_core::render_model::UiNodeKind::Grid {
+        return Some(node);
+    }
+    node.children().iter().find_map(first_grid)
 }
 
 #[test]

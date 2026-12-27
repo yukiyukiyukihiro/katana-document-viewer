@@ -1,18 +1,11 @@
-use crate::layout::{
-    HEADER_HEIGHT, SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH, StorybookPreviewArea,
-    preview_content_width, preview_viewport_height, sidebar_content_x,
-};
-use crate::mouse::mouse_test_support::{
-    PointerHit, WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_accordion,
-    pointer_for_internal_diagram_action, pointer_for_link, pointer_for_media_action,
-    pointer_for_task,
-};
+use crate::layout::{HEADER_HEIGHT, SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH, StorybookPreviewArea};
+use crate::mouse::mouse_test_support::{PointerHit, WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::mouse::{
     DocumentPoint, StorybookHostActionHits, StorybookHostActionRouter, StorybookMouse,
     StorybookMouseButton, StorybookPointer,
 };
 use crate::preview::PreviewScene;
-use crate::preview_interaction_command_support::build_scene;
+
 use crate::preview_theme_bridge::KucThemeBridge;
 use crate::settings_action::StorybookSettingsField;
 use katana_document_viewer::{
@@ -32,18 +25,8 @@ use super::interaction_matrix_support::{
 
 const SIDEBAR_TREE_HOVER_BACKGROUND: u32 = 0x243041;
 const KUC_DARK_HOVER_BORDER: u32 = 0x569cd6;
-static SAMPLE_BASIC_SCENE: OnceLock<Result<PreviewScene, String>> = OnceLock::new();
 static SAMPLE_SCENE: OnceLock<Result<PreviewScene, String>> = OnceLock::new();
 static DIRECT_HTML_ALIGNMENT_SCENE: OnceLock<Result<PreviewScene, String>> = OnceLock::new();
-static SAMPLE_DIAGRAM_CONTROLS_SCENE: OnceLock<Result<PreviewScene, String>> = OnceLock::new();
-
-fn sample_basic_scene() -> Result<PreviewScene, Box<dyn std::error::Error>> {
-    cached_scene(
-        &SAMPLE_BASIC_SCENE,
-        "katana/sample_basic.md",
-        ViewerInteractionConfig::default(),
-    )
-}
 
 fn sample_scene() -> Result<PreviewScene, Box<dyn std::error::Error>> {
     cached_scene(
@@ -61,24 +44,19 @@ fn direct_html_alignment_scene() -> Result<PreviewScene, Box<dyn std::error::Err
     )
 }
 
-fn sample_diagram_controls_scene() -> Result<PreviewScene, Box<dyn std::error::Error>> {
-    cached_scene(
-        &SAMPLE_DIAGRAM_CONTROLS_SCENE,
-        "katana/sample_diagrams.md",
-        ViewerInteractionConfig {
-            diagram_controls_enabled: true,
-            ..ViewerInteractionConfig::default()
-        },
-    )
-}
-
 fn cached_scene(
     cache: &'static OnceLock<Result<PreviewScene, String>>,
     path: &'static str,
     interaction: ViewerInteractionConfig,
 ) -> Result<PreviewScene, Box<dyn std::error::Error>> {
     cache
-        .get_or_init(|| build_scene(path, interaction).map_err(|error| error.to_string()))
+        .get_or_init(|| {
+            crate::preview_interaction_command_support::CommandFixture::build_scene(
+                path,
+                interaction,
+            )
+            .map_err(|error| error.to_string())
+        })
         .clone()
         .map_err(|error| std::io::Error::other(error).into())
 }
@@ -147,7 +125,7 @@ mod link_target;
 mod list_link;
 use link_target::paragraph_link_pointer;
 #[path = "interaction_matrix_tests/accordion.rs"]
-mod accordion;
+pub(super) mod accordion;
 #[path = "interaction_matrix_tests/hover_pixels.rs"]
 mod hover_pixels;
 #[path = "interaction_matrix_tests/task_state.rs"]

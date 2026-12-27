@@ -1,11 +1,13 @@
 use super::*;
 use crate::ViewerTypographyConfig;
 
+const TEST_COLUMN_COUNT: usize = 3;
+
 #[test]
 fn table_projection_preserves_rows_alignment_and_export_geometry() -> Result<(), &'static str> {
     let projection = table_projection();
     assert_eq!(2, projection.rows.len());
-    assert_eq!(3, projection.column_count);
+    assert_eq!(TEST_COLUMN_COUNT, projection.column_count);
     assert_alignments(&projection);
     assert_eq!(vec![389, 389, 390], projection.column_widths(1168));
     assert_eq!(
@@ -66,7 +68,7 @@ fn table_projection() -> ViewerTableProjection {
                 ],
             },
         ],
-        column_count: 3,
+        column_count: TEST_COLUMN_COUNT,
     }
 }
 

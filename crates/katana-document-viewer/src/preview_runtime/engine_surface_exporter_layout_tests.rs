@@ -1,12 +1,16 @@
 use super::*;
 
+const TEST_IMAGE_HEIGHT: u32 = 50;
+const TEST_IMAGE_ORIGIN_Y: u32 = 5;
+const TEST_IMAGE_CONTENT_HEIGHT: u32 = 40;
+
 fn image(width: u32) -> PreviewSurfaceImage {
     PreviewSurfaceImage {
         fingerprint: "image".to_string(),
         width,
-        height: 50,
-        origin_y: 5,
-        content_height: 40,
+        height: TEST_IMAGE_HEIGHT,
+        origin_y: TEST_IMAGE_ORIGIN_Y,
+        content_height: TEST_IMAGE_CONTENT_HEIGHT,
         rgba: Vec::new(),
     }
 }

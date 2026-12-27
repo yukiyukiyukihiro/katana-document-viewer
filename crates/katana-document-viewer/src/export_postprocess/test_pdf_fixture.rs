@@ -52,10 +52,14 @@ impl PostprocessPdfFixture {
     }
 
     fn text_like_rgb() -> Vec<u8> {
+        const TEXT_MARK_TOP: usize = 80;
+        const TEXT_MARK_BOTTOM: usize = 96;
+        const TEXT_MARK_LEFT: usize = 72;
+        const TEXT_MARK_RIGHT: usize = 260;
         let mut rgb = vec![BACKGROUND_CHANNEL; Self::rgb_len()];
-        for y in 80..96 {
-            for x in 72..260 {
-                let offset = Self::rgb_offset(x, y);
+        for y in TEXT_MARK_TOP..TEXT_MARK_BOTTOM {
+            for x in TEXT_MARK_LEFT..TEXT_MARK_RIGHT {
+                let offset = Self::rgb_offset(x as u32, y as u32);
                 rgb[offset..offset + RGB_CHANNELS].fill(TEXT_CHANNEL);
             }
         }

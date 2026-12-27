@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 impl FrameInteractionTestSupport {
     pub(super) fn build_scene_with_mode(
@@ -102,7 +103,7 @@ impl FrameInteractionTestSupport {
 
     pub(super) fn viewport() -> ViewerViewport {
         ViewerViewport {
-            width: preview_content_width(FRAME_WIDTH) as f32,
+            width: FrameLayout::preview_content_width(FRAME_WIDTH) as f32,
             height: PREVIEW_HEIGHT,
         }
     }

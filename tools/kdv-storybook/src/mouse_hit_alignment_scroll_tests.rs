@@ -1,9 +1,10 @@
 use super::super::mouse_accordion::StorybookMouseAccordion;
 use super::super::mouse_host_action::StorybookHostActionRouter;
-use super::super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH, sample_basic_scene};
+use super::super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use super::super::{DocumentPoint, StorybookMouse, StorybookMouseButton, StorybookPointer};
 use super::support::{CanvasPointer, hit_for_accordion, hit_for_link_label};
 use crate::layout::StorybookPreviewArea;
+use crate::mouse::mouse_test_support::MouseFixture;
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_document_viewer::ViewerCommand;
 use katana_ui_core::render_model::UiTextSpanAction;
@@ -12,35 +13,14 @@ use katana_ui_core_storybook::{UiTreeHostActionHit, UiTreeRenderArea};
 #[test]
 fn viewport_router_uses_render_scroll_delta_when_tree_has_root_scroll_offset()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
     let hit = hit_for_link_label(&scene, "Normal link")?;
     let (_, document_y) = hit.center_point();
     let root_offset = (document_y - 120.0).round().max(1.0) as u32;
     let mut scrolled_scene = scene.clone();
     scrolled_scene.tree = scrolled_scene.tree.with_scroll_area_offset_y(root_offset);
     let scroll_y = root_offset as f32;
-    let (raw_hits, _) = KucThemeBridge::document_host_with_typography(
-        scrolled_scene.theme.clone(),
-        scrolled_scene.document_typography,
-    )
-    .viewport_interaction_hits(
-        scrolled_scene.tree.root(),
-        UiTreeRenderArea {
-            x: 0,
-            y: 0,
-            width: crate::layout::preview_content_width(WINDOW_WIDTH),
-            height: crate::layout::preview_viewport_height(WINDOW_HEIGHT),
-            scroll_y: 0.0,
-        },
-    );
-    let expected = raw_hits
-        .into_iter()
-        .filter(|hit| hit.action.text_span_action().is_some() && hit.action.label == "Normal link")
-        .find_map(|mut hit| {
-            hit.rect.y = hit.rect.y.saturating_add(root_offset as usize);
-            (hit.rect.width > 0 && hit.rect.height > 0).then_some(hit)
-        })
-        .ok_or_else(|| std::io::Error::other("missing visible KUC text action hit"))?;
+    let expected = expected_link(&scrolled_scene, root_offset)?;
     let expected_label = expected.action.label.clone();
     let (document_x, document_y) = expected.center_point();
     let area = StorybookPreviewArea::for_window(WINDOW_WIDTH, WINDOW_HEIGHT, scroll_y);
@@ -52,39 +32,16 @@ fn viewport_router_uses_render_scroll_delta_when_tree_has_root_scroll_offset()
         x: point_x,
         y: point_y,
     };
-    let router = StorybookHostActionRouter::for_window_with_scroll(
-        &scrolled_scene,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-        scroll_y,
-    );
-    let resolved = router
-        .resolved_hits_at(point)
-        .find(|resolved| resolved.hit().action.label == expected_label)
-        .ok_or_else(|| {
-            std::io::Error::other(
-                "visible KUC text action hit must survive root scroll offset without double scroll",
-            )
-        })?;
-    assert_eq!(expected_label, resolved.hit().action.label);
-    let command = StorybookMouse::command_for_click(
-        &scrolled_scene,
-        scroll_y,
-        StorybookPointer::new(canvas_x, canvas_y, StorybookMouseButton::Left),
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-    )
-    .ok_or_else(|| std::io::Error::other("missing command for root-offset text action hit"))?;
-    assert!(matches!(
-        command,
-        ViewerCommand::Link(_) | ViewerCommand::ScrollToHeading(_)
-    ));
-    Ok(())
+    assert_scrolled_router(&scrolled_scene, scroll_y, point, &expected_label)?;
+    assert_scrolled_click(&scrolled_scene, scroll_y, canvas_x, canvas_y)
 }
 
+#[path = "mouse_scrolled_checks.rs"]
+mod checks;
+use checks::{assert_scrolled_click, assert_scrolled_router, expected_link};
 #[test]
 fn accordion_hit_rect_center_click_resolves_toggle() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
     let hit = hit_for_accordion(&scene)?;
     let pointer = CanvasPointer::from_hit_rect_center(&hit);
     let toggle = StorybookMouseAccordion::toggle_for_click(
@@ -101,7 +58,7 @@ fn accordion_hit_rect_center_click_resolves_toggle() -> Result<(), Box<dyn std::
 
 #[test]
 fn accordion_click_accepts_kuc_viewport_surface_hit() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
     let hit = hit_for_accordion(&scene)?;
     let (_, document_y) = hit.center_point();
     let scroll_y = (document_y - 120.0).max(0.0);
@@ -131,18 +88,7 @@ fn visible_viewport_action_hit(
     scroll_y: f32,
     predicate: impl Fn(&UiTreeHostActionHit) -> bool,
 ) -> Result<UiTreeHostActionHit, Box<dyn std::error::Error>> {
-    let tree_offset = scene.tree.root().props().scroll_area.offset_y as f32;
-    let host = KucThemeBridge::document_host_with_typography(
-        scene.theme.clone(),
-        scene.document_typography,
-    );
-    let area = UiTreeRenderArea {
-        x: 0,
-        y: 0,
-        width: crate::layout::preview_content_width(WINDOW_WIDTH),
-        height: crate::layout::preview_viewport_height(WINDOW_HEIGHT),
-        scroll_y: (scroll_y - tree_offset).max(0.0),
-    };
+    let (host, area, tree_offset) = viewport_context(scene, scroll_y);
     let (hits, _) = host.viewport_interaction_hits(scene.tree.root(), area);
     let hit_count = hits.len();
     let matching_count = hits.iter().filter(|hit| predicate(hit)).count();
@@ -169,4 +115,27 @@ fn visible_viewport_action_hit(
             ))
             .into()
         })
+}
+
+fn viewport_context(
+    scene: &crate::preview::PreviewScene,
+    scroll_y: f32,
+) -> (
+    katana_ui_core_storybook::UiTreeSurfaceHost,
+    UiTreeRenderArea,
+    f32,
+) {
+    let tree_offset = scene.tree.root().props().scroll_area.offset_y as f32;
+    let host = KucThemeBridge::document_host_with_typography(
+        scene.theme.clone(),
+        scene.document_typography,
+    );
+    let area = UiTreeRenderArea {
+        x: 0,
+        y: 0,
+        width: crate::layout::FrameLayout::preview_content_width(WINDOW_WIDTH),
+        height: crate::layout::FrameLayout::preview_viewport_height(WINDOW_HEIGHT),
+        scroll_y: (scroll_y - tree_offset).max(0.0),
+    };
+    (host, area, tree_offset)
 }

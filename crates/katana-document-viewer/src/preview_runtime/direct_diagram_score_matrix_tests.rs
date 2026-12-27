@@ -6,6 +6,7 @@ use crate::{
 };
 
 const CONTENT_HEIGHT: f32 = 20_000.0;
+const SCORE_MATRIX_VIEWPORT_WIDTH: f32 = 1024.0;
 
 #[test]
 fn direct_diagrams_bind_viewer_kind_to_export_score() -> Result<(), Box<dyn std::error::Error>> {
@@ -91,7 +92,7 @@ fn has_diagram(plan: &crate::ViewerNodePlan, expected: ViewerDiagramKind) -> boo
 fn config() -> PreviewConfig {
     PreviewConfig {
         viewport: ViewerViewport {
-            width: 1024.0,
+            width: SCORE_MATRIX_VIEWPORT_WIDTH,
             height: CONTENT_HEIGHT,
         },
         ..PreviewConfig::default()

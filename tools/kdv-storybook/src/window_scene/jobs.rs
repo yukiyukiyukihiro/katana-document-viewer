@@ -30,6 +30,16 @@ impl StorybookWindow {
             }
             job.cancel();
         }
+        self.spawn_asset_request(fixture, viewport, key, scope_key);
+    }
+
+    fn spawn_asset_request(
+        &mut self,
+        fixture: StorybookFixture,
+        viewport: ViewerViewport,
+        key: StorybookAssetJobKey,
+        scope_key: String,
+    ) {
         self.asset_job = Some(StorybookAssetJob::spawn(
             self.preview.clone(),
             crate::window_asset_job::StorybookAssetJobRequest {
@@ -83,14 +93,7 @@ impl StorybookWindow {
             return Ok(false);
         };
         if expected_key != self.current_asset_job_key() {
-            if let Some(job) = self.asset_job.as_ref() {
-                job.cancel();
-            }
-            self.asset_job = None;
-            let (width, height) = self
-                .frame_size
-                .unwrap_or((self.args.width, self.args.height));
-            self.start_asset_job_for_current_viewport(width, height);
+            self.restart_asset_job();
             return Ok(false);
         }
         let event = match result {
@@ -105,6 +108,17 @@ impl StorybookWindow {
             self.remember_loaded_asset_scene(expected_key, expected_scope_key, event.scene);
         }
         Ok(true)
+    }
+
+    fn restart_asset_job(&mut self) {
+        if let Some(job) = self.asset_job.as_ref() {
+            job.cancel();
+        }
+        self.asset_job = None;
+        let (width, height) = self
+            .frame_size
+            .unwrap_or((self.args.width, self.args.height));
+        self.start_asset_job_for_current_viewport(width, height);
     }
 
     fn apply_asset_job_error(

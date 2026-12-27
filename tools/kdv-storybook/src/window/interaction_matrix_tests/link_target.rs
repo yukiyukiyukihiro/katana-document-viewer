@@ -1,5 +1,7 @@
 use super::*;
 
+const LINK_SCROLL_OFFSET: f32 = 120.0;
+
 pub(super) fn paragraph_link_pointer(
     scene: &PreviewScene,
 ) -> Result<LinkPointer, Box<dyn std::error::Error>> {
@@ -12,7 +14,7 @@ pub(super) fn paragraph_link_pointer(
             continue;
         }
         let (document_x, document_y) = hit.center_point();
-        let scroll_y = (document_y - 120.0).max(0.0);
+        let scroll_y = (document_y - LINK_SCROLL_OFFSET).max(0.0);
         let area = StorybookPreviewArea::for_window(WINDOW_WIDTH, WINDOW_HEIGHT, scroll_y);
         let (x, y) = area.canvas_point_for_document_point(document_x, document_y);
         let pointer = StorybookPointer::new(x, y, StorybookMouseButton::Left);

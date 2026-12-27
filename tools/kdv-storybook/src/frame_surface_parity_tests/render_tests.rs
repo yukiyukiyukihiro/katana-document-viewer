@@ -1,5 +1,7 @@
 use super::*;
 
+const FRAME_GUTTER: usize = 96;
+
 impl SurfaceParitySupport {
     pub(super) fn build_export_tree_scene(
         path: &str,
@@ -54,15 +56,26 @@ impl SurfaceParitySupport {
         let frame_height = scene
             .surface
             .as_ref()
-            .map(|surface| surface.height as usize + HEADER_HEIGHT + 96)
+            .map(|surface| surface.height as usize + HEADER_HEIGHT + FRAME_GUTTER)
             .unwrap_or(FRAME_MIN_HEIGHT)
             .max(FRAME_MIN_HEIGHT);
-        let canvas = StorybookFrameRenderer::render(FrameRenderRequest {
+        let canvas = Self::render_frame(&fixture, &scene, frame_height, dark);
+        Ok(RenderedSurfaceFixture { canvas, scene })
+    }
+
+    fn render_frame(
+        fixture: &StorybookFixture,
+        scene: &crate::preview::PreviewScene,
+        frame_height: usize,
+        dark: bool,
+    ) -> Canvas {
+        let fixtures = [fixture.clone()];
+        StorybookFrameRenderer::render(FrameRenderRequest {
             width: FRAME_WIDTH,
             height: frame_height,
-            fixtures: &[fixture],
+            fixtures: &fixtures,
             selected_index: 0,
-            scene: Some(&scene),
+            scene: Some(scene),
             scroll_y: 0.0,
             sidebar_scroll: Default::default(),
             file_tree_state: Default::default(),
@@ -75,8 +88,7 @@ impl SurfaceParitySupport {
             hovered_node_id: None,
             hovered_action_node_id: None,
             animation_phase: 0,
-        });
-        Ok(RenderedSurfaceFixture { canvas, scene })
+        })
     }
 
     pub(super) fn fixture(path: &str) -> StorybookFixture {

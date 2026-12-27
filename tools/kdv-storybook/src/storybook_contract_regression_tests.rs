@@ -52,7 +52,7 @@ fn no_reintroduced_manual_storybook_action_contracts() -> Result<(), Box<dyn std
     Ok(())
 }
 
-// 分割先が実際に親モジュールから読み込まれることを確認してから検査する。
+/* WHY: 分割先が実際に親モジュールから読み込まれることを確認してから検査する。 */
 fn module_sources(entry: &str, children: &[&str]) -> std::io::Result<String> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let source = std::fs::read_to_string(root.join(entry))?;
@@ -129,7 +129,7 @@ fn required_substring_index_after(
 /* WHY: --exact は対象がゼロでも成功するため、実際のテストバイナリに問い合わせる。 */
 #[test]
 fn exact_score_recipes_select_registered_ignored_tests() -> Result<(), Box<dyn std::error::Error>> {
-    let listing = std::process::Command::new(std::env::current_exe()?)
+    let listing = crate::system::ProcessService::create_command(std::env::current_exe()?)
         .args(["--list", "--ignored"])
         .output()?;
     assert!(listing.status.success(), "{:?}", listing.status);
@@ -138,6 +138,13 @@ fn exact_score_recipes_select_registered_ignored_tests() -> Result<(), Box<dyn s
         .lines()
         .filter_map(|line| line.strip_suffix(": test"))
         .collect();
+    assert_registered_recipes(&registered)?;
+    Ok(())
+}
+
+fn assert_registered_recipes(
+    registered: &std::collections::BTreeSet<&str>,
+) -> Result<(), Box<dyn std::error::Error>> {
     for source in [
         include_str!("../../../just/quality.just"),
         include_str!("../../../just/storybook-score.just"),

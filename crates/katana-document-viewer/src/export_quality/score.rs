@@ -1,14 +1,15 @@
 use crate::export_quality::html_score::HtmlQualityScore;
 use crate::export_quality::image_score::ImageQualityScore;
-use crate::export_quality::markdown_link_source::MarkdownLinkSource;
 use crate::export_quality::surface_equivalence::{
-    PdfVisualContent, SurfaceEquivalenceGate, SurfaceEquivalenceReport,
+    SurfaceEquivalenceGate, SurfaceEquivalenceReport,
 };
 use crate::export_quality::types::{
-    ExportFormatQualityScore, ExportQualityArtifacts, ExportQualityCheck, ExportQualityReport,
-    TOTAL_SCORE_MAX, check,
+    ExportFormatQualityScore, ExportQualityArtifacts, ExportQualityReport, TOTAL_SCORE_MAX,
 };
 use crate::forge::ExportFormat;
+
+#[path = "score_pdf_checks.rs"]
+mod pdf_checks;
 
 pub struct ExportQualityGate;
 
@@ -88,38 +89,8 @@ impl ExportQualityGate {
         let text = String::from_utf8_lossy(bytes);
         ExportFormatQualityScore::new(
             ExportFormat::Pdf,
-            Self::pdf_checks(bytes, source_markdown, &text),
+            pdf_checks::check(bytes, source_markdown, &text),
         )
-    }
-
-    fn pdf_checks(bytes: &[u8], source_markdown: &str, text: &str) -> Vec<ExportQualityCheck> {
-        [
-            ("pdf is non-empty", !bytes.is_empty(), 15),
-            ("pdf has header", bytes.starts_with(b"%PDF-1.4"), 15),
-            (
-                "pdf embeds page image",
-                text.contains("/Subtype /Image"),
-                20,
-            ),
-            (
-                "pdf has page tree",
-                text.contains("/Type /Pages") && text.contains("/Type /Page"),
-                15,
-            ),
-            (
-                "pdf keeps link annotations",
-                !requires_link_annotation(source_markdown) || text.contains("/Subtype /Link"),
-                15,
-            ),
-            (
-                "pdf image stream is not visually blank",
-                PdfVisualContent::has_visible_content(bytes),
-                20,
-            ),
-        ]
-        .into_iter()
-        .map(|(name, passed, points)| check(name, passed, true, points))
-        .collect()
     }
 
     fn score_png(bytes: &[u8]) -> ExportFormatQualityScore {
@@ -140,44 +111,6 @@ impl ExportQualityGate {
     ) -> ExportFormatQualityScore {
         ImageQualityScore::score(format, bytes, decoded, signature)
     }
-}
-
-fn requires_link_annotation(source_markdown: &str) -> bool {
-    MarkdownLinkSource::contains_markdown_link(source_markdown)
-        || source_contains_html_anchor(source_markdown)
-}
-
-fn source_contains_html_anchor(source: &str) -> bool {
-    let lower = source.to_ascii_lowercase();
-    let mut rest = lower.as_str();
-    while let Some(anchor_start) = rest.find("<a") {
-        let after_anchor = &rest[anchor_start + 2..];
-        let Some(tag_end) = after_anchor.find('>') else {
-            return false;
-        };
-        let tag = &after_anchor[..tag_end];
-        if tag.starts_with(char::is_whitespace) && tag_has_href_attribute(tag) {
-            return true;
-        }
-        rest = &after_anchor[tag_end..];
-    }
-    false
-}
-
-fn tag_has_href_attribute(tag: &str) -> bool {
-    let mut rest = tag;
-    while let Some(href_start) = rest.find("href") {
-        let before = href_start
-            .checked_sub(1)
-            .and_then(|index| rest.as_bytes().get(index))
-            .copied();
-        let after = rest[href_start + "href".len()..].trim_start();
-        if before.is_some_and(|value| value.is_ascii_whitespace()) && after.starts_with('=') {
-            return true;
-        }
-        rest = &rest[href_start + "href".len()..];
-    }
-    false
 }
 
 #[cfg(test)]

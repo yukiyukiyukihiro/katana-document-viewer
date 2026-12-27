@@ -24,7 +24,7 @@ pub(super) fn badge_image_surface(surface: ViewerImageSurface) -> Option<ImageSu
         surface.rgba,
     )
     .ok()?;
-    // WHY: テクスチャの上限で縮小しても、元SVGの表示寸法は変わらない。
+    /* WHY: テクスチャの上限で縮小しても、元SVGの表示寸法は変わらない。 */
     Some(
         image
             .content_scale(surface.content_scale)

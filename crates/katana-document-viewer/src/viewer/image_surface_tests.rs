@@ -9,7 +9,7 @@ use crate::{
 use image::ImageEncoder;
 use image::codecs::png::PngEncoder;
 
-const RED_PIXEL_RGBA: [u8; 4] = [u8::MAX, 0, 0, u8::MAX];
+const RED_PIXEL_RGBA: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT] = [u8::MAX, 0, 0, u8::MAX];
 
 #[path = "image_surface_decode_tests.rs"]
 mod decode_tests;

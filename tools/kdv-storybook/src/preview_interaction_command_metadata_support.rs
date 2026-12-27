@@ -9,14 +9,16 @@ pub(crate) struct SceneActionTarget {
     pub target: ViewerTarget,
 }
 
-pub(crate) fn collect_action_targets(
-    scene: &PreviewScene,
-    kind: ViewerMediaControlKind,
-) -> Vec<SceneActionTarget> {
-    UiHostActionPlan::collect_from_tree(&scene.tree)
-        .into_iter()
-        .filter_map(|action| action_target(scene, kind, action))
-        .collect()
+impl SceneActionTarget {
+    pub(crate) fn collect_action_targets(
+        scene: &PreviewScene,
+        kind: ViewerMediaControlKind,
+    ) -> Vec<SceneActionTarget> {
+        UiHostActionPlan::collect_from_tree(&scene.tree)
+            .into_iter()
+            .filter_map(|action| action_target(scene, kind, action))
+            .collect()
+    }
 }
 
 fn action_target(

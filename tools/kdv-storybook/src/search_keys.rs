@@ -76,15 +76,11 @@ impl StorybookSearchKeys {
         viewport_height: f32,
         direction: ViewerSearchDirection,
     ) -> bool {
-        if search.query.is_empty() {
-            return false;
-        }
-        let Some(scene) = scene else {
+        let Some(scene) =
+            scene.filter(|scene| !search.query.is_empty() && !scene.search_targets.is_empty())
+        else {
             return false;
         };
-        if scene.search_targets.is_empty() {
-            return false;
-        }
         let state = ViewerSearchEngine::state(
             search.query.clone(),
             scene.search_targets.clone(),

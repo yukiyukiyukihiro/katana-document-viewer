@@ -1,5 +1,7 @@
 use super::RGB_CHANNELS;
 
+const ROUND_TO_NEAREST: u32 = 127;
+
 const RGBA_CHANNELS: usize = 4;
 const ALPHA_INDEX: usize = 3;
 const OPAQUE_ALPHA: u8 = 255;
@@ -27,6 +29,21 @@ impl SurfacePixels {
         let candidate_composite_background = reference_background
             .or(candidate_background)
             .unwrap_or([0, 0, 0]);
+        let (reference_rgb, candidate_rgb) = Self::composite_surfaces(
+            reference,
+            candidate,
+            reference_composite_background,
+            candidate_composite_background,
+        );
+        Ok((reference_rgb, candidate_rgb))
+    }
+
+    fn composite_surfaces(
+        reference: &[u8],
+        candidate: &[u8],
+        reference_background: [u8; RGB_CHANNELS],
+        candidate_background: [u8; RGB_CHANNELS],
+    ) -> (Vec<u8>, Vec<u8>) {
         let mut reference_rgb = Vec::with_capacity(reference.len() / RGBA_CHANNELS * RGB_CHANNELS);
         let mut candidate_rgb = Vec::with_capacity(candidate.len() / RGBA_CHANNELS * RGB_CHANNELS);
         for (reference_pixel, candidate_pixel) in reference
@@ -35,18 +52,10 @@ impl SurfacePixels {
             .iter()
             .zip(candidate.as_chunks::<RGBA_CHANNELS>().0)
         {
-            Self::push_composited_rgb(
-                &mut reference_rgb,
-                reference_pixel,
-                reference_composite_background,
-            );
-            Self::push_composited_rgb(
-                &mut candidate_rgb,
-                candidate_pixel,
-                candidate_composite_background,
-            );
+            Self::push_composited_rgb(&mut reference_rgb, reference_pixel, reference_background);
+            Self::push_composited_rgb(&mut candidate_rgb, candidate_pixel, candidate_background);
         }
-        Ok((reference_rgb, candidate_rgb))
+        (reference_rgb, candidate_rgb)
     }
 
     fn surface_background_rgb(rgba: &[u8]) -> Option<[u8; RGB_CHANNELS]> {
@@ -73,7 +82,7 @@ impl SurfacePixels {
         let foreground = u32::from(foreground);
         let background = u32::from(background);
         let alpha = u32::from(alpha);
-        ((foreground * alpha + background * (u32::from(OPAQUE_ALPHA) - alpha) + 127)
+        ((foreground * alpha + background * (u32::from(OPAQUE_ALPHA) - alpha) + ROUND_TO_NEAREST)
             / u32::from(OPAQUE_ALPHA)) as u8
     }
 

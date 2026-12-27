@@ -2,7 +2,6 @@ use std::{
     ffi::OsStr,
     io,
     path::{Component, Path, PathBuf},
-    process::Command,
 };
 
 use super::{assert_active_release_recipes, assert_contains_all, effective_justfile};
@@ -106,7 +105,7 @@ fn run_graph(
     program: &OsStr,
     prefix: &[std::ffi::OsString],
 ) -> Result<Vec<PathBuf>, io::Error> {
-    let output = Command::new(program)
+    let output = crate::system::ProcessService::create_command(program)
         .args(prefix)
         .arg(root.join("scripts/release/release_contract_source_graph.py"))
         .arg("--root")

@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 pub(super) fn settings_field_click_point(
     storybook: &StorybookWindow,
@@ -11,8 +12,8 @@ pub(super) fn settings_field_click_point(
         interaction: &storybook.interaction,
         typography: storybook.typography,
         settings_state: &storybook.settings_state,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(height),
+        width: FrameLayout::sidebar_content_width(),
+        height: FrameLayout::sidebar_content_height(height),
         scroll: storybook.sidebar_scroll,
         field_id: field.id(),
     })
@@ -33,8 +34,8 @@ pub(super) fn settings_section_click_point(
             interaction: &storybook.interaction,
             typography: storybook.typography,
             settings_state: &storybook.settings_state,
-            width: sidebar_content_width(),
-            height: sidebar_content_height(height),
+            width: FrameLayout::sidebar_content_width(),
+            height: FrameLayout::sidebar_content_height(height),
             scroll: storybook.sidebar_scroll,
             section_id,
         })
@@ -71,7 +72,7 @@ pub(super) fn tree_item_canvas_point(
             selected_index: storybook.selected_index,
             state: &storybook.file_tree_state,
             item_id,
-            height: sidebar_content_height(height),
+            height: FrameLayout::sidebar_content_height(height),
             scroll: storybook.sidebar_scroll,
         })
         .ok_or_else(|| format!("tree item hit not found: {item_id}"))?;

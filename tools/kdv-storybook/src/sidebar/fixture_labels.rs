@@ -1,14 +1,18 @@
 use super::{FileTreeItem, StorybookFixture};
 
-pub(crate) fn fixture_items(fixtures: &[StorybookFixture], selected: &str) -> Vec<FileTreeItem> {
-    fixtures
-        .iter()
-        .filter(|fixture| should_show_fixture(&fixture.label) || fixture.label == selected)
-        .map(|fixture| {
-            FileTreeItem::new(fixture.label.clone(), fixture_tree_label(&fixture.label))
-                .icon(fixture_icon(&fixture.label))
-        })
-        .collect()
+pub(crate) struct FixtureLabels;
+
+impl FixtureLabels {
+    pub(crate) fn items(fixtures: &[StorybookFixture], selected: &str) -> Vec<FileTreeItem> {
+        fixtures
+            .iter()
+            .filter(|fixture| should_show_fixture(&fixture.label) || fixture.label == selected)
+            .map(|fixture| {
+                FileTreeItem::new(fixture.label.clone(), fixture_tree_label(&fixture.label))
+                    .icon(fixture_icon(&fixture.label))
+            })
+            .collect()
+    }
 }
 
 pub(super) fn fixture_icon(label: &str) -> &'static str {

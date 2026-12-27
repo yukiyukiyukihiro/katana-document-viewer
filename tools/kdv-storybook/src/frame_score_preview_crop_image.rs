@@ -1,4 +1,25 @@
+use super::resample::box_resize_rgba;
 use super::{BlueBounds, Canvas, ContentBand, PreviewCrop, UiNode};
+
+const RGBA_STRIDE: u32 = 4;
+const ALPHA_INDEX: usize = 3;
+const MIN_ALPHA: u8 = 16;
+const MIN_INTENSITY: u16 = 130;
+const RGBA_BYTES: usize = 4;
+const RED_SHIFT: u32 = 16;
+const CHANNEL_MASK: u32 = 0xff;
+const GREEN_SHIFT: u32 = 8;
+const TOP_FRACTION: usize = 3;
+const NEAR_WHITE: u8 = 235;
+const GREY_SPREAD: u8 = 4;
+const PALE_GREY: u8 = 210;
+const WHITE: usize = 255usize;
+const BADGE_CONTRAST: usize = 24;
+const BACKGROUND_CONTRAST: usize = 18;
+const MIN_LINK_BLUE: i16 = 90;
+const RED_MARGIN: i16 = 20;
+const GREEN_MARGIN: i16 = 5;
+const DARK_FOREGROUND: u8 = 54;
 
 pub(super) fn image_surface_foreground_bbox(node: &UiNode) -> Option<(u32, u32, u32, u32, usize)> {
     let image = &node.props().image_surface;
@@ -9,12 +30,14 @@ pub(super) fn image_surface_foreground_bbox(node: &UiNode) -> Option<(u32, u32, 
     let mut count = 0;
     for y in 0..image.height {
         for x in 0..image.width {
-            let index = ((y * image.width + x) * 4) as usize;
+            let index = ((y * image.width + x) * RGBA_STRIDE) as usize;
             let red = image.rgba[index];
             let green = image.rgba[index + 1];
             let blue = image.rgba[index + 2];
-            let alpha = image.rgba[index + 3];
-            if alpha > 16 && u16::from(red) + u16::from(green) + u16::from(blue) > 130 {
+            let alpha = image.rgba[index + ALPHA_INDEX];
+            if alpha > MIN_ALPHA
+                && u16::from(red) + u16::from(green) + u16::from(blue) > MIN_INTENSITY
+            {
                 left = left.min(x);
                 top = top.min(y);
                 right = right.max(x);
@@ -26,12 +49,12 @@ pub(super) fn image_surface_foreground_bbox(node: &UiNode) -> Option<(u32, u32, 
     (count > 0).then_some((left, top, right, bottom, count))
 }
 pub(super) fn canvas_to_logical_rgba(canvas: &Canvas, width: usize, height: usize) -> Vec<u8> {
-    let mut rgba = Vec::with_capacity(canvas.width() * canvas.height() * 4);
+    let mut rgba = Vec::with_capacity(canvas.width() * canvas.height() * RGBA_BYTES);
     for color in canvas.pixels() {
-        rgba.push(((color >> 16) & 0xff) as u8);
-        rgba.push(((color >> 8) & 0xff) as u8);
-        rgba.push((color & 0xff) as u8);
-        rgba.push(0xff);
+        rgba.push(((color >> RED_SHIFT) & CHANNEL_MASK) as u8);
+        rgba.push(((color >> GREEN_SHIFT) & CHANNEL_MASK) as u8);
+        rgba.push((color & CHANNEL_MASK) as u8);
+        rgba.push(u8::MAX);
     }
     let Some(image) =
         image::RgbaImage::from_raw(canvas.width() as u32, canvas.height() as u32, rgba)
@@ -39,50 +62,6 @@ pub(super) fn canvas_to_logical_rgba(canvas: &Canvas, width: usize, height: usiz
         return vec![0xff; width * height * 4];
     };
     box_resize_rgba(&image, width as u32, height as u32)
-}
-fn axis_weights(index: u64, source: u64, target: u64) -> impl Iterator<Item = (u32, u64)> {
-    let start = index * source;
-    let end = start + source;
-    (start / target..end.div_ceil(target)).map(move |pixel| {
-        let left = pixel * target;
-        let weight = (left + target).min(end) - left.max(start);
-        (pixel as u32, weight)
-    })
-}
-
-fn box_sample(image: &image::RgbaImage, x: u64, y: u64, width: u64, height: u64) -> [u8; 4] {
-    let src_w = u64::from(image.width());
-    let src_h = u64::from(image.height());
-    let area = src_w * src_h;
-    let mut channels = [0_u64; 4];
-    for (row, vertical) in axis_weights(y, src_h, height) {
-        for (col, horizontal) in axis_weights(x, src_w, width) {
-            let weight = vertical * horizontal;
-            for (sum, channel) in channels.iter_mut().zip(image.get_pixel(col, row).0) {
-                *sum += u64::from(channel) * weight;
-            }
-        }
-    }
-    channels.map(|sum| ((sum + area / 2) / area) as u8)
-}
-pub(super) fn box_resize_rgba(image: &image::RgbaImage, width: u32, height: u32) -> Vec<u8> {
-    // WHY: KatanA canonical crop と同じ Box 縮小を、外部ツールなしで全OSに再現する。
-    let target_width = u64::from(width);
-    let target_height = u64::from(height);
-    let mut output = Vec::with_capacity(width as usize * height as usize * 4);
-
-    for target_y in 0..target_height {
-        for target_x in 0..target_width {
-            output.extend(box_sample(
-                image,
-                target_x,
-                target_y,
-                target_width,
-                target_height,
-            ));
-        }
-    }
-    output
 }
 pub(super) fn content_bands(crop: &PreviewCrop) -> Vec<ContentBand> {
     content_bands_by(crop, is_text_like_pixel)
@@ -124,7 +103,7 @@ pub(super) fn content_bands_by(
 pub(super) fn link_blue_bounds(crop: &PreviewCrop) -> Option<BlueBounds> {
     let mut bounds: Option<BlueBounds> = None;
     let mut count = 0usize;
-    for y in 0..(crop.height / 3) {
+    for y in 0..(crop.height / TOP_FRACTION) {
         for x in 0..crop.width {
             if !is_link_blue_pixel(crop, x, y) {
                 continue;
@@ -150,27 +129,26 @@ pub(super) fn is_text_like_pixel(crop: &PreviewCrop, x: usize, y: usize) -> bool
     let [red, green, blue, _alpha] = crop.pixel(x, y);
     let min_channel = red.min(green).min(blue);
     let max_channel = red.max(green).max(blue);
-    min_channel < 235 && !(max_channel - min_channel <= 4 && min_channel > 210)
+    min_channel < NEAR_WHITE
+        && !(max_channel - min_channel <= GREY_SPREAD && min_channel > PALE_GREY)
 }
 pub(super) fn is_badge_foreground_pixel(crop: &PreviewCrop, x: usize, y: usize) -> bool {
     let [red, green, blue, _alpha] = crop.pixel(x, y);
-    let distance_from_white =
-        255usize - red as usize + 255usize - green as usize + 255usize - blue as usize;
-    distance_from_white > 24
+    let distance_from_white = WHITE - red as usize + WHITE - green as usize + WHITE - blue as usize;
+    distance_from_white > BADGE_CONTRAST
 }
 pub(super) fn is_non_background_pixel(crop: &PreviewCrop, x: usize, y: usize) -> bool {
     let [red, green, blue, _alpha] = crop.pixel(x, y);
-    let distance_from_white =
-        255usize - red as usize + 255usize - green as usize + 255usize - blue as usize;
-    distance_from_white > 18
+    let distance_from_white = WHITE - red as usize + WHITE - green as usize + WHITE - blue as usize;
+    distance_from_white > BACKGROUND_CONTRAST
 }
 pub(super) fn is_link_blue_pixel(crop: &PreviewCrop, x: usize, y: usize) -> bool {
     let [red, green, blue, _alpha] = crop.pixel(x, y);
     let red = red as i16;
     let green = green as i16;
     let blue = blue as i16;
-    blue > 90 && blue > red + 20 && blue > green + 5
+    blue > MIN_LINK_BLUE && blue > red + RED_MARGIN && blue > green + GREEN_MARGIN
 }
 pub(super) fn is_dark_foreground_pixel(crop: &PreviewCrop, x: usize, y: usize) -> bool {
-    crop.brightness(x, y) > 54
+    crop.brightness(x, y) > DARK_FOREGROUND
 }

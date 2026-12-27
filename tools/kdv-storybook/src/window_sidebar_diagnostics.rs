@@ -66,32 +66,43 @@ mod png_tests {
             "",
             "settings-click",
         ] {
-            let write = || {
-                if stage.is_empty() {
-                    write_canvas_png(&output, &canvas)
-                } else {
-                    write_stage_canvas_png(&output, stage, &canvas)
-                }
-            };
-            let path = if stage.is_empty() {
-                output.clone()
-            } else {
-                root.path().join(format!("sidebar-large-{stage}.png"))
-            };
-            // 消失した出力先を実ファイル操作で再現し、失敗した書き込みを識別する。
-            symlink(root.path().join("missing").join("frame.png"), &path)?;
-            let error = write().err().ok_or("missing destination was accepted")?;
-            assert_eq!(error.kind(), ErrorKind::NotFound);
-            let message = error.to_string();
-            assert!(message.contains("operation=create-png"), "{message}");
-            assert!(message.contains(&path.display().to_string()), "{message}");
-            std::fs::remove_file(&path)?;
-            write()?;
-            let first = std::fs::read(&path)?;
-            assert_eq!(image::image_dimensions(&path)?, (2, 2));
-            write()?;
-            assert_eq!(first, std::fs::read(&path)?);
+            assert_retry(&root, &output, &canvas, stage)?;
         }
+        Ok(())
+    }
+
+    fn assert_retry(
+        root: &tempfile::TempDir,
+        output: &std::path::Path,
+        canvas: &Canvas,
+        stage: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let write = || {
+            if stage.is_empty() {
+                write_canvas_png(output, canvas)
+            } else {
+                write_stage_canvas_png(output, stage, canvas)
+            }
+        };
+        let path = if stage.is_empty() {
+            output.to_path_buf()
+        } else {
+            root.path().join(format!("sidebar-large-{stage}.png"))
+        };
+        /* WHY: 消失した出力先を実ファイル操作で再現し、失敗した書き込みを識別する。 */
+        symlink(root.path().join("missing").join("frame.png"), &path)?;
+        let error = write().err().ok_or("missing destination was accepted")?;
+        assert_eq!(error.kind(), ErrorKind::NotFound);
+        let message = error.to_string();
+        assert!(message.contains("operation=create-png"), "{message}");
+        assert!(message.contains(&path.display().to_string()), "{message}");
+        std::fs::remove_file(&path)?;
+        write()?;
+        let first = std::fs::read(&path)?;
+        assert_eq!(image::image_dimensions(&path)?, (2, 2));
+        write()?;
+        assert_eq!(first, std::fs::read(&path)?);
+
         Ok(())
     }
 }

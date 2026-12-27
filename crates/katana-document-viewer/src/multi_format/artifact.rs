@@ -2,6 +2,13 @@ use super::{OfficeDocumentFormat, ViewerCapabilities, ViewerDiagnostic, ViewerSo
 use crate::ViewerImageSurface;
 use serde::{Deserialize, Serialize};
 
+const MAX_SOURCE_BYTES: usize = 256 * 1024 * 1024;
+const MAX_PAGES: usize = 10_000;
+const MAX_RENDER_DIMENSION: u32 = 8_192;
+const MAX_RENDER_PIXELS: u64 = 16_777_216;
+const MAX_CACHED_PAGES: usize = 4;
+const MAX_CACHED_BYTES: usize = 128 * 1024 * 1024;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PdfPageRotation {
@@ -72,12 +79,12 @@ impl PdfViewerLimits {
     #[must_use]
     pub const fn strict() -> Self {
         Self {
-            max_source_bytes: 256 * 1024 * 1024,
-            max_pages: 10_000,
-            max_render_dimension: 8_192,
-            max_render_pixels: 16_777_216,
-            max_cached_pages: 4,
-            max_cached_bytes: 128 * 1024 * 1024,
+            max_source_bytes: MAX_SOURCE_BYTES,
+            max_pages: MAX_PAGES,
+            max_render_dimension: MAX_RENDER_DIMENSION,
+            max_render_pixels: MAX_RENDER_PIXELS,
+            max_cached_pages: MAX_CACHED_PAGES,
+            max_cached_bytes: MAX_CACHED_BYTES,
         }
     }
 }

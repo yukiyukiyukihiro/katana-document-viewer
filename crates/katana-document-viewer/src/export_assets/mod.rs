@@ -119,8 +119,9 @@ impl ExportAssetResolver {
 
     #[cfg(windows)]
     fn starts_with_windows_drive(value: &str) -> bool {
+        const WINDOWS_DRIVE_PREFIX_LENGTH: usize = 3;
         let bytes = value.as_bytes();
-        bytes.len() >= 3
+        bytes.len() >= WINDOWS_DRIVE_PREFIX_LENGTH
             && bytes[0].is_ascii_alphabetic()
             && bytes[1] == b':'
             && matches!(bytes[2], b'/' | b'\\')

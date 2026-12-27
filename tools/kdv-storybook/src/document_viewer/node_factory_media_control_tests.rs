@@ -4,7 +4,7 @@ use crate::test_assert::KucTestExpect;
 use katana_document_viewer::{
     DiagramViewportState, ViewerDiagramKind, ViewerMediaControlKind, ViewerNodeKind,
 };
-use katana_ui_core::render_model::{UiCursor, UiDimension, UiNodeId};
+use katana_ui_core::render_model::{UiCursor, UiNodeId};
 use katana_ui_core_storybook::{UiTreeHitRect, UiTreeNodeHit};
 use std::collections::BTreeMap;
 use support::{
@@ -13,6 +13,8 @@ use support::{
     diagram_controls_factory, viewer_node,
 };
 
+#[path = "node_factory_media_control_modal.rs"]
+mod modal;
 #[path = "node_factory_media_control_surface_tests.rs"]
 mod surface_tests;
 
@@ -91,7 +93,13 @@ fn diagram_internal_control_hover_resolves_kuc_control_node_id() {
     let grid = &ui_node.children()[1];
     let pan_up = &grid.children()[0].children()[2];
     let pan_up_id = UiNodeId::new(pan_up.id().as_str());
-    let hits = vec![
+    let hits = internal_hover_hits(pan_up_id.clone());
+
+    assert_internal_hover_hit(&ui_node, &hits, pan_up_id);
+}
+
+fn internal_hover_hits(pan_up_id: UiNodeId) -> Vec<UiTreeNodeHit> {
+    vec![
         UiTreeNodeHit {
             node_id: UiNodeId::new("media-frame"),
             semantic_node_id: None,
@@ -104,7 +112,7 @@ fn diagram_internal_control_hover_resolves_kuc_control_node_id() {
             cursor: UiCursor::Default,
         },
         UiTreeNodeHit {
-            node_id: pan_up_id.clone(),
+            node_id: pan_up_id,
             semantic_node_id: Some(UiNodeId::new("viewer-diagram-node")),
             rect: UiTreeHitRect {
                 x: 10,
@@ -114,11 +122,17 @@ fn diagram_internal_control_hover_resolves_kuc_control_node_id() {
             },
             cursor: UiCursor::Pointer,
         },
-    ];
+    ]
+}
 
+fn assert_internal_hover_hit(
+    ui_node: &katana_ui_core::render_model::UiNode,
+    hits: &[UiTreeNodeHit],
+    expected: UiNodeId,
+) {
     assert_eq!(
-        Some(pan_up_id),
-        KucDiagramControlResolver::internal_control_node_id_at(&ui_node, &hits, 12.0, 12.0)
+        Some(expected),
+        KucDiagramControlResolver::internal_control_node_id_at(ui_node, hits, 12.0, 12.0)
     );
 }
 
@@ -164,16 +178,7 @@ fn fullscreen_diagram_top_control_uses_katana_close_modal_contract() {
     let top_controls = &ui_node.children()[3];
     let close = &top_controls.children()[0];
 
-    assert_absolute_overlay(top_controls, 20, 20, 0, 0);
-    assert_eq!("fullscreen", close.props().interaction.value);
-    assert_eq!(UiDimension::Px(32), close.props().common.width);
-    assert_eq!(UiDimension::Px(32), close.props().common.height);
-    assert_eq!("surface.close-modal", close.props().icon.role);
-    assert_eq!("katana.ui.close_modal", close.props().icon.path_summary);
-    assert!(
-        close.props().icon.svg_source.contains(r#"x1="3" y1="3""#),
-        "fullscreen close control must use KatanA close modal SVG source"
-    );
+    modal::assert_close_modal_control(top_controls, close);
     let action = KucDiagramControlResolver::internal_action_for_node(
         &ui_node,
         &UiNodeId::new(close.id().as_str()),

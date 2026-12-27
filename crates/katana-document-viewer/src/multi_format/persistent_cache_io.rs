@@ -38,7 +38,7 @@ impl PersistentCacheOperation {
     }
 
     fn failure(self, error: io::Error) -> PersistentCacheError {
-        // 下位ライブラリのメッセージはパスを含み得るため、OS コードか種別から再構成する。
+        /* WHY: 下位ライブラリのメッセージはパスを含み得るため、OS コードか種別から再構成する。 */
         let source = match error.raw_os_error() {
             Some(code) => io::Error::from_raw_os_error(code),
             None => error.kind().into(),

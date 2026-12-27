@@ -2,6 +2,10 @@ use crate::{Artifact, ArtifactDiagnostic, ArtifactDiagnostics, DiagnosticSeverit
 use katana_markdown_model::{CodeBlockRole, KmmNode, KmmNodeId, KmmNodeKind};
 use std::path::PathBuf;
 
+const PERCENT_ESCAPE_WIDTH: usize = 3;
+const HEX_RADIX_BASE: u8 = 16;
+const HEX_DIGIT_OFFSET: u8 = 10;
+
 pub(crate) struct PreviewAssetLoaderSupport;
 
 impl PreviewAssetLoaderSupport {
@@ -119,7 +123,7 @@ impl PreviewAssetLoaderSupport {
                 && let Some(decoded) = Self::hex_byte(bytes[index + 1], bytes[index + 2])
             {
                 output.push(decoded);
-                index += 3;
+                index += PERCENT_ESCAPE_WIDTH;
                 continue;
             }
             output.push(bytes[index]);
@@ -130,21 +134,21 @@ impl PreviewAssetLoaderSupport {
 
     fn starts_with_windows_drive(value: &str) -> bool {
         let bytes = value.as_bytes();
-        bytes.len() >= 3
+        bytes.len() >= PERCENT_ESCAPE_WIDTH
             && bytes[0].is_ascii_alphabetic()
             && bytes[1] == b':'
             && matches!(bytes[2], b'/' | b'\\')
     }
 
     fn hex_byte(high: u8, low: u8) -> Option<u8> {
-        Some(Self::hex_digit(high)? * 16 + Self::hex_digit(low)?)
+        Some(Self::hex_digit(high)? * HEX_RADIX_BASE + Self::hex_digit(low)?)
     }
 
     fn hex_digit(value: u8) -> Option<u8> {
         match value {
             b'0'..=b'9' => Some(value - b'0'),
-            b'a'..=b'f' => Some(value - b'a' + 10),
-            b'A'..=b'F' => Some(value - b'A' + 10),
+            b'a'..=b'f' => Some(value - b'a' + HEX_DIGIT_OFFSET),
+            b'A'..=b'F' => Some(value - b'A' + HEX_DIGIT_OFFSET),
             _ => None,
         }
     }

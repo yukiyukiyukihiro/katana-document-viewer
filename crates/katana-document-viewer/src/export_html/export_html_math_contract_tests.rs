@@ -143,7 +143,7 @@ fn app_supplied_complete_theme_reaches_krr_math_svg() -> Result<(), Box<dyn std:
 #[test]
 fn inline_math_svg_must_render_full_expression() -> Result<(), Box<dyn std::error::Error>> {
     let full = inline_math_image("E = mc^2")?;
-    // 式の各部分を変えたとき、HTML に埋め込んだ SVG の描画に反映されることを確かめる。
+    /* WHY: 式の各部分を変えたとき、HTML に埋め込んだ SVG の描画に反映されることを確かめる。 */
     for variant in ["E", "E + mc^2", "E = xc^2", "E = mx^2", "E = mc^3"] {
         assert!(
             full != inline_math_image(variant)?,
@@ -161,8 +161,10 @@ fn inline_math_image(source: &str) -> Result<image::RgbaImage, Box<dyn std::erro
         svg.contains(&format!(r#"data-latex="{source}""#)),
         "missing source: {source}"
     );
-    let rendered = crate::export_surface_svg::SurfaceSvgRasterizer::rasterize(&svg, 1024)
-        .ok_or("invalid inline SVG")?;
+    const SVG_RASTER_WIDTH: u32 = 1024;
+    let rendered =
+        crate::export_surface_svg::SurfaceSvgRasterizer::rasterize(&svg, SVG_RASTER_WIDTH)
+            .ok_or("invalid inline SVG")?;
     assert!(rendered.image.pixels().any(|p| p[3] != 0));
     Ok(rendered.image)
 }

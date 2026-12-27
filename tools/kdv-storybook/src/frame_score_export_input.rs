@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Hiroyuki Furuno
-// Adapted from KatanA at 3fe40f42956e18f6458d787671f4d05a6c09de24,
-// crates/katana-core/src/markdown/export/kdv_markdown_normalizer.rs (see LICENSE).
-// The export scorer must preserve list nesting like its independent PNG producer.
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Hiroyuki Furuno
+ * Adapted from KatanA at 3fe40f42956e18f6458d787671f4d05a6c09de24,
+ * crates/katana-core/src/markdown/export/kdv_markdown_normalizer.rs (see LICENSE).
+ */
+/* WHY: 独立したPNG生成側と同じリストの入れ子を保つ。 */
 
 pub(super) struct ExportScoreInputNormalizer;
 

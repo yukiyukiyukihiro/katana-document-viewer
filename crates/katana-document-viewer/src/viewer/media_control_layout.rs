@@ -22,6 +22,7 @@ const CODE_CONTROL_SIZE_PX: u16 = SQUARE_CONTROL_SIZE_PX;
 const DIAGRAM_CONTROL_GAP_PX: u16 = 2;
 #[cfg(test)]
 const IMAGE_CONTROL_GAP_PX: u16 = DIAGRAM_CONTROL_GAP_PX;
+type ControlGridRows = [&'static [ViewerDiagramControlSlot]; crate::viewer::VIEWER_GRID_ROW_COUNT];
 
 pub(crate) struct ViewerMediaControlLayout;
 
@@ -37,7 +38,7 @@ impl ViewerMediaControlLayout {
     }
 
     #[must_use]
-    pub(crate) fn image_grid_rows() -> [&'static [ViewerDiagramControlSlot]; 3] {
+    pub(crate) fn image_grid_rows() -> ControlGridRows {
         [&IMAGE_GRID_TOP, &IMAGE_GRID_MIDDLE, &IMAGE_GRID_BOTTOM]
     }
 
@@ -144,7 +145,7 @@ impl ViewerMediaControlLayout {
     }
 
     #[must_use]
-    pub(crate) fn diagram_grid_rows() -> [&'static [ViewerDiagramControlSlot]; 3] {
+    pub(crate) fn diagram_grid_rows() -> ControlGridRows {
         [
             &DIAGRAM_GRID_TOP,
             &DIAGRAM_GRID_MIDDLE,

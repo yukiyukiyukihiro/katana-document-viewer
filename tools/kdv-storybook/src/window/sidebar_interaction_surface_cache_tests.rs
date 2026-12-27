@@ -1,11 +1,14 @@
 use super::StorybookWindow;
 use crate::args::StorybookArgs;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::sidebar_content_height;
+use crate::layout::FrameLayout;
+
 use crate::preview::PreviewBuilder;
 use crate::sidebar::StorybookSidebar;
 use crate::sidebar_test_support::StorybookFileTreeItemPointRequest;
 use std::path::PathBuf;
+
+const SIDEBAR_CACHE_FIXTURE_LIMIT: usize = 24;
 
 #[test]
 fn sidebar_hover_reuses_kuc_interaction_surface_inside_same_row()
@@ -41,7 +44,7 @@ fn tree_item_canvas_point(
             selected_index: storybook.selected_index,
             state: &storybook.file_tree_state,
             item_id,
-            height: sidebar_content_height(height),
+            height: FrameLayout::sidebar_content_height(height),
             scroll: storybook.sidebar_scroll,
         })
         .ok_or_else(|| format!("tree item hit not found: {item_id}"))?;
@@ -49,7 +52,7 @@ fn tree_item_canvas_point(
 }
 
 fn catalog_with_many_katana_labels() -> FixtureCatalog {
-    let fixtures = (0..24)
+    let fixtures = (0..SIDEBAR_CACHE_FIXTURE_LIMIT)
         .map(|index| StorybookFixture {
             label: format!("katana/sample-{index}.md"),
             path: PathBuf::from(format!("/tmp/sample-{index}.md")),

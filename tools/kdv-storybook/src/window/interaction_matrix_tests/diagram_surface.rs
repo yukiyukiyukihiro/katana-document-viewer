@@ -1,4 +1,8 @@
 use super::*;
+use crate::layout::FrameLayout;
+
+const DIAGRAM_CENTER_RATIO: f32 = 0.5;
+const DIAGRAM_SCROLL_LEAD: f32 = 120.0;
 
 pub(super) fn only_diagram_viewport(
     storybook: &super::super::StorybookWindow,
@@ -22,9 +26,9 @@ pub(super) fn pointer_for_first_diagram_body(
     let Some(target) = scene.target_for_node_id(node_id) else {
         return Err(std::io::Error::other("diagram target missing"));
     };
-    let document_x = target.rect.x + target.rect.width * 0.5;
-    let document_y = target.rect.y + target.rect.height * 0.5;
-    let scroll_y = (document_y - 120.0).max(0.0);
+    let document_x = target.rect.x + target.rect.width * DIAGRAM_CENTER_RATIO;
+    let document_y = target.rect.y + target.rect.height * DIAGRAM_CENTER_RATIO;
+    let scroll_y = (document_y - DIAGRAM_SCROLL_LEAD).max(0.0);
     let area = StorybookPreviewArea::for_window(WINDOW_WIDTH, WINDOW_HEIGHT, scroll_y);
     let (x, y) = area.canvas_point_for_document_point(document_x, document_y);
     Ok(PointerHit {
@@ -43,8 +47,8 @@ pub(super) fn pointer_for_first_visible_diagram_body(
             katana_ui_core_storybook::UiTreeRenderArea {
                 x: 0,
                 y: 0,
-                width: preview_content_width(WINDOW_WIDTH),
-                height: preview_viewport_height(WINDOW_HEIGHT),
+                width: FrameLayout::preview_content_width(WINDOW_WIDTH),
+                height: FrameLayout::preview_viewport_height(WINDOW_HEIGHT),
                 scroll_y: render_scroll_delta_for_scene(scene, scroll_y),
             },
         );

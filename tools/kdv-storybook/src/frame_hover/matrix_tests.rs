@@ -37,37 +37,18 @@ fn hover_node_hit_stays_aligned_with_viewer_target_rect() -> Result<(), Box<dyn 
 {
     let scene = build_scene("katana/sample.md")?;
     let hit_index = HoverHitIndex::new(&scene);
-    let mut failures = Vec::new();
-    for needle in [
+    let failures: Vec<String> = [
         "KatanA Rendering Regression Test",
         "This document is a comprehensive sample",
         "5.5 Short + Long + Short Columns",
         "Nested item 2-1",
-    ] {
-        let (hit, _) = visible_node_hit_containing_with_index(&scene, &hit_index, needle)?;
-        let Some(target) = scene.target_for_node_id(hit.node_id.as_str()) else {
-            failures.push(format!(
-                "needle={needle:?} node_id={} has no viewer target matching_ids={:?}",
-                hit.node_id.as_str(),
-                text_node_ids_containing(scene.tree.root(), needle)
-            ));
-            continue;
-        };
-        let target_y = target.rect.y.round() as isize;
-        let target_height = target.rect.height.round() as isize;
-        let hit_y = hit.rect.y as isize;
-        let hit_height = hit.rect.height as isize;
-        let target_bottom = target_y + target_height;
-        let hit_bottom = hit_y + hit_height;
-        let inside_target = hit_y >= target_y.saturating_sub(1) && hit_bottom <= target_bottom + 1;
-        if !inside_target {
-            failures.push(format!(
-                "needle={needle:?} node_id={} target_y={} hit_y={} dy={} target_height={} hit_height={} target_bottom={} hit_bottom={}",
-                hit.node_id.as_str(), target_y, hit_y, hit_y - target_y, target_height,
-                hit_height, target_bottom, hit_bottom
-            ));
-        }
-    }
+    ]
+    .into_iter()
+    .map(|needle| check_hover_alignment(&scene, &hit_index, needle))
+    .collect::<Result<Vec<_>, _>>()?
+    .into_iter()
+    .flatten()
+    .collect();
     assert!(
         failures.is_empty(),
         "KDV viewer targets and KUC node hits drifted:\n{}",
@@ -120,13 +101,54 @@ fn hover_highlight_for_column_block_stays_inside_kuc_hit_rect()
     let target_bounds = node_hit_block_row_preview_bounds(&hit, scroll_y, &normal);
     let (inside, outside) = preview_hover_diff_by_expected_rect(&normal, &hovered, target_bounds);
     let diff_bounds = preview_diff_bounds(&normal, &hovered);
+    assert_column_hover_diff(inside, outside, &hit, target, target_bounds, diff_bounds);
+    Ok(())
+}
+
+fn check_hover_alignment(
+    scene: &crate::preview::PreviewScene,
+    hit_index: &HoverHitIndex,
+    needle: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let (hit, _) = visible_node_hit_containing_with_index(scene, hit_index, needle)?;
+    let Some(target) = scene.target_for_node_id(hit.node_id.as_str()) else {
+        return Ok(Some(format!(
+            "needle={needle:?} node_id={} has no viewer target matching_ids={:?}",
+            hit.node_id.as_str(),
+            text_node_ids_containing(scene.tree.root(), needle)
+        )));
+    };
+    let target_y = target.rect.y.round() as isize;
+    let hit_y = hit.rect.y as isize;
+    let target_bottom = target_y + target.rect.height.round() as isize;
+    let hit_bottom = hit_y + hit.rect.height as isize;
+    if hit_y >= target_y.saturating_sub(1) && hit_bottom <= target_bottom + 1 {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "needle={needle:?} node_id={} target_y={target_y} hit_y={hit_y} dy={} target_height={} hit_height={} target_bottom={target_bottom} hit_bottom={hit_bottom}",
+        hit.node_id.as_str(),
+        hit_y - target_y,
+        target.rect.height.round() as isize,
+        hit.rect.height
+    )))
+}
+
+fn assert_column_hover_diff(
+    inside: usize,
+    outside: usize,
+    hit: &katana_ui_core_storybook::UiTreeNodeHit,
+    target: &katana_document_viewer::ViewerTarget,
+    bounds: (usize, usize, usize, usize),
+    diff: Option<(usize, usize, usize, usize)>,
+) {
     assert!(
         inside > 0,
         "column hover produced no diff inside KUC hit rect: node_id={} hit={:?} bounds={:?} diff={:?}",
         hit.node_id.as_str(),
         hit.rect,
-        target_bounds,
-        diff_bounds
+        bounds,
+        diff
     );
     assert_eq!(
         0,
@@ -136,8 +158,7 @@ fn hover_highlight_for_column_block_stays_inside_kuc_hit_rect()
         outside,
         hit.rect,
         target.rect,
-        target_bounds,
-        diff_bounds
+        bounds,
+        diff
     );
-    Ok(())
 }

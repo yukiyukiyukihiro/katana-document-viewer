@@ -1,12 +1,13 @@
 use super::StorybookWindow;
-use crate::layout::{
-    SIDEBAR_WIDTH, preview_content_width, preview_viewport_height, sidebar_content_contains,
-    sidebar_content_height, sidebar_content_local_y,
-};
+use crate::layout::FrameLayout;
+use crate::layout::SIDEBAR_WIDTH;
 use crate::scroll::StorybookScroll;
 use crate::sidebar::{StorybookSidebar, StorybookSidebarBoundsRequest, StorybookSidebarPaneBounds};
 use katana_document_viewer::ViewerVector;
 use minifb::{Key, Window};
+
+const ZOOM_IN: f32 = 1.1;
+const ZOOM_OUT: f32 = 0.9;
 
 const DIAGRAM_WHEEL_STEP_PX: f32 = 48.0;
 
@@ -20,13 +21,23 @@ impl StorybookWindow {
         }
         let (_, height) = self.current_canvas_size(window);
         if let Some((pointer_x, pointer_y)) = self.current_canvas_mouse_position(window) {
-            if sidebar_content_contains(pointer_x, pointer_y, height) {
+            if FrameLayout::sidebar_content_contains(pointer_x, pointer_y, height) {
                 return self.apply_sidebar_scroll(delta_y, pointer_y, height);
             }
             if pointer_x.is_finite() && pointer_x < SIDEBAR_WIDTH as f32 {
                 return false;
             }
         }
+        self.scroll_document_or_diagram(window, delta_x, delta_y, height)
+    }
+
+    fn scroll_document_or_diagram(
+        &mut self,
+        window: &Window,
+        delta_x: f32,
+        delta_y: f32,
+        height: usize,
+    ) -> bool {
         if fullscreen_zoom_modifier_down(window)
             && self.apply_fullscreen_diagram_trackpad_zoom(trackpad_zoom_multiplier(delta_y))
         {
@@ -56,7 +67,7 @@ impl StorybookWindow {
             .scene
             .as_ref()
             .map_or(0.0, |scene| scene.content_height);
-        let viewport_height = preview_viewport_height(height) as f32;
+        let viewport_height = FrameLayout::preview_viewport_height(height) as f32;
         let max_scroll = StorybookScroll::max_offset(content_height, viewport_height);
         let requested_delta =
             StorybookScroll::wheel_delta_pixels(delta_y) + self.preview_scroll_pixel_residual;
@@ -82,10 +93,10 @@ impl StorybookWindow {
         pointer_y: f32,
         height: usize,
     ) -> bool {
-        let Some(local_y) = sidebar_content_local_y(pointer_y, height) else {
+        let Some(local_y) = FrameLayout::sidebar_content_local_y(pointer_y, height) else {
             return false;
         };
-        let sidebar_height = sidebar_content_height(height);
+        let sidebar_height = FrameLayout::sidebar_content_height(height);
         let (tree, settings) = self.sidebar_scroll_bounds(sidebar_height);
         if (local_y as f32) < tree.viewport_height {
             let (value, changed) = StorybookScroll::apply(
@@ -133,8 +144,10 @@ impl StorybookWindow {
             file_tree_state: &self.file_tree_state,
             settings_state: &self.settings_state,
             height: sidebar_height,
-            preview_width: preview_content_width(self.frame_size.map_or(SIDEBAR_WIDTH, |it| it.0)),
-            preview_height: preview_viewport_height(sidebar_height),
+            preview_width: FrameLayout::preview_content_width(
+                self.frame_size.map_or(SIDEBAR_WIDTH, |it| it.0),
+            ),
+            preview_height: FrameLayout::preview_viewport_height(sidebar_height),
             scroll: self.sidebar_scroll,
         })
     }
@@ -148,5 +161,5 @@ fn fullscreen_zoom_modifier_down(window: &Window) -> bool {
 }
 
 fn trackpad_zoom_multiplier(delta_y: f32) -> f32 {
-    if delta_y > 0.0 { 1.1 } else { 0.9 }
+    if delta_y > 0.0 { ZOOM_IN } else { ZOOM_OUT }
 }

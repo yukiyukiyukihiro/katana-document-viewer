@@ -29,6 +29,15 @@ impl StorybookWindow {
             self.document_diagram_drag_previous = None;
             return false;
         };
+        self.move_document_diagram(current, pressed, target)
+    }
+
+    fn move_document_diagram(
+        &mut self,
+        current: (f32, f32),
+        pressed: Option<StorybookMouseButton>,
+        target: ViewerTarget,
+    ) -> bool {
         let target_id = target.node_id.0.clone();
         let previous = self
             .document_diagram_drag_previous

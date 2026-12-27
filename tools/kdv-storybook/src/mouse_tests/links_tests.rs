@@ -1,4 +1,5 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn document_command_uses_neutral_storybook_label() {
@@ -11,8 +12,8 @@ fn document_command_uses_neutral_storybook_label() {
 #[test]
 fn mouse_left_click_on_list_markdown_link_returns_real_link_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_link(&scene, "Normal link", "https://github.com")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_link(&scene, "Normal link", "https://github.com")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -35,8 +36,8 @@ fn mouse_left_click_on_list_markdown_link_returns_real_link_command()
 #[test]
 fn mouse_left_click_on_footnote_reference_returns_internal_scroll_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_link(&scene, "[1]", "#fn-1")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_link(&scene, "[1]", "#fn-1")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -64,8 +65,8 @@ fn mouse_left_click_on_footnote_reference_returns_internal_scroll_command()
 #[test]
 fn mouse_left_click_on_footnote_backlink_returns_internal_scroll_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_link(&scene, "↩", "#fnref-1")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_link(&scene, "↩", "#fnref-1")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -89,8 +90,8 @@ fn mouse_left_click_on_footnote_backlink_returns_internal_scroll_command()
 
 #[test]
 fn mouse_right_click_does_not_open_link() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let mut hit = pointer_for_link(&scene, "Normal link", "https://github.com")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let mut hit = MouseFixture::pointer_for_link(&scene, "Normal link", "https://github.com")?;
     hit.pointer.button = StorybookMouseButton::Right;
 
     let command = StorybookMouse::command_for_click(

@@ -1,10 +1,6 @@
 use crate::canvas::SurfaceArea;
 use crate::catalog::StorybookFixture;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, preview_content_width, preview_viewport_height,
-    sidebar_content_contains, sidebar_content_height, sidebar_content_local_x,
-    sidebar_content_local_y, sidebar_content_width, sidebar_content_x,
-};
+use crate::layout::SIDEBAR_CONTENT_INSET;
 use crate::sidebar::{StorybookSidebar, StorybookSidebarScroll};
 use crate::sidebar_settings_state::StorybookSettingsState;
 use katana_document_viewer::{ViewerInteractionConfig, ViewerTypographyConfig};
@@ -23,13 +19,19 @@ impl SidebarHit {
         pointer_y: f32,
         request: SidebarHitRequest<'_>,
     ) -> SidebarInteraction {
-        if !sidebar_content_contains(pointer_x, pointer_y, request.height) {
+        if !crate::layout::FrameLayout::sidebar_content_contains(
+            pointer_x,
+            pointer_y,
+            request.height,
+        ) {
             return SidebarInteraction::default();
         }
-        let Some(local_x) = sidebar_content_local_x(pointer_x) else {
+        let Some(local_x) = crate::layout::FrameLayout::sidebar_content_local_x(pointer_x) else {
             return SidebarInteraction::default();
         };
-        let Some(local_y) = sidebar_content_local_y(pointer_y, request.height) else {
+        let Some(local_y) =
+            crate::layout::FrameLayout::sidebar_content_local_y(pointer_y, request.height)
+        else {
             return SidebarInteraction::default();
         };
         Self::interaction_surface(&request).interaction_at(local_x as f32, local_y as f32)
@@ -54,11 +56,25 @@ impl SidebarHit {
                 interaction: request.interaction,
                 typography: request.typography,
                 settings_state: &request.settings_state,
-                preview_width: preview_content_width(request.width),
-                preview_height: preview_viewport_height(request.height),
+                preview_width: crate::layout::FrameLayout::preview_content_width(request.width),
+                preview_height: crate::layout::FrameLayout::preview_viewport_height(request.height),
             },
         );
-        let tree = StorybookSidebar::render(crate::sidebar::StorybookSidebarRequest {
+        let tree = Self::interaction_tree(request);
+        let area = SurfaceArea {
+            x: 0,
+            y: 0,
+            width: crate::layout::FrameLayout::sidebar_content_width(),
+            height: crate::layout::FrameLayout::sidebar_content_height(request.height),
+            scroll_y: 0.0,
+        };
+        let host = UiTreeSurfaceHost::new(theme_for(request.dark));
+        let hits = host.host_action_hits(tree.root(), area);
+        SidebarInteractionSurface::new(list, hits)
+    }
+
+    fn interaction_tree(request: &SidebarHitRequest<'_>) -> katana_ui_core::render_model::UiTree {
+        StorybookSidebar::render(crate::sidebar::StorybookSidebarRequest {
             fixtures: request.fixtures,
             selected_index: request.selected_index,
             scene: request.scene,
@@ -67,22 +83,12 @@ impl SidebarHit {
             typography: request.typography,
             file_tree_state: request.file_tree_state.clone(),
             settings_state: &request.settings_state,
-            width: sidebar_content_width(),
-            height: sidebar_content_height(request.height),
-            preview_width: preview_content_width(request.width),
-            preview_height: preview_viewport_height(request.height),
+            width: crate::layout::FrameLayout::sidebar_content_width(),
+            height: crate::layout::FrameLayout::sidebar_content_height(request.height),
+            preview_width: crate::layout::FrameLayout::preview_content_width(request.width),
+            preview_height: crate::layout::FrameLayout::preview_viewport_height(request.height),
             scroll: request.scroll,
-        });
-        let area = SurfaceArea {
-            x: 0,
-            y: 0,
-            width: sidebar_content_width(),
-            height: sidebar_content_height(request.height),
-            scroll_y: 0.0,
-        };
-        let host = UiTreeSurfaceHost::new(theme_for(request.dark));
-        let hits = host.host_action_hits(tree.root(), area);
-        SidebarInteractionSurface::new(list, hits)
+        })
     }
 }
 
@@ -93,7 +99,7 @@ pub(crate) struct SidebarInteractionSurface {
 }
 
 fn sidebar_canvas_x_coordinate(value: f32) -> f32 {
-    sidebar_content_x() as f32 + value
+    crate::layout::FrameLayout::sidebar_content_x() as f32 + value
 }
 
 fn sidebar_canvas_y_coordinate(value: f32) -> f32 {

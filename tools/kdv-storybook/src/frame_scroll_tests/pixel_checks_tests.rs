@@ -1,5 +1,8 @@
 use super::*;
 
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 pub(super) fn preview_diff_pixel_count(left: &Canvas, right: &Canvas) -> usize {
     left.pixels()
         .iter()
@@ -40,7 +43,7 @@ pub(super) fn dark_theme_rgb(name: &str) -> Result<u32, Box<dyn std::error::Erro
     let rgba = theme
         .color(name)
         .ok_or_else(|| format!("missing KUC theme color token: {name}"))?;
-    Ok(((rgba[0] as u32) << 16) | ((rgba[1] as u32) << 8) | rgba[2] as u32)
+    Ok(((rgba[0] as u32) << RED_SHIFT) | ((rgba[1] as u32) << GREEN_SHIFT) | rgba[2] as u32)
 }
 
 pub(super) fn assert_shell_unchanged(shell: &Canvas, actual: &Canvas) {

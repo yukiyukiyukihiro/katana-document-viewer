@@ -31,7 +31,12 @@ fn diagram_media_row_wrapper_uses_full_katana_row_width_even_without_extra_heigh
     let factory = KucNodeFactory::new(&artifacts, KATANA_VIEWER_ROW_MAX_WIDTH);
 
     let framed = factory.viewer_node(&node);
-    let image = find_image_surface(&framed).kuc_expect("diagram image surface");
+    assert_row_dimensions(&framed);
+    Ok(())
+}
+fn assert_row_dimensions(framed: &katana_ui_core::render_model::UiNode) {
+    const CONTENT_WIDTH_MILLI: u32 = 320_000;
+    let image = find_image_surface(framed).kuc_expect("diagram image surface");
 
     assert_eq!(UiNodeKind::Stack, framed.kind());
     assert_eq!(
@@ -44,10 +49,9 @@ fn diagram_media_row_wrapper_uses_full_katana_row_width_even_without_extra_heigh
         framed.props().common.width
     );
     assert!(
-        image.props().image_surface.display_width_milli <= 320_000,
+        image.props().image_surface.display_width_milli <= CONTENT_WIDTH_MILLI,
         "the full-width row must not upscale the image body"
     );
-    Ok(())
 }
 
 #[test]
@@ -100,10 +104,16 @@ fn export_surface_diagram_frame_uses_one_renderer_owned_vertical_margin() {
     let media = factory.image_surface_node(&node, &ArtifactId("artifact".to_string()), surface);
     let framed = factory.media_with_controls(&node, media);
 
+    assert_export_frame_geometry(&framed);
+}
+fn assert_export_frame_geometry(framed: &katana_ui_core::render_model::UiNode) {
+    const FRAMED_HEIGHT: u16 = 189;
+    const MEDIA_MARGIN: u16 = 18;
+    const SOURCE_HEIGHT: u16 = 153;
     assert_eq!(UiVisualRole::ExportMediaFrame, framed.props().visual_role);
     assert_eq!(UiNodeKind::Stack, framed.kind());
     assert_eq!(
-        UiDimension::Px(189),
+        UiDimension::Px(FRAMED_HEIGHT),
         framed.props().common.height,
         "export surface diagram frame must include the same top/bottom media margins as the reference surface"
     );
@@ -115,13 +125,13 @@ fn export_surface_diagram_frame_uses_one_renderer_owned_vertical_margin() {
         "the KUC ExportMediaFrame renderer owns the 18px image offset; the adapter must not apply it again"
     );
     assert_eq!(
-        UiDimension::Px(189),
+        UiDimension::Px(FRAMED_HEIGHT),
         image.props().common.height,
         "the KUC image clip must include the renderer-owned top and bottom space"
     );
     assert_eq!(
-        189,
-        18 + 153 + 18,
+        FRAMED_HEIGHT,
+        MEDIA_MARGIN + SOURCE_HEIGHT + MEDIA_MARGIN,
         "wrapper geometry must reserve the image and both renderer-owned margins"
     );
 }

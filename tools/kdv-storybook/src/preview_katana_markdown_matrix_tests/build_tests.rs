@@ -1,5 +1,7 @@
 use super::*;
 
+const SCENE_WIDTH: f32 = 960.0;
+
 impl MatrixSupport {
     pub(super) fn build_scene(
         case: &MatrixCase,
@@ -10,7 +12,7 @@ impl MatrixSupport {
                 path: Self::fixture_path(case.fixture),
             },
             ViewerViewport {
-                width: 960.0,
+                width: SCENE_WIDTH,
                 height: VIEWPORT_HEIGHT,
             },
             true,
@@ -55,6 +57,11 @@ impl MatrixSupport {
                 case.fixture
             );
         }
+        Self::assert_actions(case, scene);
+    }
+
+    fn assert_actions(case: &MatrixCase, scene: &PreviewScene) {
+        let node = scene.tree.root();
         for action in case.host_actions {
             assert!(
                 Self::count_action(node, action) > 0,

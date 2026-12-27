@@ -41,7 +41,7 @@ fn read_bounded_file(
     expected_length: u64,
     limit: u64,
 ) -> Result<Vec<u8>, BoundedReadError> {
-    // metadataだけで容量を予約せず、上限付きの実readに応じて確保する。
+    /* WHY: metadataだけで容量を予約せず、上限付きの実readに応じて確保する。 */
     let mut bytes = Vec::new();
     file.take(limit.saturating_add(1))
         .read_to_end(&mut bytes)

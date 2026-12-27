@@ -4,6 +4,8 @@ use crate::{ViewerCodeBlockMetrics, ViewerTypographyConfig};
 use katana_markdown_model::{CodeBlockRole, InlineCodeNode, KmmNodeKind};
 const BODY_LINE_HEIGHT: f32 = 46.0;
 const NARROW_INLINE_CODE_LINE_COUNT: f32 = 5.0;
+const INLINE_CODE_LINE_COUNT: usize = 3;
+const INLINE_CODE_FONT_SIZE: u16 = 24;
 
 #[test]
 fn planner_uses_rich_span_width_for_long_inline_code_height() {
@@ -59,9 +61,9 @@ fn multiline_fenced_code_input() -> crate::ViewerInput {
 
 fn multiline_fenced_code_height() -> f32 {
     ViewerCodeBlockMetrics::block_height_from_line_count(
-        3,
+        INLINE_CODE_LINE_COUNT,
         ViewerTypographyConfig {
-            preview_font_size: 24,
+            preview_font_size: INLINE_CODE_FONT_SIZE,
         },
     )
 }

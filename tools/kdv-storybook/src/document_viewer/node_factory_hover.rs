@@ -17,7 +17,7 @@ impl<'a> KucNodeFactory<'a> {
         }
         let mut common = ui_node.props().common.clone();
         if ui_node.kind() == UiNodeKind::Text {
-            // Text の requested height は clip 専用で、Stack に引き継ぐと後続の advance が変わる。
+            /* WHY: Text の requested height は clip 専用で、Stack に引き継ぐと後続の advance が変わる。 */
             common = common
                 .width(self.viewer_width_for_node(node, ui_node.kind()))
                 .height(UiDimension::Auto);
@@ -27,7 +27,7 @@ impl<'a> KucNodeFactory<'a> {
             && let (UiDimension::Px(width), UiDimension::Px(inset)) =
                 (&common.width, &common.margin.left)
         {
-            // KUC の Stack は子の左余白を内側に配置するため、その分も描画幅に含める。
+            /* WHY: KUC の Stack は子の左余白を内側に配置するため、その分も描画幅に含める。 */
             let extent = width.saturating_add(*inset);
             common = common.width(UiDimension::Px(extent));
         }

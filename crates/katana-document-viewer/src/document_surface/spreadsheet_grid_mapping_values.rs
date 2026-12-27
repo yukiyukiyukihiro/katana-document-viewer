@@ -34,7 +34,8 @@ pub(super) fn ratio_basis_points(value: f64) -> u16 {
     if !value.is_finite() {
         return 0;
     }
-    (value.clamp(0.0, 1.0) * 10_000.0).round() as u16
+    const RATIO_BASIS_POINT_SCALE: f64 = 10_000.0;
+    (value.clamp(0.0, 1.0) * RATIO_BASIS_POINT_SCALE).round() as u16
 }
 
 #[cfg(test)]

@@ -5,6 +5,8 @@ use super::{
 };
 use image::RgbaImage;
 
+const TABLE_CODE_FONT_SIZE: f32 = 22.0;
+
 impl SurfacePainter {
     pub(super) fn paint_diagram(
         image: &mut RgbaImage,
@@ -90,7 +92,7 @@ impl SurfacePainter {
             SurfaceTextLayout {
                 x: PAGE_PADDING + CODE_HORIZONTAL_PADDING,
                 y: y + DIAGRAM_VERTICAL_MARGIN + CODE_VERTICAL_PADDING,
-                size: 22.0,
+                size: TABLE_CODE_FONT_SIZE,
                 color: palette.text,
                 max_width: Some(SURFACE_CONTENT_WIDTH as f32),
             },

@@ -127,8 +127,8 @@ pub(super) fn plan_for(source: &str) -> Result<ViewerNodePlan, Box<dyn std::erro
         interaction: ViewerInteractionConfig::default(),
         typography: ViewerTypographyConfig::default(),
         viewport: ViewerViewport {
-            width: 1280.0,
-            height: 720.0,
+            width: crate::viewer::VIEWER_WIDE_VIEWPORT_WIDTH,
+            height: crate::viewer::VIEWER_WIDE_VIEWPORT_HEIGHT,
         },
         search: ViewerSearchState::default(),
     };

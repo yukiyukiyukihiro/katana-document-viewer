@@ -3,43 +3,22 @@ use super::{
     link_blue_bounds, wide_horizontal_band,
 };
 
-pub(super) fn stable_table_header_fill_starts(rows: impl Iterator<Item = bool>) -> Vec<usize> {
-    let mut starts = Vec::new();
-    let mut run_start = None;
-    let mut last_end = None;
-    for (y, occupied) in rows.chain(std::iter::once(false)).enumerate() {
-        if occupied {
-            run_start.get_or_insert(y);
-            continue;
-        }
-        let Some(start) = run_start.take().filter(|start| y - start >= 3) else {
-            continue;
-        };
-        if last_end.is_none_or(|end| start - end > 4) {
-            starts.push(start);
-        }
-        last_end = Some(y - 1);
-    }
-    starts
-}
-pub(super) fn linux_reference_table_gap() -> Result<f32, Box<dyn std::error::Error>> {
-    let reference = PreviewCrop::load(
-        "assets/reference/katana/preview_crops/table-positions-linux-scale1.png",
-    )?;
-    let rows = reference.rgba.chunks(reference.width * 4).map(|row| {
-        row.as_chunks::<4>()
-            .0
-            .iter()
-            .filter(|pixel| pixel[..3] == [32, 45, 57])
-            .count()
-            > 100
-    });
-    let starts = stable_table_header_fill_starts(rows);
-    if starts.len() < 3 {
-        return Err(format!("Linux reference table headers missing: {starts:?}").into());
-    }
-    Ok((starts[2] - starts[0]) as f32)
-}
+const BADGE_TOP: usize = 700;
+const BADGE_BOTTOM: usize = 1_450;
+const MIN_BADGE_HEIGHT: usize = 18;
+const MAX_BADGE_WIDTH: usize = 360;
+const BADGE_LEFT: usize = 400;
+const BADGE_RIGHT: usize = 860;
+const FILL_DENOMINATOR: usize = 4;
+const FILL_NUMERATOR: usize = 3;
+const RULE_TOP: usize = 170;
+const RULE_BOTTOM: usize = 220;
+const WIDTH_NUMERATOR: usize = 3;
+const WIDTH_DENOMINATOR: usize = 4;
+const MAX_RULE_GAP: usize = 95;
+const MIN_HEADING_WIDTH: usize = 600;
+const MIN_HEADING_HEIGHT: usize = 12;
+
 pub(super) struct PreviewCrop {
     pub(super) width: usize,
     pub(super) height: usize,
@@ -93,18 +72,19 @@ pub(super) fn within_percent(
 }
 impl LocalBadgeMetrics {
     pub(super) fn collect(crop: &PreviewCrop) -> Result<Self, Box<dyn std::error::Error>> {
-        // WHY: 塗りつぶされた badge と、同じ幅の見出し文字を区別する。
+        /* WHY: 塗りつぶされた badge と、同じ幅の見出し文字を区別する。 */
         let rows = content_bands_by(crop, is_badge_foreground_pixel)
             .into_iter()
             .filter(|band| {
-                band.min_y >= 700
-                    && band.max_y <= 1_450
-                    && band.height() >= 18
+                band.min_y >= BADGE_TOP
+                    && band.max_y <= BADGE_BOTTOM
+                    && band.height() >= MIN_BADGE_HEIGHT
                     && band.width() >= band.height()
-                    && band.width() <= 360
-                    && band.min_x >= 400
-                    && band.max_x <= 860
-                    && band.pixels * 4 >= band.width() * band.height() * 3
+                    && band.width() <= MAX_BADGE_WIDTH
+                    && band.min_x >= BADGE_LEFT
+                    && band.max_x <= BADGE_RIGHT
+                    && band.pixels * FILL_DENOMINATOR
+                        >= band.width() * band.height() * FILL_NUMERATOR
             })
             .collect::<Vec<_>>();
         if rows.len() < 2 {
@@ -115,13 +95,19 @@ impl LocalBadgeMetrics {
 }
 impl LocalRuleHeadingMetrics {
     pub(super) fn collect(crop: &PreviewCrop) -> Result<Self, Box<dyn std::error::Error>> {
-        let rule = wide_horizontal_band(crop, 170..220, crop.width * 3 / 4)
-            .ok_or("expected top horizontal rule band")?;
+        let rule = wide_horizontal_band(
+            crop,
+            RULE_TOP..RULE_BOTTOM,
+            crop.width * WIDTH_NUMERATOR / WIDTH_DENOMINATOR,
+        )
+        .ok_or("expected top horizontal rule band")?;
         let heading = content_bands(crop)
             .into_iter()
             .find(|band| band.min_y > rule.max_y)
             .filter(|band| {
-                band.min_y - rule.max_y <= 95 && band.width() >= 600 && band.height() >= 12
+                band.min_y - rule.max_y <= MAX_RULE_GAP
+                    && band.width() >= MIN_HEADING_WIDTH
+                    && band.height() >= MIN_HEADING_HEIGHT
             })
             .ok_or("expected heading after top horizontal rule")?;
         Ok(Self { rule, heading })

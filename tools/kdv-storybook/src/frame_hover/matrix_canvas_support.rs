@@ -13,10 +13,14 @@ pub(super) fn scene_target_preview_bounds(
     let Some(scene_target) = scene.target_for_node_id(target.node_id.as_str()) else {
         return node_hit_block_row_preview_bounds(target, scroll_y, canvas);
     };
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = canvas.width().saturating_sub(16);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_left = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_top = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_right = canvas
+        .width()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let top = preview_top + ((scene_target.rect.y - scroll_y).round().max(0.0) as usize);
     let height = scene_target.rect.height.round().max(1.0) as usize;
     (
@@ -32,10 +36,14 @@ pub(super) fn node_hit_block_row_preview_bounds(
     scroll_y: f32,
     canvas: &Canvas,
 ) -> (usize, usize, usize, usize) {
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = canvas.width().saturating_sub(16);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_left = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_top = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_right = canvas
+        .width()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let target_y = target.rect.y as f32;
     let top = preview_top + ((target_y - scroll_y).round().max(0.0) as usize);
     let width = preview_right.saturating_sub(preview_left);
@@ -54,10 +62,14 @@ pub(super) fn preview_hover_diff_by_expected_rect(
     bounds: (usize, usize, usize, usize),
 ) -> (usize, usize) {
     let (left_offset, top_offset, width_offset, height_offset) = bounds;
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = left.width().saturating_sub(16);
-    let preview_bottom = left.height().saturating_sub(16);
+    let preview_left = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_top = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_right = left
+        .width()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
+    let preview_bottom = left
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let mut inside = 0usize;
     let mut outside = 0usize;
     for (index, (left_pixel, right_pixel)) in

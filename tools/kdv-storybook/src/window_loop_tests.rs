@@ -5,7 +5,7 @@ use super::{
 use crate::args::StorybookArgs;
 use crate::canvas::Canvas;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::{preview_content_width, preview_viewport_height};
+
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::preview::PreviewBuilder;
 use crate::window_host_event::StorybookHostEvent;
@@ -37,12 +37,19 @@ fn diagram_screenshot_current_alias_keeps_initial_frame_not_mutated_control_stat
 
     assert!(source.contains("let base = self.presented_frame_for_current_window(width, height)?;"));
     assert!(source.contains("let mut last = base.clone();"));
+    let compact: String = source.split_whitespace().collect();
+    assert!(compact.contains("self.write_diagram_smoke_result(&base,&fixture_label,&stages)?;"));
     assert!(
-        source.contains("write_canvas_png_with_current_alias(\n            &self.args.screenshot_output,\n            &base,")
+        compact
+            .contains("write_canvas_png_with_current_alias(&self.args.screenshot_output,base,)?;")
     );
-    assert!(
-        !source.contains("write_canvas_png_with_current_alias(\n            &self.args.screenshot_output,\n            &last,")
+    assert_eq!(
+        compact
+            .matches("write_canvas_png_with_current_alias(")
+            .count(),
+        1
     );
+    assert!(!compact.contains("self.write_diagram_smoke_result(&last,"));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use super::support::{MediaActionHit, MediaControlFrameSupport, color, frame_rect_for_hit};
 use crate::KucDiagramControlResolver;
 use crate::canvas::Canvas;
-use crate::layout::preview_content_width;
+
 use katana_ui_core_storybook::UiTreeHostActionHit;
 use katana_ui_core_storybook::{UiTreeRenderArea, UiTreeSurfaceHost};
 
@@ -36,6 +36,17 @@ fn assert_transparent_control_base(dark: bool) -> Result<(), Box<dyn std::error:
     let hits = MediaControlFrameSupport::diagram_action_hits(&scene)?;
     assert_no_selection_fill_between_controls(&canvas, &hits, fill, dark);
     let internal_hits = internal_diagram_control_hits(&scene);
+    assert_internal_controls(&canvas, &internal_hits, fill, dark);
+    assert_no_selection_fill_between_internal_controls(&canvas, &internal_hits, fill, dark);
+    Ok(())
+}
+
+fn assert_internal_controls(
+    canvas: &Canvas,
+    internal_hits: &[InternalControlHit],
+    fill: u32,
+    dark: bool,
+) {
     assert_eq!(
         [
             "pan-up",
@@ -54,11 +65,9 @@ fn assert_transparent_control_base(dark: bool) -> Result<(), Box<dyn std::error:
             .as_slice(),
         "diagram internal controls must keep the full KatanA control set"
     );
-    for action_hit in &internal_hits {
-        assert_transparent_internal_hit(&canvas, action_hit, fill, dark);
+    for action_hit in internal_hits {
+        assert_transparent_internal_hit(canvas, action_hit, fill, dark);
     }
-    assert_no_selection_fill_between_internal_controls(&canvas, &internal_hits, fill, dark);
-    Ok(())
 }
 
 fn internal_diagram_control_hits(scene: &crate::preview::PreviewScene) -> Vec<InternalControlHit> {
@@ -68,7 +77,9 @@ fn internal_diagram_control_hits(scene: &crate::preview::PreviewScene) -> Vec<In
             UiTreeRenderArea {
                 x: 0,
                 y: 0,
-                width: preview_content_width(super::support::FRAME_WIDTH),
+                width: crate::layout::FrameLayout::preview_content_width(
+                    super::support::FRAME_WIDTH,
+                ),
                 height: scene.content_height.ceil().max(1.0) as usize,
                 scroll_y: 0.0,
             },

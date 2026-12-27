@@ -3,6 +3,9 @@ use katana_markdown_model::{
     ByteRange, KmmNodeId, LineColumn, LineColumnRange, RawSnippet, SourceSpan,
 };
 
+const MEDIA_TARGET_WIDTH: f32 = 32.0;
+const MEDIA_TARGET_HEIGHT: f32 = 24.0;
+
 #[test]
 fn viewer_media_action_parses_host_action_without_kuc_media_semantics() -> Result<(), String> {
     let action = crate::viewer::ViewerMediaControlAction::from_host_action(
@@ -186,8 +189,8 @@ fn target(node_id: &str) -> crate::viewer::ViewerTarget {
         rect: crate::viewer::ViewerRect {
             x: 0.0,
             y: 0.0,
-            width: 32.0,
-            height: 24.0,
+            width: MEDIA_TARGET_WIDTH,
+            height: MEDIA_TARGET_HEIGHT,
         },
     }
 }

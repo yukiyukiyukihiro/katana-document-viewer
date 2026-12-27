@@ -5,6 +5,11 @@ use katana_document_viewer::{
 const DOCUMENT_BODY_FONT_ROLE: &str = "document-body";
 pub(crate) const DOCUMENT_EXPORT_BODY_FONT_ROLE: &str = "document-export-body";
 pub(crate) const CODE_FONT_ROLE: &str = "document-code";
+const HEADING_LEVEL_ONE: u8 = 1;
+const HEADING_LEVEL_TWO: u8 = 2;
+const HEADING_LEVEL_THREE: u8 = 3;
+const HEADING_LEVEL_FOUR: u8 = 4;
+const HEADING_LEVEL_FIVE: u8 = 5;
 
 pub(crate) struct KucNodeLabels;
 
@@ -52,13 +57,10 @@ impl KucNodeLabels {
     }
 
     pub(crate) fn text_role(kind: &ViewerNodeKind) -> &'static str {
+        if let ViewerNodeKind::Heading { level } = kind {
+            return Self::heading_text_role(*level);
+        }
         match kind {
-            ViewerNodeKind::Heading { level: 1 } => "heading",
-            ViewerNodeKind::Heading { level: 2 } => "heading-2",
-            ViewerNodeKind::Heading { level: 3 } => "heading-3",
-            ViewerNodeKind::Heading { level: 4 } => "heading-4",
-            ViewerNodeKind::Heading { level: 5 } => "heading-5",
-            ViewerNodeKind::Heading { .. } => "heading-6",
             ViewerNodeKind::Code { .. } => "code",
             ViewerNodeKind::Html {
                 role: ViewerHtmlRole::Heading { alignment, .. },
@@ -86,10 +88,25 @@ impl KucNodeLabels {
         }
     }
 
+    fn heading_text_role(level: u8) -> &'static str {
+        match level {
+            HEADING_LEVEL_ONE => "heading",
+            HEADING_LEVEL_TWO => "heading-2",
+            HEADING_LEVEL_THREE => "heading-3",
+            HEADING_LEVEL_FOUR => "heading-4",
+            HEADING_LEVEL_FIVE => "heading-5",
+            _ => "heading-6",
+        }
+    }
+
     pub(crate) fn export_surface_text_role(kind: &ViewerNodeKind) -> &'static str {
         match kind {
-            ViewerNodeKind::Heading { level: 1 } => "heading-export",
-            ViewerNodeKind::Heading { level: 2 } => "heading-2-export",
+            ViewerNodeKind::Heading {
+                level: HEADING_LEVEL_ONE,
+            } => "heading-export",
+            ViewerNodeKind::Heading {
+                level: HEADING_LEVEL_TWO,
+            } => "heading-2-export",
             ViewerNodeKind::Heading { .. } => "heading-3-export",
             ViewerNodeKind::Html {
                 role: ViewerHtmlRole::Heading { alignment, .. },
@@ -107,7 +124,7 @@ impl KucNodeLabels {
                 role: ViewerHtmlRole::Accordion,
             } => "html-accordion",
             ViewerNodeKind::Html { .. } => "html-block",
-            // export の既存 wrap 契約は維持し、KatanA preview だけ body 幅補正を避ける。
+            /* WHY: export の既存 wrap 契約は維持し、KatanA preview だけ body 幅補正を避ける。 */
             ViewerNodeKind::Paragraph => "body",
             _ => Self::text_role(kind),
         }

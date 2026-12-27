@@ -6,6 +6,10 @@ use std::fs::File;
 use std::io::Read;
 
 const MAGIC: &[u8; 8] = b"KDVC0001";
+const CACHE_DIRECTORY_MODE: u32 = 0o700;
+const MAGIC_BYTES: usize = 8;
+const DIGEST_START: usize = MAGIC_BYTES;
+const DIGEST_END: usize = 72;
 const HEADER_BYTES: u64 = 72;
 const LEGACY_MAX_ARTIFACT_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES: u64 = super::payload_codec::MAX_PAYLOAD_BYTES as u64
@@ -23,7 +27,7 @@ impl PersistentDocumentCache {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o700))?;
+            std::fs::set_permissions(root, std::fs::Permissions::from_mode(CACHE_DIRECTORY_MODE))?;
         }
         Ok(())
     }
@@ -106,8 +110,9 @@ impl PersistentDocumentCache {
         let payload = bytes
             .get(HEADER_BYTES as usize..)
             .ok_or(PersistentCacheError::Corrupt)?;
-        if bytes.get(..8) != Some(MAGIC.as_slice())
-            || bytes.get(8..72) != Some(CacheKey::artifact_digest(key, payload).as_bytes())
+        if bytes.get(..MAGIC_BYTES) != Some(MAGIC.as_slice())
+            || bytes.get(DIGEST_START..DIGEST_END)
+                != Some(CacheKey::artifact_digest(key, payload).as_bytes())
         {
             return Err(PersistentCacheError::Corrupt);
         }
@@ -148,7 +153,7 @@ fn reject_unframed_oversized(
     if length <= LEGACY_MAX_ARTIFACT_BYTES {
         return Ok(());
     }
-    let mut magic = [0_u8; 8];
+    let mut magic = [0_u8; MAGIC_BYTES];
     directory.open(key)?.read_exact(&mut magic)?;
     if magic == *MAGIC {
         Ok(())

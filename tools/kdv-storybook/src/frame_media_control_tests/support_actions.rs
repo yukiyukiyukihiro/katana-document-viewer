@@ -1,5 +1,6 @@
 use super::support::{DiagramActionHit, FRAME_WIDTH, MediaActionHit, MediaControlFrameSupport};
-use crate::layout::preview_content_width;
+use crate::layout::FrameLayout;
+
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::mouse::StorybookHostActionHits;
 use crate::preview::PreviewScene;
@@ -31,7 +32,7 @@ impl MediaControlFrameSupport {
     ) -> Result<Vec<MediaActionHit>, std::io::Error> {
         let hits = StorybookHostActionHits::hits_for_preview_width(
             scene,
-            preview_content_width(FRAME_WIDTH),
+            FrameLayout::preview_content_width(FRAME_WIDTH),
         );
         let action_hits = hits
             .into_iter()

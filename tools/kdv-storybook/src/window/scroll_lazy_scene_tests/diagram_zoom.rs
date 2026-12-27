@@ -1,8 +1,27 @@
 use super::*;
+use crate::layout::FrameLayout;
+use crate::mouse::mouse_test_support::MouseFixture;
+
+const MAX_DIAGRAM_SCROLL: f32 = 1_800.0;
 
 #[test]
 fn zoomed_loaded_diagram_wheel_scroll_uses_presented_band_redraw_without_full_fallback()
 -> Result<(), Box<dyn std::error::Error>> {
+    let mut storybook = zoomed_storybook()?;
+    let phases = storybook.render_wheel_scroll_cached_frame_phase_times_for_tests(
+        -1.0,
+        WINDOW_WIDTH,
+        WINDOW_HEIGHT,
+        2.0,
+    )?;
+    assert!(
+        !phases.full_preview_redraw_fallback,
+        "zoomed loaded diagram wheel scroll must keep the presented band path instead of full preview redraw: {phases:?}"
+    );
+    Ok(())
+}
+
+fn zoomed_storybook() -> Result<StorybookWindow, Box<dyn std::error::Error>> {
     let mut storybook = StorybookWindow::new(
         StorybookArgs::default(),
         catalog_with("katana/sample_diagrams.md"),
@@ -14,7 +33,7 @@ fn zoomed_loaded_diagram_wheel_scroll_uses_presented_band_redraw_without_full_fa
         .scene_for_tests()
         .cloned()
         .ok_or("loaded scene missing")?;
-    let zoom_hit = pointer_for_media_action(&scene, "zoom-in")?;
+    let zoom_hit = MouseFixture::pointer_for_media_action(&scene, "zoom-in")?;
     storybook.scroll_y_for_tests(zoom_hit.scroll_y);
 
     assert!(storybook.apply_canvas_click(zoom_hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
@@ -25,23 +44,21 @@ fn zoomed_loaded_diagram_wheel_scroll_uses_presented_band_redraw_without_full_fa
     assert!(zoomed, "zoom-in control must update diagram viewport state");
     storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
 
+    position_zoomed_scroll(&mut storybook)?;
+    Ok(storybook)
+}
+
+fn position_zoomed_scroll(
+    storybook: &mut StorybookWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     let max_scroll = storybook
         .scene_for_tests()
-        .map(|scene| (scene.content_height - preview_viewport_height()).max(0.0))
+        .map(|scene| {
+            (scene.content_height - FrameLayout::preview_viewport_height(WINDOW_HEIGHT) as f32)
+                .max(0.0)
+        })
         .unwrap_or(0.0);
-    storybook.scroll_y_for_tests(max_scroll.min(1_800.0));
+    storybook.scroll_y_for_tests(max_scroll.min(MAX_DIAGRAM_SCROLL));
     storybook.render_cached_scroll_canvas_scaled_for_tests(WINDOW_WIDTH, WINDOW_HEIGHT, 2.0)?;
-
-    let phases = storybook.render_wheel_scroll_cached_frame_phase_times_for_tests(
-        -1.0,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-        2.0,
-    )?;
-
-    assert!(
-        !phases.full_preview_redraw_fallback,
-        "zoomed loaded diagram wheel scroll must keep the presented band path instead of full preview redraw: {phases:?}"
-    );
     Ok(())
 }

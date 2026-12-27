@@ -61,6 +61,7 @@ struct CssRule {
 }
 
 impl CssRule {
+    const CLASS_SELECTOR_WEIGHT: u8 = 10;
     fn matches(&self, tag: &str, tag_name: &str) -> bool {
         if self.selector.eq_ignore_ascii_case("body") {
             return true;
@@ -82,7 +83,7 @@ impl CssRule {
         } else if self.selector.starts_with('#') {
             100
         } else if self.selector.starts_with('.') {
-            10
+            Self::CLASS_SELECTOR_WEIGHT
         } else {
             1
         }

@@ -7,6 +7,12 @@ use thiserror::Error;
 
 pub(crate) const MAX_NESTED_PACKAGE_DEPTH: usize = 2;
 pub(crate) const MAX_WORKSHEET_UNCOMPRESSED_BYTES: u64 = 640 * 1024 * 1024;
+const MAX_SOURCE_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_ENTRIES: usize = 4_096;
+const MAX_ENTRY_UNCOMPRESSED_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED_BYTES: u64 = 768 * 1024 * 1024;
+const MAX_COMPRESSION_RATIO: u64 = 200;
+const MAX_RELATIONSHIP_BYTES: u64 = 2 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OfficePreflightLimits {
     pub max_source_bytes: u64,
@@ -21,12 +27,12 @@ impl OfficePreflightLimits {
     #[must_use]
     pub const fn strict() -> Self {
         Self {
-            max_source_bytes: 128 * 1024 * 1024,
-            max_entries: 4_096,
-            max_entry_uncompressed_bytes: 16 * 1024 * 1024,
-            max_total_uncompressed_bytes: 768 * 1024 * 1024,
-            max_compression_ratio: 200,
-            max_relationship_bytes: 2 * 1024 * 1024,
+            max_source_bytes: MAX_SOURCE_BYTES,
+            max_entries: MAX_ENTRIES,
+            max_entry_uncompressed_bytes: MAX_ENTRY_UNCOMPRESSED_BYTES,
+            max_total_uncompressed_bytes: MAX_TOTAL_UNCOMPRESSED_BYTES,
+            max_compression_ratio: MAX_COMPRESSION_RATIO,
+            max_relationship_bytes: MAX_RELATIONSHIP_BYTES,
         }
     }
 }

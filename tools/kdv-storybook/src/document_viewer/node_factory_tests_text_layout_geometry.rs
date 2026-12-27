@@ -1,17 +1,21 @@
 use super::super::node_factory_tests_support::viewer_node;
 use super::KucNodeFactory;
 use crate::preview_theme_bridge::KucThemeBridge;
-use katana_document_viewer::{ViewerNodeKind, ViewerTypographyConfig};
-use katana_ui_core::render_model::{UiDimension, UiNodeKind};
+use katana_document_viewer::{
+    ViewerNode, ViewerNodeKind, ViewerNodePlanMetrics, ViewerTextSpan, ViewerTextStyle,
+    ViewerTypographyConfig,
+};
+use katana_ui_core::render_model::{UiDimension, UiNodeKind, UiTextWrapMode};
 use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::UiTreeRenderArea;
+
+const HIT_PREVIEW_FONT_SIZE: u16 = 14;
+const HIT_WIDTH: usize = 120;
+const HIT_HEIGHT: usize = 42;
 
 #[test]
 fn measured_single_row_fit_respects_viewport_and_preserves_rich_wrap()
 -> Result<(), Box<dyn std::error::Error>> {
-    use katana_document_viewer::{ViewerTextSpan, ViewerTextStyle};
-    use katana_ui_core::render_model::UiTextWrapMode;
-
     let typography = ViewerTypographyConfig::default();
     let metrics = KucThemeBridge::viewer_node_plan_metrics(typography)?;
     let text = "Plain paragraph text can only use no-wrap when it fits.";
@@ -29,16 +33,7 @@ fn measured_single_row_fit_respects_viewport_and_preserves_rich_wrap()
     node.rect.height = metrics.body_row_height() * 2.0;
     node.spans = vec![ViewerTextSpan::plain(text)];
     let wide_node = make_factory(wide).viewer_node(&node);
-    if cfg!(any(target_os = "linux", target_os = "windows")) {
-        assert_eq!(UiTextWrapMode::NoWrap, wide_node.props().text.wrap);
-        assert_eq!(
-            UiDimension::Px(metrics.body_row_height().ceil() as u16),
-            wide_node.props().common.height
-        );
-    } else {
-        assert_eq!(UiTextWrapMode::Wrap, wide_node.props().text.wrap);
-    }
-    assert_eq!(node.node_id.0, wide_node.props().common.semantic_node_id);
+    assert_wide_fit(&wide_node, metrics, &node);
     assert_eq!(
         UiTextWrapMode::Wrap,
         make_factory(narrow).viewer_node(&node).props().text.wrap
@@ -48,13 +43,36 @@ fn measured_single_row_fit_respects_viewport_and_preserves_rich_wrap()
         "https://example.com",
         ViewerTextStyle::default().link(),
     )];
-    let linked_node = make_factory(wide).viewer_node(&node);
-    assert_eq!(UiTextWrapMode::Wrap, linked_node.props().text.wrap);
+    assert_linked_wrap(&make_factory(wide).viewer_node(&node));
+    Ok(())
+}
+
+fn assert_linked_wrap(linked: &katana_ui_core::render_model::UiNode) {
+    assert_eq!(UiTextWrapMode::Wrap, linked.props().text.wrap);
     assert_eq!(
         "https://example.com",
-        linked_node.props().text.spans[0].link_target
+        linked.props().text.spans[0].link_target
     );
-    Ok(())
+}
+
+fn assert_wide_fit(
+    node: &katana_ui_core::render_model::UiNode,
+    metrics: ViewerNodePlanMetrics,
+    source: &ViewerNode,
+) {
+    let expected = if cfg!(any(target_os = "linux", target_os = "windows")) {
+        UiTextWrapMode::NoWrap
+    } else {
+        UiTextWrapMode::Wrap
+    };
+    assert_eq!(expected, node.props().text.wrap);
+    if expected == UiTextWrapMode::NoWrap {
+        assert_eq!(
+            UiDimension::Px(metrics.body_row_height().ceil() as u16),
+            node.props().common.height
+        );
+    }
+    assert_eq!(source.node_id.0, node.props().common.semantic_node_id);
 }
 
 #[test]
@@ -71,27 +89,35 @@ fn interactive_paragraph_uses_planned_line_count_with_kuc_body_baseline()
     assert_eq!(UiNodeKind::Text, ui_node.kind());
     assert_eq!(UiDimension::Px(42), ui_node.props().common.height);
     assert_eq!(UiDimension::Px(120), ui_node.props().common.width);
+    assert_paragraph_hit(&ui_node, &node)?;
+    Ok::<(), Box<dyn std::error::Error>>(())
+}
+
+fn assert_paragraph_hit(
+    node: &katana_ui_core::render_model::UiNode,
+    source: &ViewerNode,
+) -> Result<(), Box<dyn std::error::Error>> {
     let hit = KucThemeBridge::document_host(
         ThemeSnapshot::light(),
         ViewerTypographyConfig {
-            preview_font_size: 14,
+            preview_font_size: HIT_PREVIEW_FONT_SIZE,
         },
     )
     .document_node_hits(
-        &ui_node,
+        node,
         UiTreeRenderArea {
             x: 0,
             y: 0,
-            width: 120,
-            height: 42,
+            width: HIT_WIDTH,
+            height: HIT_HEIGHT,
             scroll_y: 0.0,
         },
     )
     .into_iter()
-    .find(|hit| hit.node_id.as_str() == node.node_id.0)
+    .find(|hit| hit.node_id.as_str() == source.node_id.0)
     .ok_or("interactive paragraph row must expose its semantic node hit")?;
     assert_eq!(42, hit.rect.height);
-    Ok::<(), Box<dyn std::error::Error>>(())
+    Ok(())
 }
 #[test]
 fn heading_hit_rect_uses_the_same_measured_row_as_the_planner()

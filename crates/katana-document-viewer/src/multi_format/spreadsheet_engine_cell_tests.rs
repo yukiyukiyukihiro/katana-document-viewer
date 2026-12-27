@@ -4,14 +4,16 @@ use super::{
 };
 use ironcalc::base::cf_types::{ExtendedStyle, Icon};
 use ironcalc::base::types::Color;
+const DATA_BAR_VALUE: f64 = 0.75;
+const DATA_BAR_AXIS: f64 = 0.25;
 
 fn data_bar() -> CfDataBar {
     CfDataBar {
         positive_color: Color::Rgb("#00ff00".to_owned()),
         negative_color: Color::Rgb("#ff0000".to_owned()),
         is_gradient: true,
-        value: 0.75,
-        axis_position: 0.25,
+        value: DATA_BAR_VALUE,
+        axis_position: DATA_BAR_AXIS,
         show_value: false,
     }
 }

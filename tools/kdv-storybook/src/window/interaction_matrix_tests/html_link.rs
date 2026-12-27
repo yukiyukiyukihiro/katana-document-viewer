@@ -1,11 +1,12 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn storybook_window_right_aligned_html_link_uses_rendered_hit_rect()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("direct/html-alignment.html")?;
     let scene = direct_html_alignment_scene()?;
-    let link = pointer_for_link(&scene, "Right aligned link", "https://example.com")?;
+    let link = MouseFixture::pointer_for_link(&scene, "Right aligned link", "https://example.com")?;
     storybook.scene = Some(scene);
     storybook.scroll_y = link.scroll_y;
 

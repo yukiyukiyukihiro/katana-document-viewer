@@ -1,7 +1,77 @@
 use super::*;
 
+const SCROLL_LIMIT: f32 = 1_800.0;
+
+struct LargeWindowTimings {
+    frame_times: Vec<Duration>,
+    render_times: Vec<Duration>,
+    present_times: Vec<Duration>,
+    apply_times: Vec<Duration>,
+    ensure_times: Vec<Duration>,
+    redraw_times: Vec<Duration>,
+    update_times: Vec<Duration>,
+    asset_times: Vec<Duration>,
+    full_preview_redraw_fallback_count: usize,
+}
+
+impl LargeWindowTimings {
+    fn new() -> Self {
+        Self {
+            frame_times: Vec::new(),
+            render_times: Vec::new(),
+            present_times: Vec::new(),
+            apply_times: Vec::new(),
+            ensure_times: Vec::new(),
+            redraw_times: Vec::new(),
+            update_times: Vec::new(),
+            asset_times: Vec::new(),
+            full_preview_redraw_fallback_count: 0,
+        }
+    }
+
+    fn record(
+        &mut self,
+        storybook: &mut StorybookWindow,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let frame_started = Instant::now();
+        let render_started = Instant::now();
+        let phases = storybook.render_wheel_scroll_cached_frame_phase_times_for_tests(
+            -1.0,
+            LARGE_FRAME_WIDTH,
+            LARGE_FRAME_HEIGHT,
+            2.0,
+        )?;
+        self.full_preview_redraw_fallback_count += usize::from(phases.full_preview_redraw_fallback);
+        self.apply_times.push(phases.apply);
+        self.ensure_times.push(phases.ensure_presented);
+        self.redraw_times.push(phases.redraw_band);
+        self.update_times.push(phases.update_presented);
+        self.asset_times.push(phases.asset_defer);
+        self.render_times.push(render_started.elapsed());
+        let present_started = Instant::now();
+        let presented =
+            storybook.present_cached_frame_for_tests(LARGE_FRAME_WIDTH, LARGE_FRAME_HEIGHT)?;
+        if presented.pixels().is_empty() {
+            return Err("presented large wheel scroll frame is empty".into());
+        }
+        self.present_times.push(present_started.elapsed());
+        self.frame_times.push(frame_started.elapsed());
+        Ok(())
+    }
+}
+
 pub(super) fn large_window_loaded_diagram_wheel_performance_sample()
 -> Result<ScrollPerformanceSample, Box<dyn std::error::Error>> {
+    let (fixture_label, mut storybook) = prepare_large_window_storybook()?;
+    let phases = collect_large_window_frames(&mut storybook)?;
+    Ok(ScrollPerformanceSample {
+        fixture_label,
+        ..phases
+    })
+}
+
+fn prepare_large_window_storybook() -> Result<(String, StorybookWindow), Box<dyn std::error::Error>>
+{
     let fixture = StorybookFixture {
         label: SCROLL_PERFORMANCE_DIAGRAM_FIXTURE.to_string(),
         path: fixture_path(SCROLL_PERFORMANCE_DIAGRAM_FIXTURE),
@@ -20,65 +90,37 @@ pub(super) fn large_window_loaded_diagram_wheel_performance_sample()
         .scene_for_tests()
         .map(|scene| (scene.content_height - PREVIEW_HEIGHT).max(0.0))
         .unwrap_or(0.0);
-    let base_scroll = max_scroll.min(1_800.0);
-    storybook.scroll_y_for_tests(base_scroll);
+    storybook.scroll_y_for_tests(max_scroll.min(SCROLL_LIMIT));
     storybook.render_cached_scroll_canvas_scaled_for_tests(
         LARGE_FRAME_WIDTH,
         LARGE_FRAME_HEIGHT,
         2.0,
     )?;
+    Ok((fixture_label, storybook))
+}
 
-    let mut frame_times = Vec::new();
-    let mut render_times = Vec::new();
-    let mut present_times = Vec::new();
-    let mut apply_times = Vec::new();
-    let mut ensure_times = Vec::new();
-    let mut redraw_times = Vec::new();
-    let mut update_times = Vec::new();
-    let mut asset_times = Vec::new();
-    let mut full_preview_redraw_fallback_count = 0;
+fn collect_large_window_frames(
+    storybook: &mut StorybookWindow,
+) -> Result<ScrollPerformanceSample, Box<dyn std::error::Error>> {
+    let mut timings = LargeWindowTimings::new();
     let started = Instant::now();
     for _ in 0..WINDOW_SCROLL_FRAME_COUNT {
-        let frame_started = Instant::now();
-        let render_started = Instant::now();
-        let phases = storybook.render_wheel_scroll_cached_frame_phase_times_for_tests(
-            -1.0,
-            LARGE_FRAME_WIDTH,
-            LARGE_FRAME_HEIGHT,
-            2.0,
-        )?;
-        if phases.full_preview_redraw_fallback {
-            full_preview_redraw_fallback_count += 1;
-        }
-        apply_times.push(phases.apply);
-        ensure_times.push(phases.ensure_presented);
-        redraw_times.push(phases.redraw_band);
-        update_times.push(phases.update_presented);
-        asset_times.push(phases.asset_defer);
-        render_times.push(render_started.elapsed());
-        let present_started = Instant::now();
-        let presented =
-            storybook.present_cached_frame_for_tests(LARGE_FRAME_WIDTH, LARGE_FRAME_HEIGHT)?;
-        if presented.pixels().is_empty() {
-            return Err("presented large wheel scroll frame is empty".into());
-        }
-        present_times.push(present_started.elapsed());
-        frame_times.push(frame_started.elapsed());
+        timings.record(storybook)?;
     }
     let elapsed = started.elapsed();
 
     Ok(ScrollPerformanceSample {
-        fixture_label,
+        fixture_label: String::new(),
         elapsed,
-        frame_times,
-        render_times,
-        present_times,
-        apply_times,
-        ensure_times,
-        redraw_times,
-        update_times,
-        asset_times,
-        full_preview_redraw_fallback_count,
+        frame_times: timings.frame_times,
+        render_times: timings.render_times,
+        present_times: timings.present_times,
+        apply_times: timings.apply_times,
+        ensure_times: timings.ensure_times,
+        redraw_times: timings.redraw_times,
+        update_times: timings.update_times,
+        asset_times: timings.asset_times,
+        full_preview_redraw_fallback_count: timings.full_preview_redraw_fallback_count,
     })
 }
 

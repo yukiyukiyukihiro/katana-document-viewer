@@ -4,6 +4,8 @@ use crate::{
     DocumentId, MarkdownSource, PreviewOutputFactory, SourceRevision,
 };
 
+const DIAGRAM_RENDER_WIDTH: f32 = 120.0;
+
 fn preview_outputs() -> Vec<PreviewOutput> {
     PreviewOutputFactory::from_source(
         &MarkdownSource {
@@ -12,12 +14,12 @@ fn preview_outputs() -> Vec<PreviewOutput> {
         },
         &PreviewConfig {
             viewport: crate::ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::super::super::PREVIEW_CAPTURE_WIDTH,
+                height: super::super::super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },
-        120.0,
+        DIAGRAM_RENDER_WIDTH,
     )
     .into_iter()
     .collect()

@@ -11,6 +11,12 @@ const WINDOW_WIDTH: usize = 1280;
 const WINDOW_HEIGHT: usize = 900;
 const CONTROL_EXCLUSION_WIDTH: usize = 220;
 const MIN_ICON_BLUE_PIXELS: usize = 4_000;
+const BLUE_MINIMUM: u32 = 120;
+const GREEN_MINIMUM: u32 = 70;
+const BLUE_RED_MARGIN: u32 = 32;
+const RGB_SHIFT_RED: u32 = 16;
+const RGB_SHIFT_GREEN: u32 = 8;
+const RGB_CHANNEL_MASK: u32 = 0xff;
 
 const DIRECT_RASTER_IMAGE_FIXTURES: [&str; 6] = [
     "direct/kdv-icon.bmp",
@@ -79,10 +85,10 @@ fn preview_icon_blue_pixel_count(canvas: &Canvas) -> usize {
 }
 
 fn is_kdv_icon_blue(pixel: u32) -> bool {
-    let red = (pixel >> 16) & 0xff;
-    let green = (pixel >> 8) & 0xff;
-    let blue = pixel & 0xff;
-    blue > 120 && green > 70 && blue > red + 32
+    let red = (pixel >> RGB_SHIFT_RED) & RGB_CHANNEL_MASK;
+    let green = (pixel >> RGB_SHIFT_GREEN) & RGB_CHANNEL_MASK;
+    let blue = pixel & RGB_CHANNEL_MASK;
+    blue > BLUE_MINIMUM && green > GREEN_MINIMUM && blue > red + BLUE_RED_MARGIN
 }
 
 fn fixture_path(path: &str) -> PathBuf {

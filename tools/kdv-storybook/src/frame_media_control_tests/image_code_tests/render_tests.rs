@@ -69,36 +69,49 @@ fn assert_image_hover(dark: bool) -> Result<(), Box<dyn std::error::Error>> {
 fn assert_code_hover(dark: bool) -> Result<(), Box<dyn std::error::Error>> {
     let scene = MediaControlFrameSupport::build_code_scene(dark)?;
     let sidebar = MediaControlFrameSupport::render_code_scene_sidebar(&scene, dark);
+    assert_code_hover_hits(&scene, dark, &sidebar)?;
+    Ok(())
+}
+
+fn assert_code_hover_hits(
+    scene: &crate::preview::PreviewScene,
+    dark: bool,
+    sidebar: &Canvas,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut normal_by_scroll = BTreeMap::new();
-    for action_hit in MediaControlFrameSupport::code_action_hits(&scene)? {
-        assert_eq!("copy-code", action_hit.command);
-        super::super::layout_tests::assert_fractional_control_extent(
-            &action_hit.command,
-            action_hit.hit.rect.width,
-            "width",
-        );
-        super::super::layout_tests::assert_fractional_control_extent(
-            &action_hit.command,
-            action_hit.hit.rect.height,
-            "height",
-        );
+    for action_hit in MediaControlFrameSupport::code_action_hits(scene)? {
+        assert_code_action_shape(&action_hit);
         let scroll_y = scroll_for_hit(&action_hit);
         let normal = normal_by_scroll
             .entry(scroll_y.to_bits())
             .or_insert_with(|| {
                 MediaControlFrameSupport::render_code_scene_with_scroll_action_hover_and_sidebar(
-                    &scene, dark, scroll_y, None, &sidebar,
+                    scene, dark, scroll_y, None, sidebar,
                 )
             });
         let hovered =
             MediaControlFrameSupport::render_code_scene_with_scroll_action_hover_and_sidebar(
-                &scene,
+                scene,
                 dark,
                 scroll_y,
                 Some(&action_hit.hit.action.target),
-                &sidebar,
+                sidebar,
             );
         assert_hover_pixel_at_scroll(normal, &hovered, &action_hit, scroll_y);
     }
     Ok(())
+}
+
+fn assert_code_action_shape(action_hit: &MediaActionHit) {
+    assert_eq!("copy-code", action_hit.command);
+    super::super::layout_tests::assert_fractional_control_extent(
+        &action_hit.command,
+        action_hit.hit.rect.width,
+        "width",
+    );
+    super::super::layout_tests::assert_fractional_control_extent(
+        &action_hit.command,
+        action_hit.hit.rect.height,
+        "height",
+    );
 }

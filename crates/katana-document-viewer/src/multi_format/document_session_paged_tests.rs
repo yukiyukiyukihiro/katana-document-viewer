@@ -1,4 +1,6 @@
 use super::*;
+const TEST_VIEWPORT_WIDTH: u32 = 640;
+const TEST_VIEWPORT_HEIGHT: u32 = 480;
 use crate::{DocumentSurfaceKind, ViewerImageSurface, ViewerSourceIdentity};
 use std::path::{Path, PathBuf};
 
@@ -27,7 +29,10 @@ fn invalid_pdf_fails_at_the_unified_session_open_boundary() {
     );
 
     assert!(matches!(
-        PagedDocumentSession::open_pdf(source, DocumentViewport::new(640, 480)),
+        PagedDocumentSession::open_pdf(
+            source,
+            DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
+        ),
         Err(DocumentSessionError::Pdf(_))
     ));
 }
@@ -39,7 +44,10 @@ fn corrupted_page_index_fails_closed_at_the_state_boundary() -> TestResult {
         "application/pdf",
         include_bytes!("../../../../assets/reference/katana/pdf/sample.pdf").to_vec(),
     );
-    let mut session = PagedDocumentSession::open_pdf(source, DocumentViewport::new(640, 480))?;
+    let mut session = PagedDocumentSession::open_pdf(
+        source,
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
+    )?;
     assert!(matches!(
         session.apply(DocumentSessionCommand::Surface(
             DocumentSurfaceCommand::Grid(crate::DocumentGridCommand::ScrollTo { x: 1, y: 1 })
@@ -67,7 +75,10 @@ fn invalid_engine_raster_fails_closed_at_the_neutral_frame_boundary() -> TestRes
         "application/pdf",
         include_bytes!("../../../../assets/reference/katana/pdf/sample.pdf").to_vec(),
     );
-    let session = PagedDocumentSession::open_pdf(source, DocumentViewport::new(640, 480))?;
+    let session = PagedDocumentSession::open_pdf(
+        source,
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
+    )?;
     let rendered = PdfRenderedPage {
         page_index: 0,
         scale: 1.0,
@@ -118,7 +129,7 @@ fn open_office_session() -> Result<PagedDocumentSession, Box<dyn std::error::Err
     PagedDocumentSession::open_office(
         source,
         OfficeWorkerConfig::new(worker_binary_path()?),
-        DocumentViewport::new(640, 480),
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
     )
     .map_err(Into::into)
 }

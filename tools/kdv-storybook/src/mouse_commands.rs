@@ -43,19 +43,28 @@ impl StorybookMouse {
         } else {
             StorybookHostActionRouter::for_window(scene, window_width)
         };
-        if let Some(command) = StorybookTaskMouse::command(scene, point, pointer.button, &router) {
+        Self::command_at_point(scene, point, pointer.button, &router)
+    }
+
+    fn command_at_point(
+        scene: &PreviewScene,
+        point: DocumentPoint,
+        button: StorybookMouseButton,
+        router: &StorybookHostActionRouter<'_>,
+    ) -> Option<ViewerCommand> {
+        if let Some(command) = StorybookTaskMouse::command(scene, point, button, router) {
             return Some(command);
         }
-        if pointer.button != StorybookMouseButton::Left {
+        if button != StorybookMouseButton::Left {
             return None;
         }
-        if let Some(command) = Self::slideshow_command(point, &router) {
+        if let Some(command) = Self::slideshow_command(point, router) {
             return Some(command);
         }
-        if let Some(command) = StorybookMediaMouse::command(scene, point, &router) {
+        if let Some(command) = StorybookMediaMouse::command(scene, point, router) {
             return Some(command);
         }
-        Self::link_command(point, &router)
+        Self::link_command(point, router)
     }
 
     pub(crate) fn command_label(command: &ViewerCommand) -> &'static str {

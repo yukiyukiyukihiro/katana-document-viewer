@@ -1,5 +1,11 @@
 use super::support::workspace_root;
 
+const RGBA_BYTES: usize = 4;
+const CHANNEL_SCALE: f64 = 255.0;
+const RED_LUMA: f64 = 0.2126;
+const GREEN_LUMA: f64 = 0.7152;
+const BLUE_LUMA: f64 = 0.0722;
+
 const CONTRAST_SAMPLE_HEIGHT: u32 = 900;
 const MIN_REFERENCE_LUMA_STDDEV: f64 = 0.08;
 
@@ -41,7 +47,7 @@ impl LumaStats {
     fn from_top_rows(rgba: &[u8], width: u32, height: u32) -> Self {
         let pixel_count = width as usize * height as usize;
         let mut values = Vec::with_capacity(pixel_count);
-        for pixel in rgba.as_chunks::<4>().0.iter().take(pixel_count) {
+        for pixel in rgba.as_chunks::<RGBA_BYTES>().0.iter().take(pixel_count) {
             values.push(Self::luma(pixel));
         }
         let mean = values.iter().sum::<f64>() / values.len().max(1) as f64;
@@ -59,9 +65,9 @@ impl LumaStats {
     }
 
     fn luma(pixel: &[u8]) -> f64 {
-        let red = pixel[0] as f64 / 255.0;
-        let green = pixel[1] as f64 / 255.0;
-        let blue = pixel[2] as f64 / 255.0;
-        red * 0.2126 + green * 0.7152 + blue * 0.0722
+        let red = pixel[0] as f64 / CHANNEL_SCALE;
+        let green = pixel[1] as f64 / CHANNEL_SCALE;
+        let blue = pixel[2] as f64 / CHANNEL_SCALE;
+        red * RED_LUMA + green * GREEN_LUMA + blue * BLUE_LUMA
     }
 }

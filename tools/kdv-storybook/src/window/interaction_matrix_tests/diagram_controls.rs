@@ -1,12 +1,13 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn storybook_window_every_diagram_control_click_dispatches_from_kuc_hit()
 -> Result<(), Box<dyn std::error::Error>> {
     for action in diagram_control_actions() {
         let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-        let scene = sample_diagram_controls_scene()?;
-        let hit = pointer_for_media_action(&scene, action)?;
+        let scene = MouseFixture::sample_diagram_controls_scene()?;
+        let hit = MouseFixture::pointer_for_media_action(&scene, action)?;
         storybook.scene = Some(scene);
         storybook.scroll_y = hit.scroll_y;
 
@@ -33,8 +34,8 @@ fn storybook_window_every_diagram_control_click_dispatches_from_kuc_hit()
 fn storybook_window_diagram_control_click_repaints_viewer_frame()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
     storybook.scene = Some(scene);
     storybook.scroll_y = hit.scroll_y;
     let before = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);

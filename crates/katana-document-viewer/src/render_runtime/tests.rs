@@ -4,8 +4,15 @@ use super::{
 use crate::render_runtime::test_env::RenderRuntimeTestEnv;
 
 fn visible_pixels(svg: &str) -> Option<usize> {
-    crate::export_surface_svg::SurfaceSvgRasterizer::rasterize(svg, 1024)
-        .map(|surface| surface.image.pixels().filter(|pixel| pixel[3] != 0).count())
+    const RASTER_WIDTH: u32 = 1024;
+    const ALPHA_CHANNEL_INDEX: usize = 3;
+    crate::export_surface_svg::SurfaceSvgRasterizer::rasterize(svg, RASTER_WIDTH).map(|surface| {
+        surface
+            .image
+            .pixels()
+            .filter(|pixel| pixel[ALPHA_CHANNEL_INDEX] != 0)
+            .count()
+    })
 }
 
 #[test]

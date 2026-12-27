@@ -4,6 +4,8 @@ use super::{
     ViewerNodePlan, ViewerNodePlanner, ViewerTableProjection, ViewerTableRowMetrics,
     table_cell_height,
 };
+use katana_document_viewer::{ViewerNodePlanMetrics, ViewerTypographyConfig};
+use katana_ui_core_storybook::UiTreeSurfaceHost;
 
 impl KucViewerAdapter {
     pub(super) fn table_row_metrics(
@@ -22,53 +24,81 @@ impl KucViewerAdapter {
         if projections.is_empty() {
             return Ok(Some(BTreeMap::new()));
         }
-        let host = hosts.get(
-            &katana_ui_core::theme::ThemeSnapshot::dark(),
-            KucThemeBridge::try_document_typography(typography)
-                .map_err(KucViewerError::ViewerMetrics)?,
-        );
-        let mut input = output.input.clone();
-        input.viewport = config.viewport;
-        let provisional =
-            ViewerNodePlanner::create_with_metrics(&input, output.scroll_offset, planner_metrics);
+        let provisional = Self::provisional_plan(output, config, planner_metrics);
+        let host = Self::measurement_host(hosts, typography)?;
         let mut measured = BTreeMap::new();
         for (table_id, projection) in projections {
-            let Some(node) = provisional.nodes.iter().find(|node| {
-                node.node_id.0 == table_id && matches!(node.kind, ViewerNodeKind::Table)
-            }) else {
+            let Some(node) = Self::table_node(&provisional, &table_id) else {
                 continue;
             };
             let content_width = node.rect.width.round().max(1.0) as u32;
             let widths = projection.column_widths(content_width);
-            let mut remainder = 0.0_f64;
-            let mut row_heights = Vec::with_capacity(projection.rows.len());
-            for (row_index, row) in projection.rows.iter().enumerate() {
-                let mut max_cell_height = table_cell_height(body_height, 1);
-                for (column_index, cell) in row.cells.iter().enumerate() {
-                    let width = widths.get(column_index).copied().unwrap_or(1).max(1);
-                    let appearance =
-                        KucNodeFactory::table_text_appearance(typography, row_index == 0);
-                    let lines = host.grid_cell_line_count(&cell.text, &appearance, width as usize);
-                    let height = table_cell_height(body_height, lines);
-                    max_cell_height = max_cell_height.max(height);
-                }
-                if cfg!(target_os = "windows") && max_cell_height == body_height.round() {
-                    // 単行セルごとの丸め誤差だけを次の行へ繰り越す。折り返したセルは切り詰めない。
-                    remainder += f64::from(body_height - body_height.round());
-                    let correction = remainder.round();
-                    max_cell_height += correction as f32;
-                    remainder -= correction;
-                }
-                let row_height =
-                    max_cell_height + TABLE_CELL_PAD_Y * (row.cells.len() as f32 + 1.0);
-                row_heights.push(row_height);
-            }
+            let row_heights =
+                Self::measure_projection_rows(host, &projection, &widths, body_height, typography);
             let metrics = ViewerTableRowMetrics::try_new(&row_heights).ok_or_else(|| {
                 KucViewerError::ViewerMetrics(format!("invalid measured table rows: {table_id}"))
             })?;
             measured.insert(table_id, metrics);
         }
         Ok(Some(measured))
+    }
+
+    fn table_node<'a>(plan: &'a ViewerNodePlan, id: &str) -> Option<&'a ViewerNode> {
+        plan.nodes
+            .iter()
+            .find(|node| node.node_id.0 == id && matches!(node.kind, ViewerNodeKind::Table))
+    }
+
+    fn provisional_plan(
+        output: &PreviewOutput,
+        config: &KucViewerConfig,
+        metrics: ViewerNodePlanMetrics,
+    ) -> ViewerNodePlan {
+        let mut input = output.input.clone();
+        input.viewport = config.viewport;
+        ViewerNodePlanner::create_with_metrics(&input, output.scroll_offset, metrics)
+    }
+
+    fn measurement_host(
+        hosts: &mut super::MeasurementHosts,
+        typography: ViewerTypographyConfig,
+    ) -> Result<&UiTreeSurfaceHost, KucViewerError> {
+        let typography = KucThemeBridge::try_document_typography(typography)
+            .map_err(KucViewerError::ViewerMetrics)?;
+        Ok(hosts.get(&katana_ui_core::theme::ThemeSnapshot::dark(), typography))
+    }
+
+    fn measure_projection_rows(
+        host: &UiTreeSurfaceHost,
+        projection: &ViewerTableProjection,
+        widths: &[u32],
+        body_height: f32,
+        typography: ViewerTypographyConfig,
+    ) -> Vec<f32> {
+        let mut remainder = 0.0_f64;
+        projection
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(row_index, row)| {
+                let mut max_cell_height = table_cell_height(body_height, 1);
+                for (column_index, cell) in row.cells.iter().enumerate() {
+                    let width = widths.get(column_index).copied().unwrap_or(1).max(1);
+                    let appearance =
+                        KucNodeFactory::table_text_appearance(typography, row_index == 0);
+                    let lines = host.grid_cell_line_count(&cell.text, &appearance, width as usize);
+                    max_cell_height = max_cell_height.max(table_cell_height(body_height, lines));
+                }
+                if cfg!(target_os = "windows") && max_cell_height == body_height.round() {
+                    /* WHY: 単行セルごとの丸め誤差だけを次の行へ繰り越す。 */
+                    remainder += f64::from(body_height - body_height.round());
+                    let correction = remainder.round();
+                    max_cell_height += correction as f32;
+                    remainder -= correction;
+                }
+                max_cell_height + TABLE_CELL_PAD_Y * (row.cells.len() as f32 + 1.0)
+            })
+            .collect()
     }
 
     pub(super) fn fullscreen_diagram_child(

@@ -8,6 +8,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+const ASSET_EVENT_TIMEOUT_SECS: u64 = 10;
+
 const SAMPLE_DIAGRAMS: &str = "katana/sample_diagrams.md";
 
 #[test]
@@ -20,12 +22,9 @@ fn katana_sample_diagrams_assets_finish_incrementally() -> Result<(), Box<dyn st
 
     storybook.update_scene(1280, 720)?;
     let pending_scene = storybook.scene.as_ref().ok_or("pending scene missing")?;
-    let pending_image_surface_count = pending_scene.image_surface_count;
-    assert!(
-        pending_scene.asset_request_count >= 2,
-        "KatanA sample diagrams must expose multiple pending visible assets"
-    );
+    assert!(pending_scene.asset_request_count >= 2);
     assert_eq!(0, pending_scene.loaded_asset_count);
+    let pending_image_surface_count = pending_scene.image_surface_count;
 
     let loaded_scene = wait_for_loaded_scene(&mut storybook)?;
     assert_eq!(0, loaded_scene.asset_request_count);
@@ -48,6 +47,28 @@ fn katana_sample_diagrams_assets_finish_incrementally() -> Result<(), Box<dyn st
 fn resized_loaded_diagram_scene_reuses_cached_artifacts_without_pending_reload()
 -> Result<(), Box<dyn std::error::Error>> {
     let render_count = Arc::new(AtomicUsize::new(0));
+    let mut storybook = resized_diagram_storybook(render_count.clone())?;
+    storybook.update_scene(1280, 720)?;
+    let loaded_scene = wait_for_loaded_scene(&mut storybook)?;
+    assert_eq!(0, loaded_scene.asset_request_count);
+    let first_render_count = render_count.load(Ordering::SeqCst);
+    assert!(
+        first_render_count > 0,
+        "test must render at least one diagram before validating resize reuse"
+    );
+
+    storybook.update_scene_for_refresh(1000, 720)?;
+    let resized_scene = storybook.scene.as_ref().ok_or("resized scene missing")?;
+
+    assert_eq!(0, resized_scene.asset_request_count);
+    assert!(resized_scene.loaded_asset_count > 0);
+    assert_eq!(first_render_count, render_count.load(Ordering::SeqCst));
+    Ok(())
+}
+
+fn resized_diagram_storybook(
+    render_count: Arc<AtomicUsize>,
+) -> Result<StorybookWindow, Box<dyn std::error::Error>> {
     let fixture = unique_markdown_fixture(
         "tmp/resize-cache-diagrams.md",
         "\
@@ -61,44 +82,21 @@ graph TD
   ResizeCacheC --> ResizeCacheD
 ```",
     )?;
-    let mut storybook = StorybookWindow::new(
+    Ok(StorybookWindow::new(
         StorybookArgs::default(),
         FixtureCatalog {
             fixtures: vec![fixture],
         },
         PreviewBuilder::with_diagram_engine(Arc::new(CountingDiagramEngine {
-            count: render_count.clone(),
+            count: render_count,
         })),
-    );
-    storybook.update_scene(1280, 720)?;
-    let loaded_scene = wait_for_loaded_scene(&mut storybook)?;
-    assert_eq!(0, loaded_scene.asset_request_count);
-    let first_render_count = render_count.load(Ordering::SeqCst);
-    assert!(
-        first_render_count > 0,
-        "test must render at least one diagram before validating resize reuse"
-    );
-
-    storybook.update_scene_for_refresh(1000, 720)?;
-    let resized_scene = storybook.scene.as_ref().ok_or("resized scene missing")?;
-
-    assert_eq!(
-        0, resized_scene.asset_request_count,
-        "resizing a fully loaded diagram scene must not show pending placeholders again"
-    );
-    assert!(resized_scene.loaded_asset_count > 0);
-    assert_eq!(
-        first_render_count,
-        render_count.load(Ordering::SeqCst),
-        "resize must reuse cached diagram artifacts instead of rendering them again"
-    );
-    Ok(())
+    ))
 }
 
 fn wait_for_loaded_scene(
     storybook: &mut StorybookWindow,
 ) -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(ASSET_EVENT_TIMEOUT_SECS);
     let mut changed_count = 0usize;
     let mut last_asset_request_count = usize::MAX;
     let mut last_loaded_asset_count = 0usize;

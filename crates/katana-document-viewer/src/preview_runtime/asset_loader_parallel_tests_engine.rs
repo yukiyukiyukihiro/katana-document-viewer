@@ -6,6 +6,8 @@ use crate::{
     PreviewOutputFactory,
 };
 use std::sync::{Arc, Condvar, Mutex};
+
+const PARALLEL_PROBE_WAIT_MILLIS: u64 = 200;
 use std::time::Duration;
 
 #[derive(Clone)]
@@ -90,9 +92,11 @@ impl ParallelProbeEngine {
         let result = self
             .state
             .condvar
-            .wait_timeout_while(counts, Duration::from_millis(200), |counts| {
-                counts.started < self.expected
-            })
+            .wait_timeout_while(
+                counts,
+                Duration::from_millis(PARALLEL_PROBE_WAIT_MILLIS),
+                |counts| counts.started < self.expected,
+            )
             .map_err(|_| "parallel probe lock poisoned".to_string())?;
         Ok(result.0)
     }
@@ -179,11 +183,11 @@ fn output_for(content: &str) -> Result<PreviewOutput, PreviewError> {
         },
         &PreviewConfig {
             viewport: ViewerViewport {
-                width: 640.0,
-                height: 480.0,
+                width: super::super::PREVIEW_CAPTURE_WIDTH,
+                height: super::super::PREVIEW_CAPTURE_HEIGHT,
             },
             ..PreviewConfig::default()
         },
-        320.0,
+        super::super::PREVIEW_NEAR_DIAGRAM_WIDTH,
     )
 }

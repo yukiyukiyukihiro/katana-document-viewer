@@ -44,14 +44,17 @@ pub(super) fn annotation_request<'a>(
     row_index: usize,
     column_index: usize,
 ) -> TableCellLinkMetadataRequest<'a> {
+    const PAGE_INDEX: usize = 1;
+    const LINK_X: u32 = 10;
+    const LINK_Y: u32 = 20;
     let row_height = table.row_height_with_widths(row_index, &[100]);
     TableCellLinkMetadataRequest {
         table,
         row_index,
         column_index,
-        page_index: 1,
-        x: 10,
-        y: 20,
+        page_index: PAGE_INDEX,
+        x: LINK_X,
+        y: LINK_Y,
         width: 100,
         row_height,
     }

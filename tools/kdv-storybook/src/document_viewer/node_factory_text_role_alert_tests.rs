@@ -6,6 +6,8 @@ use katana_document_viewer::{
 };
 use katana_ui_core::render_model::{UiDimension, UiNodeKind, UiTone};
 
+const RULE_HEIGHT: f32 = 34.0;
+
 #[test]
 fn structured_table_list_and_rule_nodes_use_typed_components() {
     let table = viewer_node(ViewerNodeKind::Table, "flat source must not create cells");
@@ -30,9 +32,13 @@ fn structured_table_list_and_rule_nodes_use_typed_components() {
             .viewer_node(&viewer_node(ViewerNodeKind::List, "- item"))
             .kind()
     );
-    let mut rule_node = viewer_node(ViewerNodeKind::Rule, "");
-    rule_node.rect.height = 34.0;
-    let rule = factory.viewer_node(&rule_node);
+    assert_rule_contract(&factory);
+}
+
+fn assert_rule_contract(factory: &KucNodeFactory<'_>) {
+    let mut node = viewer_node(ViewerNodeKind::Rule, "");
+    node.rect.height = RULE_HEIGHT;
+    let rule = factory.viewer_node(&node);
     assert_eq!(UiNodeKind::Divider, rule.kind());
     assert!(!has_style_class(&rule, "kdv-document-rule"));
     assert_eq!(UiDimension::Px(120), rule.props().common.width);
@@ -69,67 +75,77 @@ fn text_roles_cover_alert_and_footnote_nodes() {
         },
         "note. body ↩",
     ));
-    assert_eq!(UiNodeKind::Row, footnote.kind());
-    assert_eq!("list-marker", footnote.children()[0].props().text.role);
-    assert_eq!("footnote", footnote.children()[1].props().text.role);
-    assert_eq!("body ↩", footnote.children()[1].props().label);
+    assert_footnote_contract(&footnote);
     let alert = factory.viewer_node(&viewer_node(
         ViewerNodeKind::Alert {
             label: "TIP".to_string(),
         },
         "TIP: body",
     ));
+    assert_alert_tip(&alert);
+}
+
+fn assert_alert_tip(alert: &katana_ui_core::render_model::UiNode) {
     assert_eq!("alert", alert.props().text.role);
     assert_eq!("Tip\nbody", alert.props().label);
-    assert!(!has_style_class(&alert, "kdv-alert-tip"));
+    assert!(!has_style_class(alert, "kdv-alert-tip"));
     assert_eq!(UiTone::Success, alert.props().severity);
     assert_eq!("alert-tip", alert.props().common.border.color_token);
+}
+
+fn assert_footnote_contract(footnote: &katana_ui_core::render_model::UiNode) {
+    assert_eq!(UiNodeKind::Row, footnote.kind());
+    assert_eq!("list-marker", footnote.children()[0].props().text.role);
+    assert_eq!("footnote", footnote.children()[1].props().text.role);
+    assert_eq!("body ↩", footnote.children()[1].props().label);
 }
 
 #[test]
 fn alert_nodes_normalize_gfm_kind_labels() {
     let factory = KucNodeFactory::new(&[], 120);
-    assert_alert_contract(
-        &factory,
+    for &(kind, text, label, color, tone) in ALERT_CASES {
+        assert_alert_contract(&factory, kind, text, label, color, tone);
+    }
+}
+
+type AlertCase<'a> = (&'a str, &'a str, &'a str, &'a str, UiTone);
+const ALERT_CASES: &[AlertCase<'_>] = &[
+    (
         "note",
         "note: body",
         "Note\nbody",
         "alert-note",
         UiTone::Accent,
-    );
-    assert_alert_contract(
-        &factory,
+    ),
+    (
         "tip",
         "TIP: body",
         "Tip\nbody",
         "alert-tip",
         UiTone::Success,
-    );
-    assert_alert_contract(
-        &factory,
+    ),
+    (
         "important",
         "important: body",
         "Important\nbody",
         "alert-important",
         UiTone::Accent,
-    );
-    assert_alert_contract(
-        &factory,
+    ),
+    (
         "warning",
         "Warning: body",
         "Warning\nbody",
         "alert-warning",
         UiTone::Warning,
-    );
-    assert_alert_contract(
-        &factory,
+    ),
+    (
         "caution",
         "CAUTION: body",
         "Caution\nbody",
         "alert-caution",
         UiTone::Danger,
-    );
-}
+    ),
+];
 
 fn assert_alert_contract(
     factory: &KucNodeFactory<'_>,

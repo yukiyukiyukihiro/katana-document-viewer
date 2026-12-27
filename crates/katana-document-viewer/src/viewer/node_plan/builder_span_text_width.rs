@@ -18,6 +18,7 @@ const LINE_HEIGHT_RATIO: f32 = 1.45;
 const BUFFER_HEIGHT_SCALE: f32 = 1.8;
 const REGULAR_WEIGHT: u16 = 400;
 const BOLD_WEIGHT: u16 = 700;
+const WHITE_PIXEL_CHANNEL: u8 = 255;
 const COMPACT_WHITESPACE_WIDTH_FACTOR: f32 = 0.30;
 const PRESERVED_WHITESPACE_WIDTH_FACTOR: f32 = 0.58;
 
@@ -87,7 +88,12 @@ fn measured_raster_width(
     let mut max_width = 0.0f32;
     buffer.draw(
         swash_cache,
-        Color::rgba(255, 255, 255, 255),
+        Color::rgba(
+            WHITE_PIXEL_CHANNEL,
+            WHITE_PIXEL_CHANNEL,
+            WHITE_PIXEL_CHANNEL,
+            WHITE_PIXEL_CHANNEL,
+        ),
         |left, _, _, _, color| {
             if color.a() == 0 {
                 return;

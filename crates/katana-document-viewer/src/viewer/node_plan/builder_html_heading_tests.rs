@@ -12,7 +12,7 @@ fn planner_keeps_aligned_html_heading_height_for_viewer_surface() {
             r#"<h1 align="center">KatanA Desktop</h1>"#,
             Vec::new(),
         )],
-        14,
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
     );
 
     let plan = ViewerNodePlanner::create(&input, 0.0);
@@ -44,7 +44,7 @@ fn planner_keeps_paragraph_wrapped_html_heading_height_for_viewer_surface() {
             r#"<h1 align="center">KatanA Desktop</h1>"#,
             Vec::new(),
         )],
-        14,
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
     );
 
     let plan = ViewerNodePlanner::create(&input, 0.0);
@@ -63,7 +63,7 @@ fn planner_keeps_raw_block_html_heading_height_for_viewer_surface() {
             r#"<h1 align="center">KatanA Desktop</h1>"#,
             Vec::new(),
         )],
-        14,
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
     );
 
     let plan = ViewerNodePlanner::create(&input, 0.0);
@@ -93,7 +93,7 @@ fn html_heading_followed_by_paragraph() -> crate::ViewerInput {
                 )],
             ),
         ],
-        14,
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
     )
 }
 
