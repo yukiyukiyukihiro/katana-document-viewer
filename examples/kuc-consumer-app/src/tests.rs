@@ -1,8 +1,11 @@
 use super::ConsumerApp;
+#[path = "tab_events.rs"]
+mod tab_events;
 use katana_ui_core::render_model::{UiNodeKind, UiScrollAreaAxis, UiSplitPaneAxis};
 use katana_ui_core::widget::molecules::{
     CloseableTabContextCommand, CloseableTabId, CloseableTabStripEvent,
 };
+use tab_events::{assert_tab_events, change_tab_group};
 
 #[test]
 fn consumer_app_builds_tree_from_kuc_public_api() {
@@ -20,6 +23,10 @@ fn consumer_app_builds_tree_from_kuc_public_api() {
         UiScrollAreaAxis::Vertical,
         navigation.props().scroll_area.axis
     );
+    assert_content_panel(content);
+}
+
+fn assert_content_panel(content: &katana_ui_core::render_model::UiNode) {
     assert_eq!(UiNodeKind::Column, content.kind());
     assert_eq!(4, content.children().len());
     assert_eq!(UiNodeKind::CloseableTabStrip, content.children()[0].kind());
@@ -71,35 +78,18 @@ fn consumer_app_handles_input_textarea_scroll_split_and_tabs() {
     assert_eq!((0, 96), app.navigation_scroll_offset());
     assert_eq!(36, app.split_ratio());
     assert_eq!(Some(&CloseableTabId::new("preview")), app.active_tab_id());
-    assert_eq!(
-        vec![CloseableTabStripEvent::TabAdded {
-            tab_id: CloseableTabId::new("preview")
-        }],
-        added
-    );
-    assert_eq!(
-        vec![CloseableTabStripEvent::TabClosed {
-            tab_id: CloseableTabId::new("editor")
-        }],
-        closed
-    );
+    assert_tab_events(added, closed);
 }
 
 #[test]
 fn consumer_app_handles_workspace_tab_bulk_actions() {
-    let mut right_app = ConsumerApp::new();
-    right_app.add_tab("preview", "Preview");
-    right_app.add_tab("logs", "Logs");
+    let mut right_app = workspace_tabs();
     let closed_right = right_app.close_tabs_to_right("preview");
 
-    let mut left_app = ConsumerApp::new();
-    left_app.add_tab("preview", "Preview");
-    left_app.add_tab("logs", "Logs");
+    let mut left_app = workspace_tabs();
     let closed_left = left_app.close_tabs_to_left("logs");
 
-    let mut others_app = ConsumerApp::new();
-    others_app.add_tab("preview", "Preview");
-    others_app.add_tab("logs", "Logs");
+    let mut others_app = workspace_tabs();
     let closed_others = others_app.close_other_tabs("preview");
 
     let mut all_app = ConsumerApp::new();
@@ -116,6 +106,15 @@ fn consumer_app_handles_workspace_tab_bulk_actions() {
     assert_eq!(2, closed_others.len());
     assert_eq!(2, closed_all.len());
     assert_eq!(3, right_app.tab_count());
+    assert_remaining_tabs(right_app, left_app, others_app, all_app);
+}
+
+fn assert_remaining_tabs(
+    right_app: ConsumerApp,
+    left_app: ConsumerApp,
+    others_app: ConsumerApp,
+    all_app: ConsumerApp,
+) {
     assert_eq!(2, left_app.tab_count());
     assert_eq!(2, others_app.tab_count());
     assert_eq!(1, all_app.tab_count());
@@ -153,44 +152,14 @@ fn consumer_app_observes_tab_pin_and_group_events() {
     let mut app = ConsumerApp::new();
     app.add_tab("preview", "Preview");
 
-    let pinned = app.pin_tab("preview");
-    let unpinned = app.unpin_tab("preview");
-    let existing_group = app.move_tab_to_existing_group("preview", "source");
-    let new_group = app.move_tab_to_new_group("preview", "review", "Review");
-
-    assert_eq!(
-        vec![CloseableTabStripEvent::TabPinChanged {
-            tab_id: CloseableTabId::new("preview"),
-            pinned: true
-        }],
-        pinned
-    );
-    assert_eq!(
-        vec![CloseableTabStripEvent::TabPinChanged {
-            tab_id: CloseableTabId::new("preview"),
-            pinned: false
-        }],
-        unpinned
-    );
-    assert_eq!(
-        vec![CloseableTabStripEvent::TabGroupChanged {
-            tab_id: CloseableTabId::new("preview"),
-            group_id: Some("source".into())
-        }],
-        existing_group
-    );
-    assert_eq!(
-        vec![
-            CloseableTabStripEvent::GroupCreated {
-                group_id: "review".into()
-            },
-            CloseableTabStripEvent::TabGroupChanged {
-                tab_id: CloseableTabId::new("preview"),
-                group_id: Some("review".into())
-            }
-        ],
-        new_group
-    );
+    change_tab_group(&mut app);
     assert!(!app.tab_pinned("preview"));
     assert_eq!(Some(&"review".into()), app.tab_group_id("preview"));
+}
+
+fn workspace_tabs() -> ConsumerApp {
+    let mut app = ConsumerApp::new();
+    app.add_tab("preview", "Preview");
+    app.add_tab("logs", "Logs");
+    app
 }

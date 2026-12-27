@@ -2,6 +2,11 @@ use super::office_preflight::{OfficePreflightError, OfficePreflightSupport};
 
 const SIGNATURE: &[u8; 4] = b"PK\x05\x06";
 const RECORD_BYTES: usize = 22;
+const DISK_OFFSET: usize = 4;
+const CENTRAL_DISK_OFFSET: usize = 6;
+const DISK_ENTRIES_OFFSET: usize = 8;
+const TOTAL_ENTRIES_OFFSET: usize = 10;
+const COMMENT_LENGTH_OFFSET: usize = 20;
 
 pub(super) struct EndOfCentralDirectory;
 
@@ -11,10 +16,15 @@ impl EndOfCentralDirectory {
             return Err(Self::invalid("end of central directory is missing"));
         };
         let record = &bytes[start..start + RECORD_BYTES];
-        let disk = u16::from_le_bytes([record[4], record[5]]);
-        let central_disk = u16::from_le_bytes([record[6], record[7]]);
-        let disk_entries = u16::from_le_bytes([record[8], record[9]]);
-        let total_entries = u16::from_le_bytes([record[10], record[11]]);
+        let disk = u16::from_le_bytes([record[DISK_OFFSET], record[DISK_OFFSET + 1]]);
+        let central_disk =
+            u16::from_le_bytes([record[CENTRAL_DISK_OFFSET], record[CENTRAL_DISK_OFFSET + 1]]);
+        let disk_entries =
+            u16::from_le_bytes([record[DISK_ENTRIES_OFFSET], record[DISK_ENTRIES_OFFSET + 1]]);
+        let total_entries = u16::from_le_bytes([
+            record[TOTAL_ENTRIES_OFFSET],
+            record[TOTAL_ENTRIES_OFFSET + 1],
+        ]);
         if disk != 0 || central_disk != 0 || disk_entries != total_entries {
             return Err(Self::invalid("multi-disk ZIP archives are unsupported"));
         }
@@ -35,7 +45,10 @@ impl EndOfCentralDirectory {
         let Some(record) = bytes.get(start..start.saturating_add(RECORD_BYTES)) else {
             return false;
         };
-        let comment_length = usize::from(u16::from_le_bytes([record[20], record[21]]));
+        let comment_length = usize::from(u16::from_le_bytes([
+            record[COMMENT_LENGTH_OFFSET],
+            record[COMMENT_LENGTH_OFFSET + 1],
+        ]));
         start
             .saturating_add(RECORD_BYTES)
             .saturating_add(comment_length)

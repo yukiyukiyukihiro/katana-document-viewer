@@ -172,7 +172,8 @@ impl SurfaceTableBlock {
     }
 
     pub(crate) fn font_size(&self) -> f32 {
-        22.0 * self.typography.code_scale()
+        const TABLE_FONT_SIZE: f32 = 22.0;
+        TABLE_FONT_SIZE * self.typography.code_scale()
     }
 
     pub(crate) fn apply_typography(&mut self, typography: SurfaceTypographyConfig) {

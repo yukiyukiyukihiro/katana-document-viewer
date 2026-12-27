@@ -6,6 +6,22 @@ use katana_markdown_model::DiagramKind;
 use std::path::Path;
 
 #[test]
+fn poisoned_diagram_cache_rejects_access_without_affecting_other_caches() {
+    let memory = Mutex::new(DiagramCacheMap::new());
+    let interrupted = std::panic::catch_unwind(|| {
+        let _guard = memory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        std::panic::resume_unwind(Box::new("interrupted diagram cache write"));
+    });
+    assert!(interrupted.is_err());
+    assert!(memory.is_poisoned());
+    assert!(lock_memory(&memory).is_none());
+    let other = Mutex::new(DiagramCacheMap::new());
+    assert!(lock_memory(&other).is_some());
+}
+
+#[test]
 fn source_key_normalizes_line_endings() {
     let crlf = PreviewDiagramAssetCache::source_key(&DiagramKind::Mermaid, "graph\r\nA --> B\rC");
     let normalized =

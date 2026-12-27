@@ -2,7 +2,12 @@ use super::{mapping::materialized_cell_content, test_support::sample_materialize
 use crate::{SpreadsheetBorderSideArtifact, SpreadsheetCoordinate};
 use katana_ui_core::render_model::UiGridBorderLineStyle;
 
-fn color(bytes: [u8; 3]) -> String {
+const RGB_CHANNEL_COUNT: usize = 3;
+const BORDER_RED: u8 = 0x11;
+const BORDER_GREEN: u8 = 0x33;
+const BORDER_BLUE: u8 = 0x55;
+
+fn color(bytes: [u8; RGB_CHANNEL_COUNT]) -> String {
     format!("#{:02X}{:02X}{:02X}", bytes[0], bytes[1], bytes[2])
 }
 
@@ -90,7 +95,7 @@ fn assert_left_border_line_styles(cases: &[(&str, UiGridBorderLineStyle)]) {
         let mut cell = sample_materialized_cell(SpreadsheetCoordinate::new(2, 2));
         cell.borders.left = Some(SpreadsheetBorderSideArtifact {
             style: style.to_owned(),
-            color: Some(color([0x11, 0x33, 0x55])),
+            color: Some(color([BORDER_RED, BORDER_GREEN, BORDER_BLUE])),
         });
 
         let content = materialized_cell_content(cell);

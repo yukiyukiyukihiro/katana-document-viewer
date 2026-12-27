@@ -1,4 +1,6 @@
 use super::*;
+const TEST_VIEWPORT_WIDTH: u32 = 640;
+const TEST_VIEWPORT_HEIGHT: u32 = 480;
 use crate::OfficeWorkerConfig;
 use std::path::Path;
 
@@ -43,6 +45,9 @@ fn xlsx_source() -> Result<ViewerSource, Box<dyn std::error::Error>> {
 
 fn xlsx_config() -> Result<DocumentSessionConfig, Box<dyn std::error::Error>> {
     let worker = crate::multi_format::test_worker_path::worker_binary_path()?;
-    Ok(DocumentSessionConfig::new(DocumentViewport::new(640, 480))
-        .office_worker(OfficeWorkerConfig::new(worker)))
+    Ok(DocumentSessionConfig::new(DocumentViewport::new(
+        TEST_VIEWPORT_WIDTH,
+        TEST_VIEWPORT_HEIGHT,
+    ))
+    .office_worker(OfficeWorkerConfig::new(worker)))
 }

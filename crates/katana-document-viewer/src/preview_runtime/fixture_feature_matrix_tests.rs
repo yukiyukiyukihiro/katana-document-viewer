@@ -5,6 +5,8 @@ use crate::{
 };
 
 const CONTENT_HEIGHT: f32 = 20_000.0;
+const FEATURE_MATRIX_VIEWPORT_WIDTH: f32 = 1024.0;
+const FEATURE_MATRIX_CONTENT_HEIGHT: f32 = 20_000.0;
 const NO_COLOR: [u8; 4] = [0, 0, 0, 0];
 
 #[test]
@@ -114,8 +116,8 @@ fn plan_for(
 fn config() -> PreviewConfig {
     PreviewConfig {
         viewport: ViewerViewport {
-            width: 1024.0,
-            height: 20_000.0,
+            width: FEATURE_MATRIX_VIEWPORT_WIDTH,
+            height: FEATURE_MATRIX_CONTENT_HEIGHT,
         },
         ..PreviewConfig::default()
     }

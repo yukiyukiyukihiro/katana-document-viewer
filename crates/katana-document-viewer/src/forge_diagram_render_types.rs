@@ -9,8 +9,9 @@ pub struct DiagramRenderCacheOptions {
 
 impl Default for DiagramRenderCacheOptions {
     fn default() -> Self {
+        const DEFAULT_RENDER_DPI: u32 = 96;
         Self {
-            dpi: 96,
+            dpi: DEFAULT_RENDER_DPI,
             renderer_options: "default".to_string(),
         }
     }

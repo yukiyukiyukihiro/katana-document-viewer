@@ -42,13 +42,18 @@ fn assert_vertical_alignments() -> TestResult {
 }
 
 fn surface() -> Result<SpreadsheetGridSurface, DocumentSurfaceError> {
-    SpreadsheetGridSurface::new(&sample_sheet(), DocumentViewport::new(100, 40))
+    const VIEWPORT_WIDTH: u32 = 100;
+    const VIEWPORT_HEIGHT: u32 = 40;
+    SpreadsheetGridSurface::new(
+        &sample_sheet(),
+        DocumentViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT),
+    )
 }
 
 fn horizontal_cases() -> [(
     SpreadsheetHorizontalAlignment,
     DocumentGridHorizontalAlignment,
-); 8] {
+); HORIZONTAL_CASE_COUNT] {
     use DocumentGridHorizontalAlignment as Target;
     use SpreadsheetHorizontalAlignment as Source;
     [
@@ -63,7 +68,11 @@ fn horizontal_cases() -> [(
     ]
 }
 
-fn vertical_cases() -> [(SpreadsheetVerticalAlignment, DocumentGridVerticalAlignment); 5] {
+const HORIZONTAL_CASE_COUNT: usize = 8;
+const VERTICAL_CASE_COUNT: usize = 5;
+
+fn vertical_cases()
+-> [(SpreadsheetVerticalAlignment, DocumentGridVerticalAlignment); VERTICAL_CASE_COUNT] {
     use DocumentGridVerticalAlignment as Target;
     use SpreadsheetVerticalAlignment as Source;
     [

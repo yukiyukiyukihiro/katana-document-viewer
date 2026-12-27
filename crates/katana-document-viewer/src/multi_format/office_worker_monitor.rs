@@ -43,7 +43,7 @@ impl MacOsMemoryMonitor {
         use std::sync::atomic::Ordering;
 
         self.stop.store(true, Ordering::Release);
-        // park前の通知もtokenとして保持し、停止時にpoll周期を待たない。
+        /* WHY: park前の通知もtokenとして保持し、停止時にpoll周期を待たない。 */
         self.worker.thread().unpark();
         let _ = self.worker.join();
         self.exceeded.load(Ordering::Acquire)

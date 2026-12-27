@@ -92,7 +92,9 @@ fn source(html: &str) -> Result<HtmlBrowserSource, katana_render_runtime::HtmlBr
 }
 
 fn viewport() -> Result<HtmlBrowserViewport, katana_render_runtime::HtmlBrowserError> {
-    HtmlBrowserViewport::new(320, 240, 1.0)
+    const TEST_VIEWPORT_WIDTH: u32 = 320;
+    const TEST_VIEWPORT_HEIGHT: u32 = 240;
+    HtmlBrowserViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT, 1.0)
 }
 
 fn assert_frame(update: Option<BrowserSessionUpdate>) -> TestResult {

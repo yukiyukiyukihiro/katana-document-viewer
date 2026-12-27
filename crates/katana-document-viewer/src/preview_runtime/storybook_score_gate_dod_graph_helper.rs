@@ -2,7 +2,6 @@ use std::{
     ffi::OsStr,
     io,
     path::{Component, Path, PathBuf},
-    process::Command,
 };
 
 pub(super) fn canonical_dod_source_paths(root: &Path) -> Result<Vec<PathBuf>, io::Error> {
@@ -14,7 +13,7 @@ pub(super) fn run_graph_with(
     program: &OsStr,
     prefix: &[std::ffi::OsString],
 ) -> Result<Vec<PathBuf>, io::Error> {
-    let output = Command::new(program)
+    let output = crate::system::ProcessService::create_command(program)
         .args(prefix)
         .arg(root.join("scripts/release/dod_source_graph.py"))
         .arg("--root")

@@ -77,11 +77,12 @@ impl SurfaceCodeHighlighter {
 }
 
 fn span_style(style: Style) -> SurfaceTextStyle {
+    const OPAQUE_ALPHA: u8 = 255;
     if style.foreground.a == 0
         || (style.foreground.r == 0
             && style.foreground.g == 0
             && style.foreground.b == 0
-            && style.foreground.a == 255)
+            && style.foreground.a == OPAQUE_ALPHA)
     {
         return SurfaceTextStyle::default().monospace();
     }

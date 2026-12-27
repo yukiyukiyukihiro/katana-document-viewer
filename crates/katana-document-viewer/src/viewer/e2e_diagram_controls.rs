@@ -1,6 +1,11 @@
 use super::*;
 
 const PAN_DELTA: ViewerVector = ViewerVector { x: 640.0, y: 32.0 };
+const PAN_REQUIREMENT_COUNT: usize = 6;
+const ZOOM_REQUIREMENT_COUNT: usize = 3;
+const ZOOM_IN_MULTIPLIER: f32 = 1.25;
+const ZOOM_OUT_MULTIPLIER: f32 = 0.75;
+const TRACKPAD_ZOOM_MULTIPLIER: f32 = 1.1;
 
 pub(super) fn supported_diagram_controls(target: &ViewerTarget) -> Vec<DiagramControlRequirement> {
     let mut controls = Vec::new();
@@ -76,7 +81,7 @@ fn push_help_control(controls: &mut Vec<DiagramControlRequirement>, target: &Vie
     }
 }
 
-fn pan_requirements() -> [(DiagramPanSource, DiagramControlRequirement); 6] {
+fn pan_requirements() -> [(DiagramPanSource, DiagramControlRequirement); PAN_REQUIREMENT_COUNT] {
     [
         (DiagramPanSource::ButtonUp, DiagramControlRequirement::PanUp),
         (
@@ -99,21 +104,22 @@ fn pan_requirements() -> [(DiagramPanSource, DiagramControlRequirement); 6] {
     ]
 }
 
-fn zoom_requirements() -> [(DiagramZoomSource, f32, DiagramControlRequirement); 3] {
+fn zoom_requirements()
+-> [(DiagramZoomSource, f32, DiagramControlRequirement); ZOOM_REQUIREMENT_COUNT] {
     [
         (
             DiagramZoomSource::ButtonIn,
-            1.25,
+            ZOOM_IN_MULTIPLIER,
             DiagramControlRequirement::ZoomIn,
         ),
         (
             DiagramZoomSource::ButtonOut,
-            0.75,
+            ZOOM_OUT_MULTIPLIER,
             DiagramControlRequirement::ZoomOut,
         ),
         (
             DiagramZoomSource::Trackpad,
-            1.1,
+            TRACKPAD_ZOOM_MULTIPLIER,
             DiagramControlRequirement::TrackpadZoom,
         ),
     ]
@@ -126,7 +132,7 @@ fn fullscreen_open(target: &ViewerTarget) -> DiagramControlCommand {
 fn zoom_in(target: &ViewerTarget) -> DiagramControlCommand {
     DiagramControlCommand::Zoom(DiagramZoomCommand {
         target: target.clone(),
-        multiplier: 1.25,
+        multiplier: ZOOM_IN_MULTIPLIER,
         source: DiagramZoomSource::ButtonIn,
     })
 }

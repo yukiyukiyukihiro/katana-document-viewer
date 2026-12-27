@@ -74,7 +74,7 @@ fn parses_tag_styles_and_all_supported_declaration_effects() {
 
 #[test]
 fn accepts_named_and_rgb_colors_and_rejects_invalid_colors() {
-    assert_named_colors();
+    color_tests::assert_named_colors();
     assert_eq!(
         Some([1, 2, 3, 255]),
         HtmlStyleProperties::from_fragment(r#"<span style="color: rgb(1, 2, 3)">x</span>"#)
@@ -99,24 +99,6 @@ fn accepts_named_and_rgb_colors_and_rejects_invalid_colors() {
 
 #[path = "html_style_color_tests.rs"]
 mod color_tests;
-
-fn assert_named_colors() {
-    for (name, expected) in [
-        ("black", [0, 0, 0, 255]),
-        ("white", [255, 255, 255, 255]),
-        ("red", [255, 0, 0, 255]),
-        ("green", [0, 128, 0, 255]),
-        ("blue", [0, 0, 255, 255]),
-        ("gray", [128, 128, 128, 255]),
-        ("grey", [128, 128, 128, 255]),
-    ] {
-        assert_eq!(
-            Some(expected),
-            HtmlStyleProperties::from_fragment(&format!(r#"<span style="color: {name}">x</span>"#))
-                .color_rgba
-        );
-    }
-}
 
 #[test]
 fn handles_unquoted_and_malformed_style_attributes() {

@@ -25,7 +25,7 @@ impl PayloadCodec {
     ) -> Result<Vec<u8>, PersistentCacheError> {
         let json = serde_json::to_vec(metadata).map_err(|_| PersistentCacheError::Corrupt)?;
         validate_lengths(json.len(), payload.len())?;
-        let mut bytes = Vec::with_capacity(8 + json.len() + payload.len());
+        let mut bytes = Vec::with_capacity(PREFIX_BYTES as usize + json.len() + payload.len());
         bytes.extend_from_slice(&(json.len() as u64).to_le_bytes());
         bytes.extend_from_slice(&json);
         bytes.extend_from_slice(payload);
@@ -35,7 +35,9 @@ impl PayloadCodec {
     pub(super) fn decode<T: DeserializeOwned>(
         bytes: &[u8],
     ) -> Result<(T, &[u8]), PersistentCacheError> {
-        let prefix = bytes.get(..8).ok_or(PersistentCacheError::Corrupt)?;
+        let prefix = bytes
+            .get(..PREFIX_BYTES as usize)
+            .ok_or(PersistentCacheError::Corrupt)?;
         let length = u64::from_le_bytes(
             prefix
                 .try_into()
@@ -43,9 +45,11 @@ impl PayloadCodec {
         );
         let end = usize::try_from(length)
             .ok()
-            .and_then(|n| n.checked_add(8))
+            .and_then(|n| n.checked_add(PREFIX_BYTES as usize))
             .ok_or(PersistentCacheError::Corrupt)?;
-        let metadata = bytes.get(8..end).ok_or(PersistentCacheError::Corrupt)?;
+        let metadata = bytes
+            .get(PREFIX_BYTES as usize..end)
+            .ok_or(PersistentCacheError::Corrupt)?;
         if metadata.len() > MAX_METADATA_BYTES {
             return Err(PersistentCacheError::Capacity);
         }

@@ -112,29 +112,25 @@ fn worker_error_helpers_remain_typed() {
 }
 
 #[test]
-fn completed_conversion_returns_pdf_and_rejects_crashes() {
+fn completed_conversion_returns_pdf_and_rejects_crashes() -> Result<(), Box<dyn std::error::Error>>
+{
     let config = OfficeWorkerConfig::new(PathBuf::from("worker"));
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        assert!(std::fs::write(workspace.path().join(OUTPUT_NAME), b"%PDF-1.7").is_ok());
-        let response = OfficeWorkerResponse::Completed {
-            warnings: vec!["fallback".to_owned()],
-        };
-        let output = complete_conversion(workspace.path(), Some(0), response, &config);
-        assert!(output.is_ok());
-        if let Ok(output) = output {
-            assert_eq!(b"%PDF-1.7", output.pdf.as_slice());
-            assert_eq!(vec!["fallback".to_owned()], output.warnings);
-        }
-        let response = OfficeWorkerResponse::Completed {
-            warnings: Vec::new(),
-        };
-        assert!(matches!(
-            complete_conversion(workspace.path(), Some(9), response, &config),
-            Err(OfficeWorkerError::WorkerCrashed { status: Some(9) })
-        ));
-    }
+    let workspace = tempfile::tempdir()?;
+    assert!(std::fs::write(workspace.path().join(OUTPUT_NAME), b"%PDF-1.7").is_ok());
+    let response = OfficeWorkerResponse::Completed {
+        warnings: vec!["fallback".to_owned()],
+    };
+    let output = complete_conversion(workspace.path(), Some(0), response, &config)?;
+    assert_eq!(b"%PDF-1.7", output.pdf.as_slice());
+    assert_eq!(vec!["fallback".to_owned()], output.warnings);
+    let response = OfficeWorkerResponse::Completed {
+        warnings: Vec::new(),
+    };
+    assert!(matches!(
+        complete_conversion(workspace.path(), Some(9), response, &config),
+        Err(OfficeWorkerError::WorkerCrashed { status: Some(9) })
+    ));
+    Ok(())
 }
 
 #[test]

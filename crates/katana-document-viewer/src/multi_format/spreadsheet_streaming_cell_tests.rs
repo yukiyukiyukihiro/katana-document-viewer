@@ -6,9 +6,10 @@ use crate::multi_format::spreadsheet_streaming_cells::StreamingCellMaterializer;
 use crate::multi_format::{SpreadsheetCellValue, SpreadsheetCoordinate};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+const TEST_COLUMN_COUNT: usize = 6;
 
 fn coordinates() -> Vec<SpreadsheetCoordinate> {
-    (0..6)
+    (0..TEST_COLUMN_COUNT)
         .map(|column| SpreadsheetCoordinate::new(0, column))
         .collect()
 }

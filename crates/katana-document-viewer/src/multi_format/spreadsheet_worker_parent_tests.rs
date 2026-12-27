@@ -6,6 +6,9 @@ use crate::multi_format::{
 };
 use std::path::{Path, PathBuf};
 
+const TRACE_SESSION_ID: u64 = 42;
+const TRACE_CORRELATION: u64 = 0x0123_4567_89ab_cdef;
+
 #[test]
 fn response_decoders_accept_expected_states() {
     let sheets = Vec::new();
@@ -99,10 +102,10 @@ fn debug_output_is_covered_with_the_isolated_worker() -> Result<(), Box<dyn std:
 }
 
 fn assert_trace_scope(session: &mut SpreadsheetViewerSession) {
-    session.trace_session = Some((42, 0x0123_4567_89ab_cdef));
+    session.trace_session = Some((TRACE_SESSION_ID, TRACE_CORRELATION));
     let _trace_scope = session.trace_scope();
     assert_eq!(
-        Some((42, 0x0123_4567_89ab_cdef)),
+        Some((TRACE_SESSION_ID, TRACE_CORRELATION)),
         DebugTrace::current_session()
     );
 }

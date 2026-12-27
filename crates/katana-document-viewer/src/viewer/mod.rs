@@ -19,6 +19,23 @@ mod state;
 mod toc;
 mod types;
 
+pub(crate) const VIEWER_RGBA_CHANNEL_COUNT: usize = 4;
+pub(crate) const VIEWER_HEADING_LEVEL_COUNT: usize = 6;
+pub(crate) const VIEWER_LAST_HEADING_INDEX: u8 = 5;
+pub(crate) const VIEWER_GRID_ROW_COUNT: usize = 3;
+#[cfg(test)]
+pub(crate) const VIEWER_CAPTURE_WIDTH: f32 = 640.0;
+#[cfg(test)]
+pub(crate) const VIEWER_CAPTURE_HEIGHT: f32 = 320.0;
+#[cfg(test)]
+pub(crate) const VIEWER_WIDE_VIEWPORT_WIDTH: f32 = 1280.0;
+#[cfg(test)]
+pub(crate) const VIEWER_WIDE_VIEWPORT_HEIGHT: f32 = 720.0;
+#[cfg(test)]
+pub(crate) const VIEWER_DEFAULT_FONT_SIZE: u16 = 14;
+#[cfg(test)]
+pub(crate) const VIEWER_TEST_TEXT_FONT_SIZE: u16 = 24;
+
 pub use artifact_search::ViewerArtifactSearchResolver;
 pub use asset::{
     ViewerAssetLoadPriority, ViewerAssetLoadRequest, ViewerAssetLoadResult, ViewerAssetPipeline,

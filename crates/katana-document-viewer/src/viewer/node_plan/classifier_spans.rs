@@ -174,7 +174,8 @@ fn strip_heading_marker_text(text: &str) -> String {
     if hash_count == 0 {
         return trimmed.to_string();
     }
-    if !(1..=6).contains(&hash_count) {
+    const MAX_HEADING_LEVEL: usize = 6;
+    if !(1..=MAX_HEADING_LEVEL).contains(&hash_count) {
         return text.to_string();
     }
     let after_marker = &trimmed[hash_count..];

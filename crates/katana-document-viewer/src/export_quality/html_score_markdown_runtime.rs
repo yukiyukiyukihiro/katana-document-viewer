@@ -77,9 +77,11 @@ fn rendered_diagram_figure(html: &str, kind: &str) -> bool {
     RenderedSvgHtmlQuality::has_rendered_svg(&after_figure[..figure_end])
 }
 
+const FENCE_MARKER_LENGTH: usize = 3;
+
 fn raw_fence_line_language(line: &str) -> Option<&str> {
     let marker_start = line.find("```").or_else(|| line.find("~~~"))?;
-    let info = &line[marker_start + 3..];
+    let info = &line[marker_start + FENCE_MARKER_LENGTH..];
     info.split_whitespace().next()
 }
 

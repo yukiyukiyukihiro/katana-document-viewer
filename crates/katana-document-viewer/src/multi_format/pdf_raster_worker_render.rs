@@ -1,3 +1,4 @@
+use super::super::pdf_raster_worker_protocol::RGBA_CHANNELS;
 use super::{BinaryDocumentSource, Failure, PdfRasterRequest, PdfRasterResponse, WorkerArguments};
 use crate::multi_format::{PdfPageRenderRequest, PdfViewerLimits, PdfViewerSession};
 
@@ -11,7 +12,7 @@ pub(super) fn render_and_write(
     let output_limit = request.max_rgba_bytes.min(
         PdfViewerLimits::strict()
             .max_render_pixels
-            .saturating_mul(4),
+            .saturating_mul(RGBA_CHANNELS),
     );
     ensure_output_limit(rgba_bytes, output_limit)?;
     write_rgba(&arguments.workspace, &rendered.surface.rgba)?;

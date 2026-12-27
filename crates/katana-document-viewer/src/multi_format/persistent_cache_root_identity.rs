@@ -1,5 +1,7 @@
 use super::PersistentCacheError;
 use std::{fs::File, path::Path, sync::Arc};
+#[cfg(windows)]
+const FILE_ID_BYTES: usize = 16;
 
 #[derive(Debug, Clone)]
 pub(super) struct DirectoryIdentity {
@@ -42,13 +44,13 @@ fn identity(file: &File) -> std::io::Result<(u64, u64)> {
 }
 
 #[cfg(windows)]
-fn identity(file: &File) -> std::io::Result<(u64, [u8; 16])> {
+fn identity(file: &File) -> std::io::Result<(u64, [u8; FILE_ID_BYTES])> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Storage::FileSystem::{
         FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
     };
     let mut info = FILE_ID_INFO::default();
-    // ReFSの128bit識別子も保持し、異なるdirectoryを同一実体と判定しない。
+    /* WHY: ReFSの128bit識別子も保持し、異なるdirectoryを同一実体と判定しない。 */
     let success = unsafe {
         GetFileInformationByHandleEx(
             file.as_raw_handle(),

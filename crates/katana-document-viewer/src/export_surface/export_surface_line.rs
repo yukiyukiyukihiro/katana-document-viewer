@@ -24,7 +24,9 @@ impl SurfaceTypographyConfig {
     }
 
     pub(crate) fn from_body_font_size(body_font_size: f32) -> Self {
-        let code_font_size = (body_font_size - 2.0).max(10.0);
+        const CODE_FONT_SIZE_OFFSET: f32 = 2.0;
+        const MIN_CODE_FONT_SIZE: f32 = 10.0;
+        let code_font_size = (body_font_size - CODE_FONT_SIZE_OFFSET).max(MIN_CODE_FONT_SIZE);
         Self::new(body_font_size, code_font_size)
     }
 

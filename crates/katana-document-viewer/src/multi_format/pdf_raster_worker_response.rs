@@ -8,7 +8,7 @@ struct BoundedResponseBuffer {
 
 impl Write for BoundedResponseBuffer {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        // シリアライズ完了後の検査では、一時バッファの上限を守れない。
+        /* WHY: シリアライズ完了後の検査では、一時バッファの上限を守れない。 */
         if bytes.len() > MAX_RESPONSE_BYTES as usize - self.bytes.len() {
             return Err(io::Error::other(format!(
                 "response.json exceeds {MAX_RESPONSE_BYTES} bytes"

@@ -1,4 +1,6 @@
 use super::*;
+const TEST_VIEWPORT_WIDTH: u32 = 640;
+const TEST_VIEWPORT_HEIGHT: u32 = 480;
 use crate::{SpreadsheetCoordinate, SpreadsheetMergedCellArtifact, ViewerSourceIdentity};
 use std::path::{Path, PathBuf};
 
@@ -17,7 +19,7 @@ fn corrupted_sheet_index_fails_closed_before_surface_replacement() -> TestResult
     let mut session = SpreadsheetDocumentSession::open(
         source,
         OfficeWorkerConfig::new(worker_binary_path()?),
-        DocumentViewport::new(640, 480),
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
     )?;
     session.state.active_index = usize::MAX;
 
@@ -43,7 +45,7 @@ fn spreadsheet_frame_exposes_worksheet_names_for_host_tabs() -> TestResult {
     let mut session = SpreadsheetDocumentSession::open(
         source,
         OfficeWorkerConfig::new(worker_binary_path()?),
-        DocumentViewport::new(640, 480),
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
     )?;
 
     let frame = session.frame()?;
@@ -86,7 +88,7 @@ fn open_session() -> Result<SpreadsheetDocumentSession, Box<dyn std::error::Erro
     Ok(SpreadsheetDocumentSession::open(
         source,
         OfficeWorkerConfig::new(worker_binary_path()?),
-        DocumentViewport::new(640, 480),
+        DocumentViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT),
     )?)
 }
 

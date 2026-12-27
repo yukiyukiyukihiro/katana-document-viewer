@@ -4,6 +4,7 @@ use super::{
     SpreadsheetConditionalFormattingArtifact, SpreadsheetCoordinate,
     SpreadsheetHorizontalAlignment, SpreadsheetVerticalAlignment,
 };
+const DEFAULT_FONT_SIZE: f32 = 11.0;
 
 #[derive(Clone, Copy)]
 pub(super) enum Capture {
@@ -108,7 +109,7 @@ pub(super) fn empty_cell(coordinate: SpreadsheetCoordinate) -> SpreadsheetCellAr
 fn default_style() -> SpreadsheetCellStyleArtifact {
     SpreadsheetCellStyleArtifact {
         font_name: "Calibri".to_owned(),
-        font_size: 11.0,
+        font_size: DEFAULT_FONT_SIZE,
         font_color: None,
         fill_color: None,
         bold: false,

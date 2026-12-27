@@ -4,6 +4,10 @@ use crate::{
 };
 use katana_markdown_model::{ByteRange, LineColumn, LineColumnRange, RawSnippet};
 
+const ARTIFACT_NODE_OFFSET_X: f32 = 24.0;
+const ARTIFACT_NODE_WIDTH: f32 = 320.0;
+const ARTIFACT_NODE_HEIGHT: f32 = 180.0;
+
 pub(super) fn node_with_artifact(label: &str, artifact_id: ArtifactId, y: f32) -> ViewerNode {
     ViewerNode {
         node_id: crate::KmmNodeId(format!("node-{label}")),
@@ -16,10 +20,10 @@ pub(super) fn node_with_artifact(label: &str, artifact_id: ArtifactId, y: f32) -
         html_margin_left_px: 0,
         rule_line_offset_px: 0,
         rect: ViewerRect {
-            x: 24.0,
+            x: ARTIFACT_NODE_OFFSET_X,
             y,
-            width: 320.0,
-            height: 180.0,
+            width: ARTIFACT_NODE_WIDTH,
+            height: ARTIFACT_NODE_HEIGHT,
         },
         artifact_id: Some(artifact_id),
     }
@@ -37,10 +41,10 @@ pub(super) fn node_without_artifact(label: &str, y: f32) -> ViewerNode {
         html_margin_left_px: 0,
         rule_line_offset_px: 0,
         rect: ViewerRect {
-            x: 24.0,
+            x: ARTIFACT_NODE_OFFSET_X,
             y,
-            width: 320.0,
-            height: 180.0,
+            width: ARTIFACT_NODE_WIDTH,
+            height: ARTIFACT_NODE_HEIGHT,
         },
         artifact_id: None,
     }

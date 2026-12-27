@@ -1,4 +1,13 @@
 use super::*;
+
+const RGBA_CHANNEL_COUNT: usize = 4;
+const RED_CHANNEL_INDEX: usize = 0;
+const GREEN_CHANNEL_INDEX: usize = 1;
+const BLUE_CHANNEL_INDEX: usize = 2;
+const ALPHA_CHANNEL_INDEX: usize = 3;
+const MIN_RED_CHANNEL: u8 = 180;
+const MAX_BACKGROUND_CHANNEL: u8 = 80;
+const MIN_ALPHA_CHANNEL: u8 = 200;
 use crate::{DiagramRenderEngine, DiagramRenderRequest, KdvThemeSnapshot, RenderedDiagram};
 use crate::{MarkdownPreview, PreviewAssetLoader, PreviewConfig, ViewerViewport};
 
@@ -132,10 +141,15 @@ fn red_pixel_count(output: &PreviewOutput) -> Result<usize, Box<dyn std::error::
         .ok_or_else(|| std::io::Error::other("surface missing"))?;
     Ok(surface
         .rgba
-        .as_chunks::<4>()
+        .as_chunks::<RGBA_CHANNEL_COUNT>()
         .0
         .iter()
-        .filter(|pixel| pixel[0] > 180 && pixel[1] < 80 && pixel[2] < 80 && pixel[3] > 200)
+        .filter(|pixel| {
+            pixel[RED_CHANNEL_INDEX] > MIN_RED_CHANNEL
+                && pixel[GREEN_CHANNEL_INDEX] < MAX_BACKGROUND_CHANNEL
+                && pixel[BLUE_CHANNEL_INDEX] < MAX_BACKGROUND_CHANNEL
+                && pixel[ALPHA_CHANNEL_INDEX] > MIN_ALPHA_CHANNEL
+        })
         .count())
 }
 

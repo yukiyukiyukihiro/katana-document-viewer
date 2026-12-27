@@ -56,13 +56,22 @@ fn neutral_grid_frame_keeps_backend_independent_geometry() -> TestResult {
     Ok(())
 }
 
+const ROW_COUNT: usize = 20;
+const COLUMN_COUNT: usize = 10;
+const TOTAL_WIDTH: u32 = 800;
+const TOTAL_HEIGHT: u32 = 400;
+const VIEWPORT_WIDTH: u32 = 320;
+const VIEWPORT_HEIGHT: u32 = 160;
+const SCROLL_X: u32 = 40;
+const SCROLL_Y: u32 = 20;
+
 fn neutral_grid_props(coordinate: UiGridCoordinate) -> UiGridProps {
     UiGridProps {
-        row_count: 20,
-        column_count: 10,
-        total_width: 800,
-        total_height: 400,
-        viewport: UiGridViewport::new(320, 160).scroll(40, 20),
+        row_count: ROW_COUNT,
+        column_count: COLUMN_COUNT,
+        total_width: TOTAL_WIDTH,
+        total_height: TOTAL_HEIGHT,
+        viewport: UiGridViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT).scroll(SCROLL_X, SCROLL_Y),
         active_cell: Some(coordinate),
         show_grid_lines: false,
         cells: vec![UiGridCell {

@@ -7,6 +7,12 @@ use crate::{
     SpreadsheetIconArtifact, SpreadsheetRatingArtifact, SpreadsheetVerticalAlignment,
 };
 
+const TEXT_REPEAT_COUNT: usize = 16;
+const CONDITIONAL_AXIS_POSITION: f64 = 0.5;
+const RATING_COUNT: u32 = 3;
+const RATING_MAXIMUM: u32 = 5;
+const FONT_SIZE: f32 = 11.0;
+
 #[test]
 fn cache_capacity_includes_all_owned_cell_heap_values() -> Result<(), Box<dyn std::error::Error>> {
     let cell = rich_cell(0);
@@ -57,8 +63,8 @@ fn legacy_cell_bytes(cell: &SpreadsheetCellArtifact) -> usize {
 }
 
 fn rich_cell(row: usize) -> SpreadsheetMaterializedCell {
-    let mut artifact = basic_cell(row, &"display".repeat(16));
-    artifact.formula = Some("formula".repeat(16));
+    let mut artifact = basic_cell(row, &"display".repeat(TEXT_REPEAT_COUNT));
+    artifact.formula = Some("formula".repeat(TEXT_REPEAT_COUNT));
     configure_rich_style(&mut artifact);
     artifact.conditional_formatting = rich_conditional_formatting();
     SpreadsheetMaterializedCell {
@@ -73,33 +79,33 @@ fn rich_cell(row: usize) -> SpreadsheetMaterializedCell {
 }
 
 fn configure_rich_style(artifact: &mut SpreadsheetCellArtifact) {
-    artifact.style.font_name = "font-name".repeat(16);
-    artifact.style.font_color = Some("font-color".repeat(16));
-    artifact.style.fill_color = Some("fill-color".repeat(16));
-    artifact.style.number_format = "number-format".repeat(16);
+    artifact.style.font_name = "font-name".repeat(TEXT_REPEAT_COUNT);
+    artifact.style.font_color = Some("font-color".repeat(TEXT_REPEAT_COUNT));
+    artifact.style.fill_color = Some("fill-color".repeat(TEXT_REPEAT_COUNT));
+    artifact.style.number_format = "number-format".repeat(TEXT_REPEAT_COUNT);
 }
 
 fn rich_conditional_formatting() -> SpreadsheetConditionalFormattingArtifact {
     SpreadsheetConditionalFormattingArtifact {
         applied: true,
         data_bar: Some(SpreadsheetDataBarArtifact {
-            positive_color: Some("positive".repeat(16)),
-            negative_color: Some("negative".repeat(16)),
-            value: 0.5,
-            axis_position: 0.5,
+            positive_color: Some("positive".repeat(TEXT_REPEAT_COUNT)),
+            negative_color: Some("negative".repeat(TEXT_REPEAT_COUNT)),
+            value: CONDITIONAL_AXIS_POSITION,
+            axis_position: CONDITIONAL_AXIS_POSITION,
             gradient: true,
             show_value: true,
         }),
         icon: Some(SpreadsheetIconArtifact {
-            name: "icon".repeat(16),
-            color: Some("icon-color".repeat(16)),
+            name: "icon".repeat(TEXT_REPEAT_COUNT),
+            color: Some("icon-color".repeat(TEXT_REPEAT_COUNT)),
             show_value: true,
         }),
         rating: Some(SpreadsheetRatingArtifact {
-            icon_name: "rating".repeat(16),
-            count: 3,
-            maximum: 5,
-            color: Some("rating-color".repeat(16)),
+            icon_name: "rating".repeat(TEXT_REPEAT_COUNT),
+            count: RATING_COUNT,
+            maximum: RATING_MAXIMUM,
+            color: Some("rating-color".repeat(TEXT_REPEAT_COUNT)),
             show_value: true,
         }),
     }
@@ -107,8 +113,8 @@ fn rich_conditional_formatting() -> SpreadsheetConditionalFormattingArtifact {
 
 fn border_side(label: &str) -> SpreadsheetBorderSideArtifact {
     SpreadsheetBorderSideArtifact {
-        style: label.repeat(16),
-        color: Some(format!("{label}-color").repeat(16)),
+        style: label.repeat(TEXT_REPEAT_COUNT),
+        color: Some(format!("{label}-color").repeat(TEXT_REPEAT_COUNT)),
     }
 }
 
@@ -120,7 +126,7 @@ fn basic_cell(row: usize, text: &str) -> SpreadsheetCellArtifact {
         formula: None,
         style: SpreadsheetCellStyleArtifact {
             font_name: "Aptos".to_owned(),
-            font_size: 11.0,
+            font_size: FONT_SIZE,
             font_color: None,
             fill_color: None,
             bold: false,

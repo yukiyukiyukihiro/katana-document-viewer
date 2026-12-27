@@ -3,6 +3,7 @@ use crate::multi_format::{
     BinaryDocumentSource, OfficeStaticViewerSession, PdfPageRenderRequest, PdfRenderedPage,
     PdfViewerLimits, PdfViewerSession,
 };
+const RGBA_CHANNELS: u64 = 4;
 
 #[path = "persistent_cache_office.rs"]
 mod office;
@@ -98,7 +99,7 @@ impl CachedPage {
             || pixels == 0
             || pixels > limits.max_render_pixels
             || surface.width.max(surface.height) > limits.max_render_dimension
-            || pixels.saturating_mul(4) != surface.rgba.len() as u64
+            || pixels.saturating_mul(RGBA_CHANNELS) != surface.rgba.len() as u64
             || !surface.display_width.is_finite()
             || !surface.display_height.is_finite()
             || surface.display_width <= 0.0

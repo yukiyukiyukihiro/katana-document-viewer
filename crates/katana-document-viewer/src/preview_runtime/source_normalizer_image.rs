@@ -9,6 +9,7 @@ mod reference;
 mod markup;
 
 impl PreviewSourceNormalizer {
+    const PERCENT_ESCAPE_WIDTH: usize = 3;
     pub(super) fn image_source(
         content: &str,
         source_name: String,
@@ -128,7 +129,7 @@ impl PreviewSourceNormalizer {
             encoded.push('%');
             encoded.push(bytes[1] as char);
             encoded.push(bytes[2] as char);
-            return 3;
+            return Self::PERCENT_ESCAPE_WIDTH;
         }
         let byte = bytes[0];
         if Self::is_uri_path_byte(byte) {
@@ -140,7 +141,7 @@ impl PreviewSourceNormalizer {
     }
 
     fn has_percent_encoding(bytes: &[u8]) -> bool {
-        bytes.len() >= 3
+        bytes.len() >= Self::PERCENT_ESCAPE_WIDTH
             && bytes[0] == b'%'
             && bytes[1].is_ascii_hexdigit()
             && bytes[2].is_ascii_hexdigit()
@@ -151,11 +152,13 @@ impl PreviewSourceNormalizer {
     }
 
     fn push_percent_encoded(encoded: &mut String, byte: u8) {
-        const HEX: &[u8; 16] = b"0123456789ABCDEF";
+        const HEX: &[u8] = b"0123456789ABCDEF";
 
         encoded.push('%');
-        encoded.push(HEX[(byte >> 4) as usize] as char);
-        encoded.push(HEX[(byte & 0x0f) as usize] as char);
+        const HEX_NIBBLE_SHIFT: u8 = 4;
+        const HEX_NIBBLE_MASK: u8 = 15;
+        encoded.push(HEX[(byte >> HEX_NIBBLE_SHIFT) as usize] as char);
+        encoded.push(HEX[(byte & HEX_NIBBLE_MASK) as usize] as char);
     }
 
     fn normalized_text(value: &str) -> String {

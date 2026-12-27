@@ -60,7 +60,7 @@ impl OfficeStaticViewerSession {
         let mut diagnostics = profile.diagnostics();
         diagnostics.extend(output.preflight_diagnostics);
         diagnostics.extend(output.warnings.into_iter().map(engine_warning));
-        // 原本は変換後に不要なため、PDF解析の割当と寿命を重ねずmetadataだけを残す。
+        /* WHY: 原本は変換後に不要なため、PDF解析の割当と寿命を重ねずmetadataだけを残す。 */
         let artifact = static_artifact(source, profile, diagnostics, Vec::new());
         let (artifact, pdf) = decode_static_pdf(artifact, output.pdf)?;
         Ok(Self {

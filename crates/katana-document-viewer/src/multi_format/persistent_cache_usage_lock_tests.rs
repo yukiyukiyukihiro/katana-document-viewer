@@ -6,6 +6,7 @@ use std::{
 };
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+const TEST_WAIT_SECONDS: u64 = 5;
 
 #[test]
 fn public_usage_waits_for_atomic_publication_lock() -> TestResult {
@@ -61,7 +62,7 @@ fn assert_reader_waits(
     started: mpsc::Receiver<()>,
     result: &mpsc::Receiver<Result<u64, String>>,
 ) -> TestResult {
-    started.recv_timeout(Duration::from_secs(5))?;
+    started.recv_timeout(Duration::from_secs(TEST_WAIT_SECONDS))?;
     assert_eq!(
         Err(RecvTimeoutError::Timeout),
         result.recv_timeout(Duration::from_millis(100))

@@ -39,7 +39,7 @@ fn wait_with_cancellation(
     config: &OfficeWorkerConfig,
     token: &crate::multi_format::OfficeWorkerCancellation,
 ) -> Result<u32, OfficeWorkerError> {
-    // 取消時はこのworkerのjobだけを閉じ、process handleで終了を回収する。
+    /* WHY: 取消時はこのworkerのjobだけを閉じ、process handleで終了を回収する。 */
     let job = child.job_guard.take();
     std::thread::scope(|scope| {
         let (done, completed) = std::sync::mpsc::channel::<()>();

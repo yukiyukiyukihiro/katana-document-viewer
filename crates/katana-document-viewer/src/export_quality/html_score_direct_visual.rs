@@ -4,6 +4,8 @@ use html_score_direct_visual_img::HtmlImgSourceQuality;
 use html_score_direct_visual_source::DirectVisualSource;
 use html_score_direct_visual_svg::RawSvgHtmlQuality;
 
+const DIRECT_DIAGRAM_KIND_COUNT: usize = 3;
+
 pub(super) struct HtmlDirectVisualQuality;
 
 impl HtmlDirectVisualQuality {
@@ -37,7 +39,7 @@ impl HtmlDirectVisualQuality {
         }
     }
 
-    fn diagram_checks(source: &str) -> [DirectDiagramCheck; 3] {
+    fn diagram_checks(source: &str) -> [DirectDiagramCheck; DIRECT_DIAGRAM_KIND_COUNT] {
         [
             DirectDiagramCheck::new("Draw.io", "drawio", DirectVisualSource::is_drawio(source)),
             DirectDiagramCheck::new("Mermaid", "mermaid", DirectVisualSource::is_mermaid(source)),

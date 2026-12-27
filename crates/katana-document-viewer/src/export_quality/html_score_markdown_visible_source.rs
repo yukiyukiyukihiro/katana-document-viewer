@@ -5,6 +5,8 @@ use super::html_score_markdown_heading::{
     source_has_heading, source_heading_count, source_is_setext_marker_line,
 };
 
+const MIN_RULE_LENGTH: usize = 3;
+
 pub(super) struct VisibleMarkdownSource {
     lines: Vec<String>,
     code_block_count: usize,
@@ -119,7 +121,7 @@ impl VisibleMarkdownSource {
         self.lines.iter().enumerate().any(|(index, line)| {
             let trimmed = line.trim();
             !source_is_setext_marker_line(&self.lines, index)
-                && trimmed.len() >= 3
+                && trimmed.len() >= MIN_RULE_LENGTH
                 && (trimmed.chars().all(|character| character == '-')
                     || trimmed.chars().all(|character| character == '*')
                     || trimmed.chars().all(|character| character == '_'))

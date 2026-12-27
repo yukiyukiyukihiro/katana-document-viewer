@@ -26,10 +26,12 @@ fn filter_visibility_preserves_grid_state_and_source_rows() -> TestResult {
 }
 
 fn select_and_scroll(surface: &mut SpreadsheetGridSurface) {
+    const SELECTED_ROW: usize = 4;
+    const SCROLL_Y: u32 = 240;
     let _ = surface.apply_command(DocumentGridCommand::Select {
-        row: 4,
+        row: SELECTED_ROW,
         column: 0,
         extend: false,
     });
-    let _ = surface.apply_command(DocumentGridCommand::ScrollTo { x: 0, y: 240 });
+    let _ = surface.apply_command(DocumentGridCommand::ScrollTo { x: 0, y: SCROLL_Y });
 }

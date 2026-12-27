@@ -4,6 +4,12 @@ const RGB_CHANNELS: usize = 3;
 const VISUAL_CHANNEL_DELTA_MIN: u8 = 8;
 const NON_BACKGROUND_PIXEL_MIN: usize = 128;
 const NON_BACKGROUND_RATIO_DENOMINATOR: usize = 250;
+const RED_CHANNEL_INDEX: usize = 0;
+const GREEN_CHANNEL_INDEX: usize = 1;
+const BLUE_CHANNEL_INDEX: usize = 2;
+const BUCKET_CHANNEL_SHIFT: u16 = 4;
+const RED_BUCKET_SHIFT: u16 = 8;
+const GREEN_BUCKET_SHIFT: u16 = 4;
 
 pub(crate) struct RgbVisualContentStats {
     minimum: [u8; RGB_CHANNELS],
@@ -71,9 +77,9 @@ impl RgbVisualContentStats {
     }
 
     fn color_bucket(pixel: [u8; RGB_CHANNELS]) -> u16 {
-        let red = (pixel[0] >> 4) as u16;
-        let green = (pixel[1] >> 4) as u16;
-        let blue = (pixel[2] >> 4) as u16;
-        (red << 8) | (green << 4) | blue
+        let red = (pixel[RED_CHANNEL_INDEX] >> BUCKET_CHANNEL_SHIFT) as u16;
+        let green = (pixel[GREEN_CHANNEL_INDEX] >> BUCKET_CHANNEL_SHIFT) as u16;
+        let blue = (pixel[BLUE_CHANNEL_INDEX] >> BUCKET_CHANNEL_SHIFT) as u16;
+        (red << RED_BUCKET_SHIFT) | (green << GREEN_BUCKET_SHIFT) | blue
     }
 }

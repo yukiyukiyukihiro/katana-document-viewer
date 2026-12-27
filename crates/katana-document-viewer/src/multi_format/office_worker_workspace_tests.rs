@@ -4,17 +4,12 @@ use crate::multi_format::{OfficeWorkerConfig, OfficeWorkerError};
 use std::path::PathBuf;
 
 #[test]
-fn workspace_creation_writes_the_bounded_input() {
+fn workspace_creation_writes_the_bounded_input() -> Result<(), Box<dyn std::error::Error>> {
     let config = OfficeWorkerConfig::new(PathBuf::from("worker"));
-    let workspace = OfficeWorkerWorkspace::prepare("kdv-workspace-test-", b"input", &config);
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let input = std::fs::read(workspace.path().join(INPUT_NAME));
-        assert!(input.is_ok());
-        if let Ok(input) = input {
-            assert_eq!(b"input", input.as_slice());
-        }
-    }
+    let workspace = OfficeWorkerWorkspace::prepare("kdv-workspace-test-", b"input", &config)?;
+    let input = std::fs::read(workspace.path().join(INPUT_NAME))?;
+    assert_eq!(b"input", input.as_slice());
+    Ok(())
 }
 
 #[test]

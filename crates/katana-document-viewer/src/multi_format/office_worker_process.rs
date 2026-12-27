@@ -115,7 +115,7 @@ fn configured_command(
     format_argument: &str,
     config: &OfficeWorkerConfig,
 ) -> Command {
-    let mut command = Command::new(&config.executable);
+    let mut command = crate::system::ProcessService::create_command(&config.executable);
     configure_command(&mut command, workspace, format_argument, config);
     command
 }
@@ -150,7 +150,7 @@ fn handle_monitor_result(
 
 #[cfg(target_os = "macos")]
 fn terminate_worker_after_monitor_start_failure(child: &mut std::process::Child) {
-    // kill失敗後もwaitを試み、既に終了したchildを確実に回収する。
+    /* WHY: kill失敗後もwaitを試み、既に終了したchildを確実に回収する。 */
     let _ = child.kill();
     let _ = child.wait();
 }

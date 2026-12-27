@@ -17,78 +17,68 @@ fn arguments(workspace: &std::path::Path) -> Vec<OsString> {
 }
 
 #[test]
-fn parser_accepts_valid_limits() {
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let parsed = SpreadsheetWorkerArguments::parse(arguments(workspace.path()));
-        assert!(parsed.is_ok());
-        if let Ok(parsed) = parsed {
-            assert_eq!(workspace.path(), parsed.workspace);
-            assert_eq!(1024, parsed.max_memory_bytes);
-            assert_eq!(1, parsed.max_cpu_seconds);
-            assert_eq!(8, parsed.limits.max_sheets);
-            assert_eq!(1024, parsed.limits.max_logical_cells);
-            assert_eq!(128, parsed.limits.max_materialized_cells);
-        }
-    }
+fn parser_accepts_valid_limits() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = tempfile::tempdir()?;
+    let parsed = SpreadsheetWorkerArguments::parse(arguments(workspace.path()))
+        .map_err(std::io::Error::other)?;
+    assert_eq!(workspace.path(), parsed.workspace);
+    assert_eq!(1024, parsed.max_memory_bytes);
+    assert_eq!(1, parsed.max_cpu_seconds);
+    assert_eq!(8, parsed.limits.max_sheets);
+    assert_eq!(1024, parsed.limits.max_logical_cells);
+    assert_eq!(128, parsed.limits.max_materialized_cells);
+    Ok(())
 }
 
 #[test]
-fn parser_rejects_malformed_workspace_arguments() {
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let mut trailing = arguments(workspace.path());
-        trailing.push(OsString::from("extra"));
-        assert!(SpreadsheetWorkerArguments::parse(trailing).is_err());
+fn parser_rejects_malformed_workspace_arguments() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = tempfile::tempdir()?;
+    let mut trailing = arguments(workspace.path());
+    trailing.push(OsString::from("extra"));
+    assert!(SpreadsheetWorkerArguments::parse(trailing).is_err());
 
-        let mut missing_workspace = arguments(workspace.path());
-        missing_workspace.truncate(2);
-        assert!(SpreadsheetWorkerArguments::parse(missing_workspace).is_err());
+    let mut missing_workspace = arguments(workspace.path());
+    missing_workspace.truncate(2);
+    assert!(SpreadsheetWorkerArguments::parse(missing_workspace).is_err());
 
-        let mut relative = arguments(workspace.path());
-        relative[2] = OsString::from("relative");
-        assert!(SpreadsheetWorkerArguments::parse(relative).is_err());
-    }
+    let mut relative = arguments(workspace.path());
+    relative[2] = OsString::from("relative");
+    assert!(SpreadsheetWorkerArguments::parse(relative).is_err());
+    Ok(())
 }
 
 #[test]
-fn parser_rejects_malformed_numeric_limits() {
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let mut zero_memory = arguments(workspace.path());
-        zero_memory[3] = OsString::from("0");
-        assert!(SpreadsheetWorkerArguments::parse(zero_memory).is_err());
+fn parser_rejects_malformed_numeric_limits() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = tempfile::tempdir()?;
+    let mut zero_memory = arguments(workspace.path());
+    zero_memory[3] = OsString::from("0");
+    assert!(SpreadsheetWorkerArguments::parse(zero_memory).is_err());
 
-        let mut invalid_memory = arguments(workspace.path());
-        invalid_memory[3] = OsString::from("invalid");
-        assert!(SpreadsheetWorkerArguments::parse(invalid_memory).is_err());
+    let mut invalid_memory = arguments(workspace.path());
+    invalid_memory[3] = OsString::from("invalid");
+    assert!(SpreadsheetWorkerArguments::parse(invalid_memory).is_err());
 
-        let mut invalid_limit = arguments(workspace.path());
-        invalid_limit[5] = OsString::from("invalid");
-        assert!(SpreadsheetWorkerArguments::parse(invalid_limit).is_err());
+    let mut invalid_limit = arguments(workspace.path());
+    invalid_limit[5] = OsString::from("invalid");
+    assert!(SpreadsheetWorkerArguments::parse(invalid_limit).is_err());
 
-        let mut zero_limit = arguments(workspace.path());
-        zero_limit[5] = OsString::from("0");
-        assert!(SpreadsheetWorkerArguments::parse(zero_limit).is_err());
+    let mut zero_limit = arguments(workspace.path());
+    zero_limit[5] = OsString::from("0");
+    assert!(SpreadsheetWorkerArguments::parse(zero_limit).is_err());
 
-        let mut missing_limit = arguments(workspace.path());
-        missing_limit.truncate(5);
-        assert!(SpreadsheetWorkerArguments::parse(missing_limit).is_err());
-    }
+    let mut missing_limit = arguments(workspace.path());
+    missing_limit.truncate(5);
+    assert!(SpreadsheetWorkerArguments::parse(missing_limit).is_err());
+    Ok(())
 }
 
 #[cfg(unix)]
 #[test]
-fn parser_rejects_non_utf8_numeric_limits() {
+fn parser_rejects_non_utf8_numeric_limits() -> Result<(), Box<dyn std::error::Error>> {
     use std::os::unix::ffi::OsStringExt;
-    let workspace = tempfile::tempdir();
-    assert!(workspace.is_ok());
-    if let Ok(workspace) = workspace {
-        let mut invalid = arguments(workspace.path());
-        invalid[3] = OsString::from_vec(vec![0xff]);
-        assert!(SpreadsheetWorkerArguments::parse(invalid).is_err());
-    }
+    let workspace = tempfile::tempdir()?;
+    let mut invalid = arguments(workspace.path());
+    invalid[3] = OsString::from_vec(vec![0xff]);
+    assert!(SpreadsheetWorkerArguments::parse(invalid).is_err());
+    Ok(())
 }

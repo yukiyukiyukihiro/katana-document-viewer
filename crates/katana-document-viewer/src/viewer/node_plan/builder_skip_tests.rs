@@ -95,8 +95,8 @@ fn input() -> ViewerInput {
         interaction: ViewerInteractionConfig::default(),
         typography: crate::ViewerTypographyConfig::default(),
         viewport: ViewerViewport {
-            width: 640.0,
-            height: 320.0,
+            width: crate::viewer::VIEWER_CAPTURE_WIDTH,
+            height: crate::viewer::VIEWER_CAPTURE_HEIGHT,
         },
         search: ViewerSearchState::default(),
     }

@@ -20,14 +20,16 @@ fn planner_uses_katana_html_badge_top_adjustment_after_heading() {
             Vec::new(),
         ),
     ]);
-    input.typography.preview_font_size = 14;
-    input.viewport.width = 1280.0;
+    input.typography.preview_font_size = crate::viewer::VIEWER_DEFAULT_FONT_SIZE;
+    input.viewport.width = crate::viewer::VIEWER_WIDE_VIEWPORT_WIDTH;
 
     let plan = ViewerNodePlanner::create(&input, 0.0);
 
     assert_eq!(2, plan.nodes.len());
     assert_eq!(
-        plan.nodes[0].rect.y + plan.nodes[0].rect.height + 14.0,
+        plan.nodes[0].rect.y
+            + plan.nodes[0].rect.height
+            + f32::from(crate::viewer::VIEWER_DEFAULT_FONT_SIZE),
         plan.nodes[1].rect.y,
         "Markdown heading to HTML badge row must include KatanA's -7px HTML block top adjustment"
     );
@@ -113,8 +115,8 @@ fn heading_comparison_input() -> crate::ViewerInput {
             Vec::new(),
         ),
     ]);
-    input.typography.preview_font_size = 14;
-    input.viewport.width = 1280.0;
+    input.typography.preview_font_size = crate::viewer::VIEWER_DEFAULT_FONT_SIZE;
+    input.viewport.width = crate::viewer::VIEWER_WIDE_VIEWPORT_WIDTH;
 
     input
 }

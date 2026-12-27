@@ -126,7 +126,9 @@ fn source() -> Result<HtmlBrowserSource, katana_render_runtime::HtmlBrowserError
 }
 
 fn viewport() -> Result<HtmlBrowserViewport, katana_render_runtime::HtmlBrowserError> {
-    HtmlBrowserViewport::new(320, 240, 1.0)
+    const TEST_VIEWPORT_WIDTH: u32 = 320;
+    const TEST_VIEWPORT_HEIGHT: u32 = 240;
+    HtmlBrowserViewport::new(TEST_VIEWPORT_WIDTH, TEST_VIEWPORT_HEIGHT, 1.0)
 }
 
 fn wait_until_idle(adapter: &BrowserSessionAdapter) -> bool {

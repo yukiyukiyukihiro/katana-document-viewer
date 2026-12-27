@@ -140,7 +140,7 @@ fn a_failed_writer_prevents_reusing_a_digest() {
 
 #[test]
 fn reading_without_a_file_generation_never_populates_the_cache() -> TestResult {
-    // devfs はファイルの書き込み世代を提供しない。
+    /* WHY: devfs はファイルの書き込み世代を提供しない。 */
     let path = std::path::Path::new("/dev/null");
     let cache = WorkerDigest::default();
     assert_eq!(Version::read(&File::open(path)?)?.generation, None);

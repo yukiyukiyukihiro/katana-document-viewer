@@ -4,6 +4,7 @@ pub(super) const PDF_RASTER_MODE: &str = "pdf-raster";
 pub(super) const REQUEST_NAME: &str = "request.json";
 pub(super) const RGBA_NAME: &str = "frame.rgba";
 pub(super) const MAX_REQUEST_BYTES: u64 = 128;
+pub(super) const RGBA_CHANNELS: u64 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

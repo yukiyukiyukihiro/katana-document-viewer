@@ -1,3 +1,4 @@
+const URI_SCHEME_LENGTH: std::ops::RangeInclusive<usize> = 2..=32;
 pub(crate) struct MarkdownLinkSource;
 
 impl MarkdownLinkSource {
@@ -67,7 +68,7 @@ impl MarkdownLinkSource {
         } else {
             target
         };
-        Some((Self::normalize_label(reference), target_end))
+        Some((helpers::normalize_label(reference), target_end))
     }
 
     fn line_contains_shortcut_reference_link(line: &str, definitions: &[String]) -> bool {
@@ -114,7 +115,7 @@ impl MarkdownLinkSource {
         let Some((scheme, rest)) = target.split_once(':') else {
             return false;
         };
-        (2..=32).contains(&scheme.len())
+        URI_SCHEME_LENGTH.contains(&scheme.len())
             && scheme.starts_with(|value: char| value.is_ascii_alphabetic())
             && scheme
                 .chars()
@@ -145,7 +146,7 @@ impl MarkdownLinkSource {
         if rest.starts_with(':') || rest.starts_with('(') || rest.starts_with('[') {
             return false;
         }
-        let label = Self::normalize_label(&line[label_start + 1..label_end]);
+        let label = helpers::normalize_label(&line[label_start + 1..label_end]);
         definitions.iter().any(|definition| definition == &label)
     }
 
@@ -172,7 +173,7 @@ impl MarkdownLinkSource {
                     return None;
                 }
                 let (label, _) = trimmed.strip_prefix('[')?.split_once("]:")?;
-                Some(Self::normalize_label(label))
+                Some(helpers::normalize_label(label))
             })
             .filter(|label| !label.is_empty())
             .collect()
@@ -193,8 +194,7 @@ impl MarkdownLinkSource {
         }
         lines
     }
-    fn normalize_label(label: &str) -> String {
-        let words = label.split_whitespace().collect::<Vec<_>>();
-        words.join(" ").to_ascii_lowercase()
-    }
 }
+
+#[path = "markdown_link_source_helpers.rs"]
+mod helpers;

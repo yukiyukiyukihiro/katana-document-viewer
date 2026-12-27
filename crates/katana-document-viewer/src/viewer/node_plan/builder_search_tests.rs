@@ -9,6 +9,8 @@ use katana_markdown_model::{
     ByteRange, KmmDocument, KmmNode, KmmNodeId, KmmNodeKind, LineColumn, LineColumnRange,
     RawSnippet, SourceSpan, TextFingerprint, TextSpan,
 };
+
+const SEARCH_TARGET_HEIGHT: f32 = 20.0;
 use std::path::PathBuf;
 
 #[test]
@@ -63,8 +65,8 @@ fn input_with_nodes(nodes: Vec<KmmNode>) -> ViewerInput {
         interaction: ViewerInteractionConfig::default(),
         typography: crate::ViewerTypographyConfig::default(),
         viewport: ViewerViewport {
-            width: 640.0,
-            height: 320.0,
+            width: crate::viewer::VIEWER_CAPTURE_WIDTH,
+            height: crate::viewer::VIEWER_CAPTURE_HEIGHT,
         },
         search: ViewerSearchState::default(),
     }
@@ -132,7 +134,7 @@ fn search_target(
             x: 0.0,
             y: 0.0,
             width: 100.0,
-            height: 20.0,
+            height: SEARCH_TARGET_HEIGHT,
         },
     }
 }

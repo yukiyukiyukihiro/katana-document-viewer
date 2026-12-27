@@ -176,10 +176,16 @@ impl PreviewOutputFactory {
     }
 
     fn typography(config: &PreviewConfig) -> crate::ViewerTypographyConfig {
+        const MIN_PREVIEW_FONT_SIZE: f32 = 12.0;
+        const MAX_PREVIEW_FONT_SIZE: f32 = 32.0;
         let fallback = crate::ViewerTypographyConfig::default().preview_font_size;
         let preview_font_size = config
             .base_font_size
-            .map(|font_size| font_size.round().clamp(12.0, 32.0) as u16)
+            .map(|font_size| {
+                font_size
+                    .round()
+                    .clamp(MIN_PREVIEW_FONT_SIZE, MAX_PREVIEW_FONT_SIZE) as u16
+            })
             .unwrap_or(fallback);
         crate::ViewerTypographyConfig { preview_font_size }
     }

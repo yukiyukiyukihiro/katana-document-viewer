@@ -1,5 +1,8 @@
 use super::*;
 
+const TARGET_RECT_WIDTH: f32 = 30.0;
+const TARGET_RECT_HEIGHT: f32 = 12.0;
+
 pub(super) fn assert_pan_command(
     command: Option<crate::viewer::ViewerCommand>,
     target: &crate::viewer::ViewerTarget,
@@ -47,8 +50,8 @@ pub(in crate::viewer) fn target(node_id: &str) -> crate::viewer::ViewerTarget {
         rect: crate::viewer::ViewerRect {
             x: 1.0,
             y: 2.0,
-            width: 30.0,
-            height: 12.0,
+            width: TARGET_RECT_WIDTH,
+            height: TARGET_RECT_HEIGHT,
         },
     }
 }

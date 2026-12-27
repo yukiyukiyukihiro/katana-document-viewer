@@ -15,7 +15,7 @@ impl KrrRuntimePath {
         if std::env::var_os(env_name).is_some() {
             return RuntimePathResolver::resolve(kind, None);
         }
-        // 複数の初回描画が同じ KRR 埋込 asset を同時に展開すると、読込中のファイルが更新される。
+        /* WHY: 複数の初回描画が同じ KRR 埋込 asset を同時に展開すると、読込中のファイルが更新される。 */
         let _guard = runtime_path_guard(&RUNTIME_PATH_LOCK)?;
         let _file_guard = runtime_file_lock(&std::env::temp_dir())?;
         RuntimePathResolver::resolve(kind, None)

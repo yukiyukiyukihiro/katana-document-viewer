@@ -155,7 +155,7 @@ fn visibility_qualified_path_modules_are_recursively_bundled()
         "pub(super)",
         "pub(in crate::score)",
     ] {
-        // Rust の可視性に含まれる :: は Windows のパスには使えない。
+        /* WHY: Rust の可視性に含まれる :: は Windows のパスには使えない。 */
         let directory = tempfile::tempdir()?;
         let root = directory.path();
         write(

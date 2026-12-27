@@ -3,12 +3,14 @@ use crate::{SpreadsheetSheetArtifact, SpreadsheetTrackArtifact};
 use katana_ui_core::molecule::{GenericGrid, GridCoordinate, GridSelection};
 
 fn sheet(hidden_rows: &[usize]) -> SpreadsheetSheetArtifact {
+    const GRID_DIMENSION: usize = 4;
+    const ROW_HEIGHT: f32 = 20.0;
     let mut sheet = super::super::test_support::sample_sheet();
-    sheet.row_count = 4;
-    sheet.column_count = 4;
-    sheet.row_tracks = (0..4)
+    sheet.row_count = GRID_DIMENSION;
+    sheet.column_count = GRID_DIMENSION;
+    sheet.row_tracks = (0..GRID_DIMENSION)
         .map(|row| SpreadsheetTrackArtifact {
-            size: 20.0,
+            size: ROW_HEIGHT,
             hidden: hidden_rows.contains(&row),
         })
         .collect();

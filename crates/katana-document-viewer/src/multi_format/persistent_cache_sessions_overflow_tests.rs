@@ -1,6 +1,7 @@
 use super::super::{PersistentCacheError, PersistentDocumentCache, key::CacheKey};
 use super::{CachedPage, page_codec::PageCodec};
 use crate::{PdfPageRenderRequest, PdfRenderedPage, PdfViewerLimits, ViewerImageSurface};
+const INVALID_DIMENSION_BITS: u32 = 1 << 31;
 
 #[test]
 fn corrupt_surface_dimensions_cannot_overflow_rgba_length() -> Result<(), Box<dyn std::error::Error>>
@@ -26,8 +27,8 @@ fn invalid_page() -> PdfRenderedPage {
         scale: 1.0,
         surface: ViewerImageSurface {
             fingerprint: "overflow".into(),
-            width: 1 << 31,
-            height: 1 << 31,
+            width: INVALID_DIMENSION_BITS,
+            height: INVALID_DIMENSION_BITS,
             display_width: 1.0,
             display_height: 1.0,
             content_scale: 100,

@@ -37,7 +37,8 @@ impl ViewerMediaControlSet {
     }
 
     #[must_use]
-    pub fn image_grid_rows() -> [&'static [ViewerDiagramControlSlot]; 3] {
+    pub fn image_grid_rows()
+    -> [&'static [ViewerDiagramControlSlot]; crate::viewer::VIEWER_GRID_ROW_COUNT] {
         media_control_layout::ViewerMediaControlLayout::image_grid_rows()
     }
 
@@ -132,7 +133,8 @@ impl ViewerMediaControlSet {
     }
 
     #[must_use]
-    pub fn diagram_grid_rows() -> [&'static [ViewerDiagramControlSlot]; 3] {
+    pub fn diagram_grid_rows()
+    -> [&'static [ViewerDiagramControlSlot]; crate::viewer::VIEWER_GRID_ROW_COUNT] {
         media_control_layout::ViewerMediaControlLayout::diagram_grid_rows()
     }
 }

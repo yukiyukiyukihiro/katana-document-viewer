@@ -1,3 +1,6 @@
+const COMMENT_OPEN_LENGTH: usize = 4;
+const COMMENT_CLOSE_LENGTH: usize = 7;
+
 pub struct HtmlFragmentNormalizer;
 
 impl HtmlFragmentNormalizer {
@@ -17,7 +20,9 @@ impl HtmlFragmentNormalizer {
         let mut tag_start = 0;
         while let Some(start) = fragment[tag_start..].find('<').map(|i| tag_start + i) {
             if fragment[start..].starts_with("<!--") {
-                tag_start = fragment[start + 4..].find("-->").map(|c| start + c + 7)?;
+                tag_start = fragment[start + COMMENT_OPEN_LENGTH..]
+                    .find("-->")
+                    .map(|c| start + c + COMMENT_CLOSE_LENGTH)?;
                 continue;
             }
 

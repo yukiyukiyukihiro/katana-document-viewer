@@ -3,6 +3,7 @@ use std::path::Path;
 pub(super) struct PreviewSourcePathNormalizer;
 
 impl PreviewSourcePathNormalizer {
+    const WINDOWS_DRIVE_PREFIX_LENGTH: usize = 3;
     pub(super) fn normalized_text(value: &str) -> String {
         let normalized = value.replace('\\', "/");
         if let Some(unc) = normalized.strip_prefix("//?/UNC/") {
@@ -45,7 +46,10 @@ impl PreviewSourcePathNormalizer {
 
     fn starts_with_windows_drive(value: &str) -> bool {
         let bytes = value.as_bytes();
-        bytes.len() >= 3 && bytes[1] == b':' && bytes[2] == b'/' && bytes[0].is_ascii_alphabetic()
+        bytes.len() >= Self::WINDOWS_DRIVE_PREFIX_LENGTH
+            && bytes[1] == b':'
+            && bytes[2] == b'/'
+            && bytes[0].is_ascii_alphabetic()
     }
 
     fn strip_query_fragment(value: &str) -> &str {

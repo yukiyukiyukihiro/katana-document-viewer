@@ -4,11 +4,14 @@ use katana_document_viewer::{
     PersistentDocumentCache, ViewerSourceIdentity,
 };
 
+const VIEWPORT_WIDTH: u32 = 640;
+const VIEWPORT_HEIGHT: u32 = 480;
+
 pub(super) fn verify(cache: &PersistentDocumentCache) -> Result<(), Box<dyn std::error::Error>> {
     let worker = std::env::current_exe()?
         .with_file_name(format!("kdv-office-worker{}", std::env::consts::EXE_SUFFIX));
     let config = OfficeWorkerConfig::new(worker);
-    let viewport = DocumentViewport::new(640, 480);
+    let viewport = DocumentViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
     let token = OfficeWorkerCancellation::new();
     token.cancel();
     let result =

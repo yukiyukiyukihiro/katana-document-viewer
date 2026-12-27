@@ -154,10 +154,11 @@ fn candidate_response_envelope_bytes(
 }
 
 fn json_string_bytes(value: &str) -> usize {
+    const CONTROL_ESCAPE: (u8, usize) = (0x1F, 6);
     value.bytes().fold(2, |bytes, byte| {
         bytes.saturating_add(match byte {
             b'"' | b'\\' | b'\x08' | b'\t' | b'\n' | b'\x0C' | b'\r' => 2,
-            0..=0x1F => 6,
+            byte if byte <= CONTROL_ESCAPE.0 => CONTROL_ESCAPE.1,
             _ => 1,
         })
     })

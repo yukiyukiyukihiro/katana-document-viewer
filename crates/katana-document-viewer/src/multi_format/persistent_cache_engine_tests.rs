@@ -49,8 +49,8 @@ fn replaced_running_engine_keeps_its_original_fingerprint() -> TestResult {
     let parent = source.parent().ok_or("missing test executable directory")?;
     let root = tempfile::tempdir_in(parent)?;
     let image = root.path().join("running-engine");
-    // 並列 fork がコピー先の書込ハンドルを継承すると Linux で起動できない。
-    // 同じファイルシステムでリンクだけを作り、子は別ファイルの rename で置き換える。
+    /* WHY: 並列 fork がコピー先の書込ハンドルを継承すると Linux で起動できない。
+    同じファイルシステムでリンクだけを作り、子は別ファイルの rename で置き換える。 */
     std::fs::hard_link(&source, &image)?;
     let inode = source.metadata()?.ino();
     assert_eq!(inode, image.metadata()?.ino());

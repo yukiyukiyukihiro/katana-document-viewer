@@ -69,8 +69,9 @@ impl ExportPayloadContractTestMarkDowns {
     }
 
     pub(crate) fn japanese_overlap_repro_markdown() -> String {
-        let long_paragraph =
-            "これはPDF出力の日本語折り返しを確認するための合成テキストです。".repeat(12);
+        const REPRODUCTION_LINE_COUNT: usize = 12;
+        let long_paragraph = "これはPDF出力の日本語折り返しを確認するための合成テキストです。"
+            .repeat(REPRODUCTION_LINE_COUNT);
         [
             "# PDF overlap repro".to_string(),
             String::new(),

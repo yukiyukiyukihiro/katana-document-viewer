@@ -1,4 +1,5 @@
 pub(crate) use super::fixture_score_matrix_assertions::FixtureScoreAssertions;
+const SCORE_MATRIX_VIEWPORT_WIDTH: f32 = 1024.0;
 use crate::export_html_payload::HtmlExportPayloadFactory;
 use crate::export_image_payload::ImageExportPayloadFactory;
 use crate::export_pdf_payload::PdfExportPayloadFactory;
@@ -177,7 +178,7 @@ fn join_payload(
 fn config() -> PreviewConfig {
     PreviewConfig {
         viewport: ViewerViewport {
-            width: 1024.0,
+            width: SCORE_MATRIX_VIEWPORT_WIDTH,
             height: CONTENT_HEIGHT,
         },
         ..PreviewConfig::default()

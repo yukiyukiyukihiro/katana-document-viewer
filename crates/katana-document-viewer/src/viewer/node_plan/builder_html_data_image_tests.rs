@@ -55,7 +55,7 @@ fn html_input(source: &str) -> crate::ViewerInput {
             source,
             Vec::new(),
         )],
-        14,
+        crate::viewer::VIEWER_DEFAULT_FONT_SIZE,
     )
 }
 

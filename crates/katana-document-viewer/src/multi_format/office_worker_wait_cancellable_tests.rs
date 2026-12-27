@@ -49,7 +49,7 @@ fn cancellable_wait_reports_an_externally_reaped_child() -> std::io::Result<()> 
     let mut child = Command::new("/usr/bin/true").spawn()?;
     let pid = libc::pid_t::try_from(child.id()).map_err(std::io::Error::other)?;
     let mut status = 0;
-    // SAFETY: pid は直前に起動した子で、status は有効な書込み先。
+    /* SAFETY: pid は直前に起動した子で、status は有効な書込み先。 */
     assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
     assert!(matches!(
         wait(&mut child, &config, &token),
@@ -66,7 +66,7 @@ fn cancelled_wait_reports_failure_to_terminate_a_reaped_child() -> std::io::Resu
     let mut child = Command::new("/usr/bin/true").spawn()?;
     let pid = libc::pid_t::try_from(child.id()).map_err(std::io::Error::other)?;
     let mut status = 0;
-    // SAFETY: pid は直前に起動した子で、status は有効な書込み先。
+    /* SAFETY: pid は直前に起動した子で、status は有効な書込み先。 */
     assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
     token.cancel();
     assert!(matches!(

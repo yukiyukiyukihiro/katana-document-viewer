@@ -110,8 +110,8 @@ fn html_rule_input() -> crate::ViewerInput {
             Vec::new(),
         ),
     ]);
-    input.typography.preview_font_size = 14;
-    input.viewport.width = 1280.0;
+    input.typography.preview_font_size = crate::viewer::VIEWER_DEFAULT_FONT_SIZE;
+    input.viewport.width = crate::viewer::VIEWER_WIDE_VIEWPORT_WIDTH;
 
     input
 }

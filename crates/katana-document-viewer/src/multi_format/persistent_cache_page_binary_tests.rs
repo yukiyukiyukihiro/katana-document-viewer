@@ -6,6 +6,7 @@ use crate::multi_format::{
 };
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+const LARGE_PAGE_SIDE: usize = 4096;
 
 #[test]
 fn large_rgba_page_round_trips_within_the_strict_cache_capacity() -> TestResult {
@@ -32,7 +33,7 @@ fn large_rgba_page_round_trips_within_the_strict_cache_capacity() -> TestResult 
 }
 
 fn large_white_page() -> PdfRenderedPage {
-    let side = 4096_usize;
+    let side = LARGE_PAGE_SIDE;
     PdfRenderedPage {
         page_index: 0,
         scale: 1.0,

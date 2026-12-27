@@ -22,7 +22,7 @@ pub(super) fn input_with_nodes(nodes: Vec<KmmNode>) -> ViewerInput {
         mode: ViewerMode::Document,
         interaction: ViewerInteractionConfig::default(),
         typography: crate::ViewerTypographyConfig {
-            preview_font_size: 24,
+            preview_font_size: crate::viewer::VIEWER_TEST_TEXT_FONT_SIZE,
         },
         viewport: viewport(),
         search: ViewerSearchState::default(),

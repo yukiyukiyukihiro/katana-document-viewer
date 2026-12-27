@@ -39,7 +39,8 @@ fn forward_stderr_chunks(
     source: &mut impl Read,
     mut write_chunk: impl FnMut(&[u8]) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let mut buffer = [0_u8; 8 * 1024];
+    const STDERR_CHUNK_BYTES: usize = 8 * 1024;
+    let mut buffer = [0_u8; STDERR_CHUNK_BYTES];
     loop {
         let bytes_read = source.read(&mut buffer)?;
         if bytes_read == 0 {
@@ -50,7 +51,7 @@ fn forward_stderr_chunks(
 }
 
 fn forward_stderr(source: &mut impl Read, target: &mut impl Write) {
-    // stderr は診断専用なので、転送失敗で worker protocol を壊さない。
+    /* WHY: stderr は診断専用なので、転送失敗で worker protocol を壊さない。 */
     let _ = std::io::copy(source, target);
 }
 

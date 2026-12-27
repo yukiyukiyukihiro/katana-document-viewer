@@ -5,6 +5,9 @@ use katana_render_runtime::{
 };
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+const DISCRETE_INPUT_COUNT: usize = 6;
+const POINTER_X: f32 = 10.0;
+const POINTER_Y: f32 = 20.0;
 
 #[test]
 fn adjacent_scroll_commands_are_coalesced_without_reordering_pointer_input() -> TestResult {
@@ -106,7 +109,7 @@ fn discrete_input_and_navigation_keep_their_exact_order() -> TestResult {
     Ok(())
 }
 
-fn discrete_inputs() -> [HtmlBrowserInput; 6] {
+fn discrete_inputs() -> [HtmlBrowserInput; DISCRETE_INPUT_COUNT] {
     [
         HtmlBrowserInput::Focus { focused: true },
         HtmlBrowserInput::KeyDown {
@@ -119,13 +122,13 @@ fn discrete_inputs() -> [HtmlBrowserInput; 6] {
             key: "Enter".into(),
         },
         HtmlBrowserInput::PointerDown {
-            x: 10.0,
-            y: 20.0,
+            x: POINTER_X,
+            y: POINTER_Y,
             button: 0,
         },
         HtmlBrowserInput::PointerUp {
-            x: 10.0,
-            y: 20.0,
+            x: POINTER_X,
+            y: POINTER_Y,
             button: 0,
         },
     ]

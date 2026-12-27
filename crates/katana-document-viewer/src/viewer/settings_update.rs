@@ -44,8 +44,9 @@ pub struct ViewerTypographyConfig {
 
 impl Default for ViewerTypographyConfig {
     fn default() -> Self {
+        const DEFAULT_PREVIEW_FONT_SIZE: u16 = 14;
         Self {
-            preview_font_size: 14,
+            preview_font_size: DEFAULT_PREVIEW_FONT_SIZE,
         }
     }
 }

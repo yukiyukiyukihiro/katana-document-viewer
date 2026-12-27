@@ -152,14 +152,23 @@ fn jpeg_bytes(width: u32, height: u32) -> Result<Vec<u8>, image::ImageError> {
 }
 
 fn fixture_image(width: u32, height: u32) -> image::RgbImage {
+    const TEXT_MARK_TOP: u32 = 80;
+    const TEXT_MARK_BOTTOM: u32 = 96;
+    const TEXT_MARK_LEFT: u32 = 72;
+    const TEXT_MARK_RIGHT: u32 = 260;
+    const TEXT_PIXEL_CHANNEL: u8 = 24;
     let mut image = image::RgbImage::from_pixel(
         width,
         height,
         image::Rgb([RGB_CHANNEL_VALUE, RGB_CHANNEL_VALUE, RGB_CHANNEL_VALUE]),
     );
-    for y in 80..96 {
-        for x in 72..260 {
-            image.put_pixel(x, y, image::Rgb([24, 24, 24]));
+    for y in TEXT_MARK_TOP..TEXT_MARK_BOTTOM {
+        for x in TEXT_MARK_LEFT..TEXT_MARK_RIGHT {
+            image.put_pixel(
+                x,
+                y,
+                image::Rgb([TEXT_PIXEL_CHANNEL, TEXT_PIXEL_CHANNEL, TEXT_PIXEL_CHANNEL]),
+            );
         }
     }
     image

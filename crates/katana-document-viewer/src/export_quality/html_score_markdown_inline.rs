@@ -65,6 +65,8 @@ fn tag_starts_with_boundary(rest: &str) -> bool {
     rest.chars().next().is_some_and(char::is_whitespace)
 }
 
+const HREF_ATTRIBUTE_PREFIX_LENGTH: usize = 4;
+
 fn tag_has_href_attribute(tag: &str) -> bool {
     let mut rest = tag;
     while let Some(href_start) = rest.find("href") {
@@ -72,11 +74,11 @@ fn tag_has_href_attribute(tag: &str) -> bool {
             .checked_sub(1)
             .and_then(|index| rest.as_bytes().get(index))
             .copied();
-        let after = rest[href_start + 4..].trim_start();
+        let after = rest[href_start + HREF_ATTRIBUTE_PREFIX_LENGTH..].trim_start();
         if before.is_some_and(|value| value.is_ascii_whitespace()) && after.starts_with('=') {
             return true;
         }
-        rest = &rest[href_start + 4..];
+        rest = &rest[href_start + HREF_ATTRIBUTE_PREFIX_LENGTH..];
     }
     false
 }

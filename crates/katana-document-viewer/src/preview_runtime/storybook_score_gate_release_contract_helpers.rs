@@ -153,8 +153,10 @@ pub(super) fn assert_hover_screenshot_artifact_contract(
         std::fs::read_to_string(root.join("tools/kdv-storybook/src/window_loop/text_capture.rs"))?;
     let compact: String = window_loop.split_whitespace().collect();
     assert!(
-        compact
-            .contains("write_stage_canvas_png(&self.args.screenshot_output,\"hover\",&hovered,)")
+        compact.contains("self.write_hover_smoke_result(base,hovered,&node_id)?")
+            && compact.contains(
+                "write_stage_canvas_png(&self.args.screenshot_output,\"hover\",&hovered,)"
+            )
             && compact.contains("write_canvas_png(&self.args.screenshot_output,&base,)"),
         "hover screenshot smoke must write base to the primary artifact and hover to the stage artifact"
     );

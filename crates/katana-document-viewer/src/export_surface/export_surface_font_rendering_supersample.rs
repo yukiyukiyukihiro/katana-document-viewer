@@ -79,7 +79,7 @@ impl SurfaceTextSupersamples {
 struct SurfaceTextSample {
     x: i32,
     y: i32,
-    rgba: [u8; 4],
+    rgba: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT],
 }
 
 fn logical_sample_position(value: i32) -> i32 {

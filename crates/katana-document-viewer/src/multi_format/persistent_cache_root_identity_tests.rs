@@ -93,7 +93,11 @@ fn prepared_cache() -> TestResult<(
     let temp = tempfile::tempdir()?;
     let root = temp.path().join("cache");
     let moved = temp.path().join("original-cache");
-    let cache = PersistentDocumentCache::new(root.clone(), 1024, "root-identity-v1".into())?;
+    let cache = PersistentDocumentCache::new(
+        root.clone(),
+        super::payload_codec::MAX_METADATA_BYTES as u64,
+        "root-identity-v1".into(),
+    )?;
     cache.save("owned", b"original")?;
     Ok((temp, root, moved, cache))
 }

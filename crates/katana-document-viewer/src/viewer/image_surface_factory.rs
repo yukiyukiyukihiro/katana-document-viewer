@@ -56,7 +56,7 @@ impl ViewerImageSurfaceFactory {
     pub fn from_diagram_artifact_with_background(
         artifact: &Artifact,
         max_width: u32,
-        background: [u8; 4],
+        background: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT],
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         Self::from_diagram_artifact_with_optional_background(artifact, max_width, Some(background))
     }
@@ -71,7 +71,7 @@ impl ViewerImageSurfaceFactory {
     pub fn from_fullscreen_diagram_artifact_with_background(
         artifact: &Artifact,
         max_width: u32,
-        background: [u8; 4],
+        background: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT],
     ) -> Result<ViewerImageSurface, ViewerImageSurfaceError> {
         Self::from_fullscreen_diagram_artifact_with_optional_background(
             artifact,
@@ -86,7 +86,7 @@ mod fingerprint;
 #[path = "image_surface_factory_render.rs"]
 mod render;
 
-fn background_fingerprint(background: [u8; 4]) -> String {
+fn background_fingerprint(background: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT]) -> String {
     format!(
         "{:02x}{:02x}{:02x}{:02x}",
         background[0], background[1], background[2], background[3]

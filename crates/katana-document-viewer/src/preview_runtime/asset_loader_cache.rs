@@ -5,7 +5,7 @@ use katana_markdown_model::DiagramKind;
 use katana_markdown_model::KmmNode;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct PreviewDiagramAssetCacheKey {
@@ -51,18 +51,18 @@ impl PreviewDiagramAssetCache {
     }
 
     pub(crate) fn get(key: &PreviewDiagramAssetCacheKey) -> Option<PreviewDiagramAssetCacheValue> {
-        cache().lock().ok()?.get(key).cloned()
+        lock_memory(cache())?.get(key).cloned()
     }
 
     pub(crate) fn put(key: PreviewDiagramAssetCacheKey, svg: Vec<u8>) {
-        if let Ok(mut cache) = cache().lock() {
+        if let Some(mut cache) = lock_memory(cache()) {
             cache.insert(key, PreviewDiagramAssetCacheValue { svg });
         }
     }
 
     #[cfg(test)]
     pub(crate) fn clear_memory_for_tests() {
-        if let Ok(mut cache) = cache().lock() {
+        if let Some(mut cache) = lock_memory(cache()) {
             cache.clear();
         }
     }
@@ -136,6 +136,17 @@ impl PreviewDiagramAssetCacheKey {
             "{}_{}_{}_{}_{}_{}.svg",
             self.source, self.position, self.engine, self.theme, self.dpi, self.renderer_options
         ))
+    }
+}
+
+fn lock_memory(memory: &Mutex<DiagramCacheMap>) -> Option<MutexGuard<'_, DiagramCacheMap>> {
+    /* WHY: 更新途中に中断したメモリ上の値は再利用せず、通常のディスク照合に委ねる。 */
+    match memory.lock() {
+        Ok(guard) => Some(guard),
+        Err(error) => {
+            tracing::warn!(%error, "diagram asset cache lock poisoned");
+            None
+        }
     }
 }
 

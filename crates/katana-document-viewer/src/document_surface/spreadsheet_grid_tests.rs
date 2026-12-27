@@ -42,9 +42,14 @@ fn large_sheet_requests_only_the_visible_window_and_maps_cells() -> TestResult {
 }
 
 fn visible_materialized_frame() -> Result<DocumentSurfaceFrame, Box<dyn std::error::Error>> {
-    let mut surface =
-        SpreadsheetGridSurface::new(&sample_sheet(), DocumentViewport::new(360, 140))?;
-    let _ = surface.apply_command(DocumentGridCommand::ScrollTo { x: 80, y: 0 });
+    const VIEWPORT_WIDTH: u32 = 360;
+    const VIEWPORT_HEIGHT: u32 = 140;
+    const SCROLL_X: u32 = 80;
+    let mut surface = SpreadsheetGridSurface::new(
+        &sample_sheet(),
+        DocumentViewport::new(VIEWPORT_WIDTH, VIEWPORT_HEIGHT),
+    )?;
+    let _ = surface.apply_command(DocumentGridCommand::ScrollTo { x: SCROLL_X, y: 0 });
     assert_eq!(3, surface.sheet_index());
     let initial_frame = surface.frame()?;
     let Some(grid) = initial_frame.grid() else {

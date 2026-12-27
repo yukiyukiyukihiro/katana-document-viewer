@@ -73,7 +73,7 @@ pub(super) fn direct_fixture(extension: &str) -> std::path::PathBuf {
 }
 
 pub(super) fn background_surface(
-    background: [u8; 4],
+    background: [u8; crate::viewer::VIEWER_RGBA_CHANNEL_COUNT],
 ) -> Result<super::super::ViewerImageSurface, super::super::ViewerImageSurfaceError> {
     let artifact = image_artifact(
         ArtifactId("doc:diagram:transparent-base".to_string()),
