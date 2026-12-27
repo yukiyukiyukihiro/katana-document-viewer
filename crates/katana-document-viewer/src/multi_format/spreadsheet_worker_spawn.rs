@@ -3,7 +3,6 @@ use super::spreadsheet_worker_owner::SpreadsheetProcessOwner;
 #[cfg(not(windows))]
 use super::spreadsheet_worker_protocol::SPREADSHEET_MODE;
 use super::{OfficeWorkerConfig, OfficeWorkerError};
-use crate::system::ProcessService;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
@@ -29,7 +28,7 @@ impl SpreadsheetWorkerSpawn {
         config: &OfficeWorkerConfig,
     ) -> Result<SpawnedSpreadsheetProcess, OfficeWorkerError> {
         let resolved = SpreadsheetWorkerExecutable::resolve(config);
-        let mut command = ProcessService::create_command(&resolved.executable);
+        let mut command = crate::system::ProcessService::create_command(&resolved.executable);
         configure_command(&mut command, workspace, &resolved);
         #[cfg(coverage)]
         let coverage_profile = super::coverage_profile::ChildCoverageProfile::configure(
