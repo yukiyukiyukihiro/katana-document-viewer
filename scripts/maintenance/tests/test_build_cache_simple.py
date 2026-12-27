@@ -27,7 +27,7 @@ class BuildCacheTest(BuildCacheTestBase):
             env=dict(os.environ, JOBS="1", **environment),
             capture_output=True, encoding="utf-8",
         )
-        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         return run
 
     def test_only_hosted_releases_reclaim_finished_workspace_test_outputs(self):
@@ -60,6 +60,15 @@ class BuildCacheTest(BuildCacheTestBase):
         self.assertEqual(len(commands), 3)
         for command in commands:
             self.assertIn(" test -j 1 ", command)
+
+    def test_verification_recipes_use_the_shell_selected_by_just(self):
+        quality = (SCRIPT.parents[2] / "just/quality.just").read_text(encoding="utf-8")
+        for name in ("test", "workspace-test", "lint", "ast-lint", "check", "document-surface-boundary-check"):
+            with self.subTest(recipe=name):
+                self.assertIn(
+                    f"[script('bash', 'scripts/maintenance/verification-recipe.sh', '{name}')]\n{name}:",
+                    quality,
+                )
 
     def test_fixture_ignores_git_hook_repository_settings(self):
         with tempfile.TemporaryDirectory() as directory:
