@@ -1,6 +1,6 @@
-use crate::diagnostics::{KdvLintError, Violation};
+use crate::diagnostics::Violation;
 use crate::span::SpanOps;
-use ignore::WalkBuilder;
+use crate::workspace::WorkspaceModel;
 use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
@@ -9,13 +9,21 @@ use super::vendor_boundary::{VendorScope, is_allowed_source_ref, is_vendor_ref};
 pub(super) struct VendorBoundarySourceRule;
 
 impl VendorBoundarySourceRule {
-    pub(super) fn check(root: &Path) -> Result<Vec<Violation>, KdvLintError> {
+    pub(super) fn check(workspace: &WorkspaceModel) -> Vec<Violation> {
         let mut violations = Vec::new();
         for scope in &SOURCE_SCOPES {
-            let source_root = root.join(scope.path);
-            violations.extend(SourceScanner::scan(*scope, &source_root)?);
+            let source_root = workspace.root().join(scope.path);
+            let files = workspace
+                .rust_files()
+                .iter()
+                .chain(workspace.storybook_files());
+            for file in files.filter(|file| file.is_under(&source_root)) {
+                let mut visitor = VendorSourceVisitor::new(*scope, file.path());
+                visitor.visit_file(file.syntax());
+                violations.extend(visitor.into_violations());
+            }
         }
-        Ok(violations)
+        violations
     }
 }
 
@@ -23,47 +31,6 @@ const SOURCE_SCOPES: [VendorScope; 2] = [
     VendorScope::core("crates/katana-document-viewer/src"),
     VendorScope::core("tools/kdv-storybook/src"),
 ];
-
-struct SourceScanner;
-
-impl SourceScanner {
-    fn scan(scope: VendorScope, source_root: &Path) -> Result<Vec<Violation>, KdvLintError> {
-        let mut violations = Vec::new();
-        if !source_root.exists() {
-            return Ok(violations);
-        }
-        for entry in WalkBuilder::new(source_root).standard_filters(true).build() {
-            let Ok(entry) = entry else {
-                continue;
-            };
-            let path = entry.path();
-            if !is_rust_file(path) {
-                continue;
-            }
-            violations.extend(Self::scan_file(scope, path)?);
-        }
-        Ok(violations)
-    }
-
-    fn scan_file(scope: VendorScope, path: &Path) -> Result<Vec<Violation>, KdvLintError> {
-        let source = std::fs::read_to_string(path).map_err(|source| KdvLintError::Read {
-            path: path.to_path_buf(),
-            source,
-        })?;
-        let syntax = syn::parse_file(&source).map_err(|source| {
-            let location = SpanOps::start(source.span());
-            KdvLintError::RustParse {
-                path: path.to_path_buf(),
-                line: location.line,
-                column: location.column,
-                message: source.to_string(),
-            }
-        })?;
-        let mut visitor = VendorSourceVisitor::new(scope, path);
-        visitor.visit_file(&syntax);
-        Ok(visitor.into_violations())
-    }
-}
 
 struct VendorSourceVisitor {
     path: PathBuf,
@@ -132,10 +99,6 @@ impl<'ast> Visit<'ast> for VendorSourceVisitor {
         }
         syn::visit::visit_path(self, node);
     }
-}
-
-fn is_rust_file(path: &Path) -> bool {
-    path.is_file() && path.extension().is_some_and(|extension| extension == "rs")
 }
 
 fn source_message(scope: VendorScope, name: &str) -> String {
