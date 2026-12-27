@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parents[3]
 RUNNER = ROOT / "scripts/maintenance/reference_score.py"
 
 
+def just(*args):
+    env = os.environ.copy()
+    env.pop("RUSTFLAGS", None)
+    # Windows の既定コードページでも just の日本語コメントを正しく読む。
+    return subprocess.run(
+        ["just", *args], cwd=ROOT, env=env, capture_output=True, encoding="utf-8", check=True,
+    )
+
+
 class StorybookScorePreflightTest(unittest.TestCase):
     def test_isolates_both_caches_and_cleans_up_after_success_or_failure(self):
         probe = """import os, sys
@@ -39,10 +48,7 @@ sys.exit(int(sys.argv[2]))
                 record.unlink()
 
     def test_score_check_groups_reference_cases_in_one_isolated_run(self):
-        dry = subprocess.run(
-            ["just", "--dry-run", "storybook-score-check"], cwd=ROOT,
-            capture_output=True, text=True, check=True,
-        )
+        dry = just("--dry-run", "storybook-score-check")
         commands = (dry.stdout + dry.stderr).replace("\\\n", " ").splitlines()
         grouped = [line for line in commands if "scripts/maintenance/reference_score.py" in line]
         self.assertEqual(len(grouped), 1)
@@ -64,10 +70,6 @@ sys.exit(int(sys.argv[2]))
             self.assertIn(str(alternative), str(rejection.exception))
 
     def test_preflight_is_the_formal_acceptance_score_command(self):
-        env = os.environ.copy()
-        env.pop("RUSTFLAGS", None)
-        def just(*args):
-            return subprocess.run(["just", *args], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
         acceptance = just("--dry-run", "storybook-acceptance-artifact")
         self.assertIn("just storybook-reference-score-artifact", acceptance.stdout + acceptance.stderr)
         preflight = just("--dry-run", "storybook-reference-score-artifact")
