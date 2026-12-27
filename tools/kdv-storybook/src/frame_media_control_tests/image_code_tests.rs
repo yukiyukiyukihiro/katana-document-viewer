@@ -5,6 +5,15 @@ use super::support::{
 use crate::canvas::Canvas;
 use std::collections::BTreeMap;
 
+const HIT_SCROLL_MARGIN: f32 = 120.0;
+const IMAGE_FIXTURES: usize = 7;
+const RED_SHIFT: u32 = 16;
+const CHANNEL_MASK: u32 = 0xff;
+const GREEN_SHIFT: u32 = 8;
+const MIN_BLUE: u32 = 120;
+const MIN_GREEN: u32 = 70;
+const BLUE_LEAD: u32 = 32;
+
 const DEFAULT_IMAGE_FIXTURE: &str = "direct/kdv-icon.png";
 const KUC_INTERACTIVE_HOVER_BORDERS: [u32; 2] = [0x569cd6, 0x0078d4];
 
@@ -89,7 +98,7 @@ fn diff_bounds(left: &Canvas, right: &Canvas) -> Option<(usize, usize, usize, us
 }
 
 fn scroll_for_hit(action_hit: &MediaActionHit) -> f32 {
-    (action_hit.hit.rect.y as f32 - 120.0).max(0.0)
+    (action_hit.hit.rect.y as f32 - HIT_SCROLL_MARGIN).max(0.0)
 }
 
 fn assert_visible_hit_pixel(
@@ -107,7 +116,7 @@ fn assert_visible_hit_pixel(
     );
 }
 
-fn direct_image_fixtures() -> [&'static str; 7] {
+fn direct_image_fixtures() -> [&'static str; IMAGE_FIXTURES] {
     [
         "direct/kdv-icon.bmp",
         "direct/kdv-icon.gif",
@@ -161,10 +170,10 @@ fn is_inside_any_rect(x: usize, y: usize, rects: &[(usize, usize, usize, usize)]
 }
 
 fn is_kdv_icon_blue(pixel: u32) -> bool {
-    let red = (pixel >> 16) & 0xff;
-    let green = (pixel >> 8) & 0xff;
-    let blue = pixel & 0xff;
-    blue > 120 && green > 70 && blue > red + 32
+    let red = (pixel >> RED_SHIFT) & CHANNEL_MASK;
+    let green = (pixel >> GREEN_SHIFT) & CHANNEL_MASK;
+    let blue = pixel & CHANNEL_MASK;
+    blue > MIN_BLUE && green > MIN_GREEN && blue > red + BLUE_LEAD
 }
 
 fn command_map(

@@ -13,6 +13,9 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+const MAX_VISIBLE_TARGETS: usize = 6;
+const LABEL_LENGTH: usize = 32;
+
 const FRAME_WIDTH: usize = 1280;
 const FRAME_HEIGHT: usize = 720;
 const LARGE_FRAME_WIDTH: usize = 2048;
@@ -113,7 +116,7 @@ fn visible_target_summary(targets: &[ViewerTarget], scroll_y: f32, height: f32) 
     targets
         .iter()
         .filter(|target| target.rect.y < bottom && target.rect.y + target.rect.height > scroll_y)
-        .take(6)
+        .take(MAX_VISIBLE_TARGETS)
         .map(|target| {
             let label = target
                 .source
@@ -123,7 +126,7 @@ fn visible_target_summary(targets: &[ViewerTarget], scroll_y: f32, height: f32) 
                 .next()
                 .unwrap_or("")
                 .chars()
-                .take(32)
+                .take(LABEL_LENGTH)
                 .collect::<String>();
             format!("{}@{:.0}+{:.0}", label, target.rect.y, target.rect.height)
         })

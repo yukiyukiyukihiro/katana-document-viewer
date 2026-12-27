@@ -4,7 +4,7 @@ use super::{
 };
 use crate::catalog::StorybookFixture;
 use crate::frame::StorybookFrameRenderer;
-use crate::layout::{StorybookPreviewArea, preview_content_width};
+use crate::layout::StorybookPreviewArea;
 use crate::mouse::StorybookHostActionHits;
 use crate::preview_build_request::{PreviewBuildAssetMode, PreviewBuildRequest};
 use crate::window_asset_job::{StorybookAssetJob, StorybookAssetJobKey, StorybookAssetJobKeyInput};

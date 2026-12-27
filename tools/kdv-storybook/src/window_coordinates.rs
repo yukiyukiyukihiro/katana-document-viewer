@@ -5,33 +5,37 @@ pub(crate) use katana_ui_core::window::{
 };
 use minifb::{MouseMode, Window};
 
-pub(crate) fn canvas_mouse_position(
-    window: &Window,
-    surface_width: usize,
-    surface_height: usize,
-    canvas_width: usize,
-    canvas_height: usize,
-) -> Option<(f32, f32)> {
-    let (x, y) = window.get_unscaled_mouse_pos(MouseMode::Discard)?;
-    let point = window_point_to_canvas_point(
-        WindowPoint::new(x, y),
-        SurfaceSize::new(surface_width, surface_height),
-        SurfaceSize::new(canvas_width, canvas_height),
-    )?;
-    Some((point.x as f32, point.y as f32))
-}
+pub(crate) struct WindowCoordinates;
 
-pub(crate) fn window_point_to_canvas_point(
-    point: WindowPoint,
-    window: SurfaceSize,
-    canvas: SurfaceSize,
-) -> Option<CanvasPoint> {
-    WindowInputNormalizer::canvas_point_for_surface_point(point, window, canvas)
+impl WindowCoordinates {
+    pub(crate) fn canvas_mouse_position(
+        window: &Window,
+        surface_width: usize,
+        surface_height: usize,
+        canvas_width: usize,
+        canvas_height: usize,
+    ) -> Option<(f32, f32)> {
+        let (x, y) = window.get_unscaled_mouse_pos(MouseMode::Discard)?;
+        let point = WindowCoordinates::window_point_to_canvas_point(
+            WindowPoint::new(x, y),
+            SurfaceSize::new(surface_width, surface_height),
+            SurfaceSize::new(canvas_width, canvas_height),
+        )?;
+        Some((point.x as f32, point.y as f32))
+    }
+
+    pub(crate) fn window_point_to_canvas_point(
+        point: WindowPoint,
+        window: SurfaceSize,
+        canvas: SurfaceSize,
+    ) -> Option<CanvasPoint> {
+        WindowInputNormalizer::canvas_point_for_surface_point(point, window, canvas)
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CanvasPoint, SurfaceSize, WindowPoint, window_point_to_canvas_point};
+    use super::{CanvasPoint, SurfaceSize, WindowPoint};
 
     #[test]
     fn kuc_core_normalizer_maps_scaled_window_surface_point() {
@@ -41,7 +45,7 @@ mod tests {
 
         assert_eq!(
             Some(CanvasPoint { x: 310, y: 104 }),
-            window_point_to_canvas_point(point, window, canvas)
+            super::WindowCoordinates::window_point_to_canvas_point(point, window, canvas)
         );
     }
 
@@ -53,7 +57,7 @@ mod tests {
 
         assert_eq!(
             Some(CanvasPoint { x: 620, y: 208 }),
-            window_point_to_canvas_point(point, window, canvas)
+            super::WindowCoordinates::window_point_to_canvas_point(point, window, canvas)
         );
     }
 
@@ -65,7 +69,7 @@ mod tests {
 
         assert_eq!(
             Some(CanvasPoint { x: 310, y: 104 }),
-            window_point_to_canvas_point(point, window, canvas)
+            super::WindowCoordinates::window_point_to_canvas_point(point, window, canvas)
         );
     }
 }

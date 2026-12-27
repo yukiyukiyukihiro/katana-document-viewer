@@ -23,6 +23,11 @@ impl StorybookWindow {
                 height,
             },
         )?;
+        self.invalidate_after_settings(field);
+        Ok(true)
+    }
+
+    fn invalidate_after_settings(&mut self, field: StorybookSettingsField) {
         self.sidebar_interaction_cache = None;
         self.sidebar_interaction_surface_cache = None;
         match field {
@@ -42,7 +47,6 @@ impl StorybookWindow {
                 self.invalidate_lazy_scene_preserving_asset_job();
             }
         }
-        Ok(true)
     }
 
     pub(in crate::window) fn apply_settings_action(

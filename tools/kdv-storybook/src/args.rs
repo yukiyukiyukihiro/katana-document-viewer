@@ -68,6 +68,16 @@ impl StorybookArgs {
             "--window-diagram-screenshot-smoke" => self.window_diagram_screenshot_smoke = true,
             "--print-live-dark-toggle-point" => self.print_live_dark_toggle_point = true,
             "--live-acceptance-artifact" => self.live_acceptance_artifact = true,
+            value => return self.apply_value(value, iter),
+        }
+        Ok(())
+    }
+    fn apply_value(
+        &mut self,
+        value: &str,
+        iter: &mut impl Iterator<Item = String>,
+    ) -> Result<(), String> {
+        match value {
             "--window-smoke-fixture" => {
                 self.window_smoke_fixture = next_value(iter, "--window-smoke-fixture")?
             }

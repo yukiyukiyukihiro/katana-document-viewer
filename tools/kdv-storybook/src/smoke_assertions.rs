@@ -4,6 +4,10 @@ use crate::preview::PreviewScene;
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_document_viewer::KdvThemeSnapshot;
 
+const MIN_TAIL_PERCENT: usize = 90;
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 const DARK_PREVIEW_BACKGROUND: u32 = 0x151515;
 const LIGHT_PREVIEW_BACKGROUND: u32 = 0xffffff;
 
@@ -39,7 +43,7 @@ impl StorybookSmokeAssertions {
     ) -> Result<(), Box<dyn std::error::Error>> {
         let theme_background = theme_background_rgb(dark)?;
         let ratio = tail_background_ratio(canvas, theme_background, dark);
-        if ratio <= 90 {
+        if ratio <= MIN_TAIL_PERCENT {
             return Err(format!(
                 "bottom scroll did not expose viewer tail space: {label} ratio={ratio}"
             )
@@ -119,7 +123,7 @@ fn theme_background_rgb(dark: bool) -> Result<u32, Box<dyn std::error::Error>> {
     let rgba = theme
         .color("background")
         .ok_or("missing KUC theme color token: background")?;
-    Ok(((rgba[0] as u32) << 16) | ((rgba[1] as u32) << 8) | rgba[2] as u32)
+    Ok(((rgba[0] as u32) << RED_SHIFT) | ((rgba[1] as u32) << GREEN_SHIFT) | rgba[2] as u32)
 }
 
 #[cfg(test)]

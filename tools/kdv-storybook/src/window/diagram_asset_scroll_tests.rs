@@ -7,13 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-#[test]
-fn loaded_diagram_scene_scroll_does_not_restart_or_rerender_assets()
--> Result<(), Box<dyn std::error::Error>> {
-    let render_count = Arc::new(AtomicUsize::new(0));
-    let fixture = unique_markdown_fixture(
-        "tmp/scroll-cache-diagrams.md",
-        "\
+const ASSET_EVENT_TIMEOUT_SECS: u64 = 10;
+const SCROLL_CACHE_MARKDOWN: &str = "\
 # Scroll cache
 
 Before diagram.
@@ -41,8 +36,13 @@ Paragraph 06
 Paragraph 07
 Paragraph 08
 Paragraph 09
-Paragraph 10",
-    )?;
+Paragraph 10";
+
+#[test]
+fn loaded_diagram_scene_scroll_does_not_restart_or_rerender_assets()
+-> Result<(), Box<dyn std::error::Error>> {
+    let render_count = Arc::new(AtomicUsize::new(0));
+    let fixture = scroll_cache_fixture()?;
     let mut storybook = StorybookWindow::new(
         StorybookArgs::default(),
         FixtureCatalog {
@@ -71,10 +71,14 @@ Paragraph 10",
     Ok(())
 }
 
+fn scroll_cache_fixture() -> Result<StorybookFixture, Box<dyn std::error::Error>> {
+    unique_markdown_fixture("tmp/scroll-cache-diagrams.md", SCROLL_CACHE_MARKDOWN)
+}
+
 fn wait_for_loaded_scene(
     storybook: &mut StorybookWindow,
 ) -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(ASSET_EVENT_TIMEOUT_SECS);
     while Instant::now() < deadline {
         if storybook.apply_asset_job()? {
             let scene = storybook.scene.as_ref().ok_or("loaded scene missing")?;

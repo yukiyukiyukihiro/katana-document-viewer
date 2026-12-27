@@ -1,11 +1,8 @@
 use crate::canvas::SurfaceArea;
 use crate::catalog::StorybookFixture;
-use crate::layout::{SIDEBAR_CONTENT_INSET, sidebar_content_width, sidebar_content_x};
+use crate::layout::SIDEBAR_CONTENT_INSET;
 use crate::preview::PreviewScene;
-use crate::sidebar::{
-    StorybookSidebar, StorybookSidebarScroll, file_tree, settings_list_tree, sidebar_settings,
-    split_height,
-};
+use crate::sidebar::{StorybookSidebar, StorybookSidebarScroll, sidebar_settings};
 use crate::sidebar_settings_state::StorybookSettingsState;
 use katana_document_viewer::{ViewerInteractionConfig, ViewerTypographyConfig};
 use katana_ui_core::molecule::{FileTree, FileTreeAction, FileTreeState, SettingsListAction};
@@ -64,23 +61,9 @@ impl StorybookSidebar {
     pub(crate) fn settings_section_hit_target(
         request: StorybookSettingsSectionHitRequest<'_>,
     ) -> Option<StorybookSettingsHitTarget> {
-        let top_height = split_height(request.height);
+        let top_height = StorybookSidebar::split_height(request.height);
         let settings_height = request.height.saturating_sub(top_height);
-        let list = sidebar_settings::settings_list(
-            request.scene,
-            request.dark,
-            request.interaction,
-            request.typography,
-            request.settings_state,
-            request.width,
-            settings_height,
-        );
-        let tree = settings_list_tree(
-            &list,
-            request.width,
-            settings_height,
-            request.scroll.settings_y,
-        );
+        let (list, tree) = Self::section_settings_tree(&request, settings_height);
         host_action_hit_with_origin(
             tree.root(),
             request.width,
@@ -99,6 +82,31 @@ impl StorybookSidebar {
             list.action_from_host_plan(&hit.action)
                 .map(|action| StorybookSettingsHitTarget::from_host_action_hit(&hit, action))
         })
+    }
+
+    fn section_settings_tree(
+        request: &StorybookSettingsSectionHitRequest<'_>,
+        settings_height: usize,
+    ) -> (
+        katana_ui_core::molecule::SettingsList,
+        katana_ui_core::render_model::UiTree,
+    ) {
+        let list = sidebar_settings::SettingsPanel::settings_list(
+            request.scene,
+            request.dark,
+            request.interaction,
+            request.typography,
+            request.settings_state,
+            request.width,
+            settings_height,
+        );
+        let tree = StorybookSidebar::settings_list_tree(
+            &list,
+            request.width,
+            settings_height,
+            request.scroll.settings_y,
+        );
+        (list, tree)
     }
 
     pub(crate) fn settings_section_canvas_point(

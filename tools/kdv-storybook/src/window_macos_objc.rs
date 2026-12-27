@@ -14,18 +14,22 @@ unsafe extern "C" {
     fn objc_msg_send();
 }
 
-pub(crate) fn get_class(name: &[u8]) -> Id {
-    unsafe { objc_getClass(name.as_ptr().cast::<c_char>()) }
-}
+pub(crate) struct ObjcRuntime;
 
-pub(crate) fn selector(name: &[u8]) -> Sel {
-    unsafe { sel_registerName(name.as_ptr().cast::<c_char>()) }
-}
+impl ObjcRuntime {
+    pub(crate) fn get_class(name: &[u8]) -> Id {
+        unsafe { objc_getClass(name.as_ptr().cast::<c_char>()) }
+    }
 
-pub(crate) fn msg_send_id(receiver: Id, selector: Sel) -> Id {
-    unsafe {
-        let send: unsafe extern "C" fn(Id, Sel) -> Id =
-            std::mem::transmute(objc_msg_send as *const ());
-        send(receiver, selector)
+    pub(crate) fn selector(name: &[u8]) -> Sel {
+        unsafe { sel_registerName(name.as_ptr().cast::<c_char>()) }
+    }
+
+    pub(crate) fn msg_send_id(receiver: Id, selector: Sel) -> Id {
+        unsafe {
+            let send: unsafe extern "C" fn(Id, Sel) -> Id =
+                std::mem::transmute(objc_msg_send as *const ());
+            send(receiver, selector)
+        }
     }
 }

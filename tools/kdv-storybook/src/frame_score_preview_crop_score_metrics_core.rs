@@ -10,20 +10,7 @@ fn storybook_preview_crop_score_uses_scaled_canvas_pixels() -> Result<(), Box<dy
 {
     let scaled = PreviewCrop::render_storybook_top_score_crop_info("katana/sample.md", false)?;
 
-    assert_eq!(SURFACE_WIDTH, scaled.crop.width);
-    assert_eq!(CROP_HEIGHT, scaled.crop.height);
-    assert_eq!(
-        KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH,
-        scaled.rendered_logical_width
-    );
-    assert_eq!(
-        KATANA_PREVIEW_CONTENT_LOGICAL_HEIGHT,
-        scaled.rendered_logical_height
-    );
-    assert_eq!(
-        KATANA_REFERENCE_CROP_PHYSICAL_WIDTH,
-        scaled.crop_physical_width
-    );
+    assert_scaled_crop_dimensions(&scaled);
     assert!(
         scaled
             .crop_physical_height
@@ -99,52 +86,76 @@ fn storybook_sample_top_local_text_metrics_match_katana_reference()
     let reference_metrics = LocalTextMetrics::collect(&reference)?;
     let candidate_metrics = LocalTextMetrics::collect(&candidate)?;
 
+    assert_top_text_metrics(&reference_metrics, &candidate_metrics);
+    Ok(())
+}
+
+fn assert_top_text_metrics(reference: &LocalTextMetrics, candidate: &LocalTextMetrics) {
     assert!(
-        within_percent(
-            candidate_metrics.title_height,
-            reference_metrics.title_height,
-            90,
-            115
-        ),
-        "storybook title text is crushed relative to KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        within_percent(candidate.title_height, reference.title_height, 90, 115),
+        "storybook title text is crushed relative to KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
     assert!(
         within_percent(
-            candidate_metrics.body_first_height,
-            reference_metrics.body_first_height,
+            candidate.body_first_height,
+            reference.body_first_height,
             90,
             115
         ),
-        "storybook first body line is crushed relative to KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        "storybook first body line is crushed relative to KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
+    assert_line_alignment(reference, candidate);
+    assert_link_alignment(reference, candidate);
+}
+
+fn assert_line_alignment(reference: &LocalTextMetrics, candidate: &LocalTextMetrics) {
     assert!(
-        candidate_metrics
+        candidate
             .body_second_min_y
-            .abs_diff(reference_metrics.body_second_min_y)
+            .abs_diff(reference.body_second_min_y)
             <= 2
-            && candidate_metrics
+            && candidate
                 .body_second_max_y
-                .abs_diff(reference_metrics.body_second_max_y)
+                .abs_diff(reference.body_second_max_y)
                 <= 2,
-        "storybook second wrapped body line is vertically misregistered relative to KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        "storybook second wrapped body line is vertically misregistered relative to KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
+}
+
+fn assert_link_alignment(reference: &LocalTextMetrics, candidate: &LocalTextMetrics) {
     assert!(
         within_percent(
-            candidate_metrics.link_blue_count,
-            reference_metrics.link_blue_count,
+            candidate.link_blue_count,
+            reference.link_blue_count,
             80,
             140
         ),
-        "storybook language link lost too many blue text/underline pixels relative to KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        "storybook language link lost too many blue text/underline pixels relative to KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
     assert!(
         within_percent(
-            candidate_metrics.link_blue_width,
-            reference_metrics.link_blue_width,
+            candidate.link_blue_width,
+            reference.link_blue_width,
             90,
             110
         ),
-        "storybook language link underline width diverges from KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        "storybook language link underline width diverges from KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
-    Ok(())
+}
+
+fn assert_scaled_crop_dimensions(scaled: &super::PreviewCropRender) {
+    assert_eq!(SURFACE_WIDTH, scaled.crop.width);
+    assert_eq!(CROP_HEIGHT, scaled.crop.height);
+    assert_eq!(
+        KATANA_PREVIEW_CONTENT_LOGICAL_WIDTH,
+        scaled.rendered_logical_width
+    );
+    assert_eq!(
+        KATANA_PREVIEW_CONTENT_LOGICAL_HEIGHT,
+        scaled.rendered_logical_height
+    );
+    assert_eq!(
+        KATANA_REFERENCE_CROP_PHYSICAL_WIDTH,
+        scaled.crop_physical_width
+    );
 }

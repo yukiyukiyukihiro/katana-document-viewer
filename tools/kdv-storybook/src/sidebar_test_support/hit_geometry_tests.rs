@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 pub(super) fn host_action_hit(
     root: &UiNode,
@@ -52,7 +53,7 @@ pub(super) fn file_tree_plan_matches(plan: &UiHostActionPlan, item_id: &str) -> 
 }
 
 pub(super) fn sidebar_canvas_x_coordinate(local_value: f32) -> f32 {
-    sidebar_content_x() as f32 + local_value
+    FrameLayout::sidebar_content_x() as f32 + local_value
 }
 
 pub(super) fn sidebar_canvas_y_coordinate(local_value: f32) -> f32 {

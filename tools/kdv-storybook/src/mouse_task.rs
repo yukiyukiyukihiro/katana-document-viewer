@@ -1,7 +1,7 @@
 use super::mouse_host_action::StorybookHostActionRouter;
 use super::{DocumentPoint, StorybookMouseButton};
 use crate::preview::PreviewScene;
-use crate::task_marker_state::viewer_task_state;
+
 use katana_document_viewer::{
     KmmNodeId, SourceSpan, ViewerCommand, ViewerCommandFactory, ViewerRect, ViewerTarget,
     ViewerTaskControlTarget, ViewerTaskState,
@@ -83,7 +83,9 @@ impl StorybookTaskHit {
         Some(Self {
             target,
             task_target,
-            marker: viewer_task_state(action.current_marker),
+            marker: crate::task_marker_state::TaskMarkerState::viewer_task_state(
+                action.current_marker,
+            ),
             menu_items: action
                 .menu_items
                 .iter()

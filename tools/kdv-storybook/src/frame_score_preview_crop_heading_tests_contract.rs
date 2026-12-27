@@ -46,6 +46,25 @@ fn storybook_heading_targets_and_hits_share_document_host_geometry()
             scroll_y: 0.0,
         },
     );
+    assert_heading_hits_match_targets(&scene, &hits)?;
+    Ok(())
+}
+#[test]
+fn storybook_sample_rule_and_following_heading_bands_match_katana_reference()
+-> Result<(), Box<dyn std::error::Error>> {
+    let reference = PreviewCrop::load(KATANA_PREVIEW_CROP_REFERENCE)?;
+    let candidate = PreviewCrop::render_storybook_top_score_crop("katana/sample.md", false)?;
+    let reference_metrics = LocalRuleHeadingMetrics::collect(&reference)?;
+    let candidate_metrics = LocalRuleHeadingMetrics::collect(&candidate)?;
+
+    assert_rule_heading_metrics(&reference_metrics, &candidate_metrics);
+    Ok(())
+}
+
+fn assert_heading_hits_match_targets(
+    scene: &crate::preview::PreviewScene,
+    hits: &[katana_ui_core_storybook::UiTreeNodeHit],
+) -> Result<(), Box<dyn std::error::Error>> {
     for text in ["H1 Heading", "H2 Heading", "H3 Heading"] {
         let target = scene
             .targets
@@ -57,7 +76,7 @@ fn storybook_heading_targets_and_hits_share_document_host_geometry()
             .find(|hit| {
                 hit.semantic_node_id
                     .as_ref()
-                    .is_some_and(|node_id| node_id.as_str() == target.node_id.0)
+                    .is_some_and(|id| id.as_str() == target.node_id.0)
             })
             .ok_or_else(|| format!("missing host hit for {text}"))?;
         assert_eq!(target.rect.x as usize, hit.rect.x, "{text} hit x");
@@ -73,47 +92,22 @@ fn storybook_heading_targets_and_hits_share_document_host_geometry()
     }
     Ok(())
 }
-#[test]
-fn storybook_sample_rule_and_following_heading_bands_match_katana_reference()
--> Result<(), Box<dyn std::error::Error>> {
-    let reference = PreviewCrop::load(KATANA_PREVIEW_CROP_REFERENCE)?;
-    let candidate = PreviewCrop::render_storybook_top_score_crop("katana/sample.md", false)?;
-    let reference_metrics = LocalRuleHeadingMetrics::collect(&reference)?;
-    let candidate_metrics = LocalRuleHeadingMetrics::collect(&candidate)?;
 
+fn assert_rule_heading_metrics(
+    reference: &LocalRuleHeadingMetrics,
+    candidate: &LocalRuleHeadingMetrics,
+) {
     assert!(
-        candidate_metrics
-            .rule
-            .min_y
-            .abs_diff(reference_metrics.rule.min_y)
-            <= 2
-            && candidate_metrics
-                .rule
-                .max_y
-                .abs_diff(reference_metrics.rule.max_y)
-                <= 2
-            && within_percent(
-                candidate_metrics.rule.width(),
-                reference_metrics.rule.width(),
-                99,
-                101
-            ),
-        "storybook horizontal rule band diverges from KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        candidate.rule.min_y.abs_diff(reference.rule.min_y) <= 2
+            && candidate.rule.max_y.abs_diff(reference.rule.max_y) <= 2
+            && within_percent(candidate.rule.width(), reference.rule.width(), 99, 101),
+        "storybook horizontal rule band diverges from KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
     assert!(
-        candidate_metrics
-            .heading
-            .min_y
-            .abs_diff(reference_metrics.heading.min_y)
-            <= 2
-            && candidate_metrics
-                .heading
-                .max_y
-                .abs_diff(reference_metrics.heading.max_y)
-                <= 2,
-        "storybook heading after horizontal rule diverges from KatanA reference: reference={reference_metrics:?} candidate={candidate_metrics:?}"
+        candidate.heading.min_y.abs_diff(reference.heading.min_y) <= 2
+            && candidate.heading.max_y.abs_diff(reference.heading.max_y) <= 2,
+        "storybook heading after horizontal rule diverges from KatanA reference: reference={reference:?} candidate={candidate:?}"
     );
-    Ok(())
 }
 
 #[test]

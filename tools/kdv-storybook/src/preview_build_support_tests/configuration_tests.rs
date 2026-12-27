@@ -94,24 +94,9 @@ fn preview_config_theme_fingerprint_tracks_diagram_render_tokens() {
     let mut changed = dark.clone();
     changed.diagram_text = "#ffffff".to_string();
 
-    let baseline = PreviewBuildSupport::preview_config_for_theme(
-        viewport,
-        0.0,
-        dark.clone(),
-        ViewerInteractionConfig::default(),
-        ViewerMode::Document,
-        ViewerTypographyConfig::default(),
-        ViewerSearchState::default(),
-    );
-    let changed = PreviewBuildSupport::preview_config_for_theme(
-        viewport,
-        0.0,
-        changed,
-        ViewerInteractionConfig::default(),
-        ViewerMode::Document,
-        ViewerTypographyConfig::default(),
-        ViewerSearchState::default(),
-    );
+    let config = |theme| theme_config(viewport, theme);
+    let baseline = config(dark.clone());
+    let changed = config(changed);
 
     assert_ne!(baseline.theme.fingerprint, changed.theme.fingerprint);
     assert!(baseline.theme.fingerprint.contains(&dark.diagram_text));
@@ -121,4 +106,19 @@ fn preview_config_theme_fingerprint_tracks_diagram_render_tokens() {
             .fingerprint
             .contains(&dark.diagram_background)
     );
+}
+
+fn theme_config(
+    viewport: ViewerViewport,
+    theme: katana_document_viewer::KdvThemeSnapshot,
+) -> katana_document_viewer::PreviewConfig {
+    PreviewBuildSupport::preview_config_for_theme(
+        viewport,
+        0.0,
+        theme,
+        ViewerInteractionConfig::default(),
+        ViewerMode::Document,
+        ViewerTypographyConfig::default(),
+        ViewerSearchState::default(),
+    )
 }

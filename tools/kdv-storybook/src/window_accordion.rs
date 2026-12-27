@@ -41,7 +41,7 @@ mod tests {
     use super::{StorybookWindow, accordion_open};
     use crate::args::StorybookArgs;
     use crate::catalog::{FixtureCatalog, StorybookFixture};
-    use crate::mouse::mouse_test_support::pointer_for_accordion;
+
     use crate::preview::PreviewBuilder;
     use std::path::PathBuf;
 
@@ -57,7 +57,7 @@ mod tests {
         let initial = rendered_open(&storybook, node_id.as_str())?;
 
         let scene = storybook.scene.as_ref().ok_or("scene missing")?;
-        let hit = pointer_for_accordion(scene)?;
+        let hit = crate::mouse::mouse_test_support::MouseFixture::pointer_for_accordion(scene)?;
         storybook.scroll_y = hit.scroll_y;
         let pointer = hit.pointer;
         assert!(storybook.apply_accordion(pointer, 1000, 700));

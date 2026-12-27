@@ -1,5 +1,5 @@
 use super::StorybookWindow;
-use crate::layout::preview_viewport_height;
+
 use crate::sidebar_settings_task_change::StorybookTaskStateChangeInput;
 use crate::window_host_event::StorybookHostEvent;
 use katana_document_viewer::{
@@ -28,7 +28,8 @@ impl StorybookWindow {
         let window_height = self
             .frame_size
             .map_or(self.args.height, |(_, height)| height);
-        let viewport_height = preview_viewport_height(window_height) as f32;
+        let viewport_height =
+            crate::layout::FrameLayout::preview_viewport_height(window_height) as f32;
         let max_scroll_y = self.scene.as_ref().map_or(command.target.rect.y, |scene| {
             (scene.content_height - viewport_height).max(0.0)
         });
@@ -47,7 +48,9 @@ impl StorybookWindow {
                 .frame_size
                 .map_or(self.args.height, |(_, height)| height);
             let max_scroll_y = self.scene.as_ref().map_or(target.rect.y, |scene| {
-                (scene.content_height - preview_viewport_height(viewport_height) as f32).max(0.0)
+                (scene.content_height
+                    - crate::layout::FrameLayout::preview_viewport_height(viewport_height) as f32)
+                    .max(0.0)
             });
             self.scroll_y = target.rect.y.min(max_scroll_y).max(0.0);
             return true;

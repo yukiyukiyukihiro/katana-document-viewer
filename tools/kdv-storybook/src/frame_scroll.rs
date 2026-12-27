@@ -1,11 +1,15 @@
-use super::{FrameRenderRequest, PreviewScrollRedraw, StorybookFrameRenderer, preview_area};
+use super::{FrameRenderRequest, PreviewScrollRedraw, StorybookFrameRenderer};
 use crate::canvas::{Canvas, SurfaceArea};
 use crate::frame_status::StorybookFrameStatus;
-use crate::layout::preview_status_y;
+
 use crate::palette::StorybookPalette;
 use crate::preview::PreviewScene;
 
-const SCROLL_REDRAW_OVERSCAN: usize = 32;
+#[path = "frame_scroll_support.rs"]
+mod support;
+use support::{
+    no_scroll_redraw, scroll_band, scroll_canvas, scroll_delta, scroll_redraw_result, scroll_scene,
+};
 
 impl StorybookFrameRenderer {
     #[cfg(test)]
@@ -31,71 +35,47 @@ impl StorybookFrameRenderer {
         previous_scroll_y: f32,
         scroll_source_canvas: bool,
     ) -> Option<PreviewScrollRedraw> {
-        if request.hovered_node_id.is_some()
-            || request.hovered_action_node_id.is_some()
-            || request.task_context_menu.is_some()
-        {
-            return None;
-        }
-        let scene = request.scene?;
-        if scene.fullscreen_diagram_active() {
-            return None;
-        }
-        if scene.mode != katana_document_viewer::ViewerMode::Document {
-            return None;
-        }
-        let area = preview_area(request);
+        let scene = scroll_scene(request)?;
+        let area = FrameRenderRequest::preview_area(request);
         let content_height = area.height;
-        let previous = previous_scroll_y.round().max(0.0) as isize;
-        let current = request.scroll_y.round().max(0.0) as isize;
-        let delta = current.saturating_sub(previous);
+        let (delta, absolute_delta) =
+            scroll_delta(scene, request, previous_scroll_y, content_height)?;
         if delta == 0 {
-            return Some(PreviewScrollRedraw {
-                area_x: area.x,
-                area_y: area.y,
-                area_width: area.width,
-                content_height,
-                logical_delta_y: 0,
-                band_y: 0,
-                band_height: 0,
-            });
+            return Some(no_scroll_redraw(area, content_height));
         }
-        if scene.needs_full_preview_redraw_for_scroll(
-            previous_scroll_y,
-            request.scroll_y,
+        if scroll_source_canvas && !scroll_canvas(canvas, area, content_height, delta) {
+            return None;
+        }
+        let (band_y, band_height, band_scroll_y) =
+            scroll_band(scene, request, content_height, delta, absolute_delta);
+        Self::draw_scroll_band(
+            canvas,
+            request,
+            scene,
+            area,
+            band_y,
+            band_height,
+            band_scroll_y,
+        );
+        Some(scroll_redraw_result(
+            area,
             content_height,
-        ) {
-            return None;
-        }
-        if delta < 0 {
-            return None;
-        }
-        let absolute_delta = delta.unsigned_abs();
-        if absolute_delta == 0 || absolute_delta >= content_height {
-            return None;
-        }
-        if scroll_source_canvas
-            && !canvas.scroll_rect_vertically(area.x, area.y, area.width, content_height, -delta)
-        {
-            return None;
-        }
+            delta,
+            band_y,
+            band_height,
+        ))
+    }
+
+    fn draw_scroll_band(
+        canvas: &mut Canvas,
+        request: &FrameRenderRequest<'_>,
+        scene: &PreviewScene,
+        area: SurfaceArea,
+        band_y: usize,
+        band_height: usize,
+        band_scroll_y: f32,
+    ) {
         let palette = StorybookPalette::new(request.dark);
-        let (band_y, band_height, band_scroll_y) = if delta > 0 {
-            let default_band_y =
-                content_height.saturating_sub(absolute_delta + SCROLL_REDRAW_OVERSCAN);
-            let band_y = scene.scroll_redraw_band_y_for_downward_scroll(
-                request.scroll_y,
-                content_height,
-                default_band_y,
-            );
-            (
-                band_y,
-                content_height.saturating_sub(band_y),
-                request.scroll_y + band_y as f32,
-            )
-        } else {
-            (0, absolute_delta, request.scroll_y)
-        };
         canvas.fill_rect(
             area.x,
             area.y.saturating_add(band_y),
@@ -118,15 +98,6 @@ impl StorybookFrameRenderer {
             0,
         );
         Self::restore_below_preview_after_scroll_delta(canvas, request, scene, area, palette);
-        Some(PreviewScrollRedraw {
-            area_x: area.x,
-            area_y: area.y,
-            area_width: area.width,
-            content_height,
-            logical_delta_y: -delta,
-            band_y,
-            band_height,
-        })
     }
 
     pub(crate) fn restore_below_preview_after_scroll_delta(
@@ -150,7 +121,7 @@ impl StorybookFrameRenderer {
             canvas,
             scene,
             area.x,
-            preview_status_y(request.height),
+            crate::layout::FrameLayout::preview_status_y(request.height),
             palette,
             request.last_command_label,
         );

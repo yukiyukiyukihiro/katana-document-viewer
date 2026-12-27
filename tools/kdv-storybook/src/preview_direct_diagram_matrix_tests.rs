@@ -6,48 +6,59 @@ use katana_ui_core::render_model::{UiNode, UiNodeKind};
 use katana_ui_core_storybook::{UiTreeRenderArea, UiTreeSurfaceHost};
 use std::path::PathBuf;
 
+const SCENE_WIDTH: f32 = 800.0;
+const DOCUMENT_HEIGHT: f32 = 12_000.0;
+const FALLBACK_WIDTH: usize = 800;
+
 #[test]
 fn direct_diagram_fixtures_reach_kuc_image_surface() -> Result<(), Box<dyn std::error::Error>> {
     for case in direct_diagram_cases() {
         let scene = build_scene(case.fixture)?;
 
-        assert!(
-            count_kind(scene.tree.root(), UiNodeKind::ImageSurface) > 0,
-            "{} ImageSurface missing",
-            case.fixture
-        );
-        assert!(
-            has_accessibility_label(scene.tree.root(), case.accessibility_label),
-            "{} {} missing",
-            case.fixture,
-            case.accessibility_label
-        );
-        for action in ["pan-up", "reset-view"] {
-            assert!(
-                count_internal_diagram_action(&scene, action) > 0,
-                "{} {action} missing",
-                case.fixture
-            );
-        }
-        assert!(
-            count_action(scene.tree.root(), "fullscreen") > 0,
-            "{} fullscreen missing",
-            case.fixture
-        );
-        assert!(
-            scene.loaded_asset_count >= 1,
-            "{} loaded assets {} < 1",
-            case.fixture,
-            scene.loaded_asset_count
-        );
-        assert!(
-            scene.failed_asset_count == 0,
-            "{} failed assets {}",
-            case.fixture,
-            scene.failed_asset_count
-        );
+        assert_diagram_controls(&case, &scene);
+        assert_diagram_assets(&case, &scene);
     }
     Ok(())
+}
+
+fn assert_diagram_controls(case: &DirectDiagramCase, scene: &crate::preview::PreviewScene) {
+    assert!(
+        count_kind(scene.tree.root(), UiNodeKind::ImageSurface) > 0,
+        "{} ImageSurface missing",
+        case.fixture
+    );
+    assert!(
+        has_accessibility_label(scene.tree.root(), case.accessibility_label),
+        "{} {} missing",
+        case.fixture,
+        case.accessibility_label
+    );
+    for action in ["pan-up", "reset-view"] {
+        assert!(
+            count_internal_diagram_action(scene, action) > 0,
+            "{} {action} missing",
+            case.fixture
+        );
+    }
+    assert!(
+        count_action(scene.tree.root(), "fullscreen") > 0,
+        "{} fullscreen missing",
+        case.fixture
+    );
+}
+fn assert_diagram_assets(case: &DirectDiagramCase, scene: &crate::preview::PreviewScene) {
+    assert!(
+        scene.loaded_asset_count >= 1,
+        "{} loaded assets {} < 1",
+        case.fixture,
+        scene.loaded_asset_count
+    );
+    assert!(
+        scene.failed_asset_count == 0,
+        "{} failed assets {}",
+        case.fixture,
+        scene.failed_asset_count
+    );
 }
 
 struct DirectDiagramCase {
@@ -83,8 +94,8 @@ fn build_scene(path: &str) -> Result<crate::preview::PreviewScene, Box<dyn std::
             path: fixture_path(&format!("assets/fixtures/{path}")),
         },
         ViewerViewport {
-            width: 800.0,
-            height: 12_000.0,
+            width: SCENE_WIDTH,
+            height: DOCUMENT_HEIGHT,
         },
         true,
         ViewerInteractionConfig {
@@ -140,7 +151,7 @@ fn surface_width(scene: &crate::preview::PreviewScene) -> usize {
     scene
         .surface
         .as_ref()
-        .map_or(800, |surface| surface.width.max(1) as usize)
+        .map_or(FALLBACK_WIDTH, |surface| surface.width.max(1) as usize)
 }
 
 fn has_accessibility_label(node: &UiNode, label: &str) -> bool {

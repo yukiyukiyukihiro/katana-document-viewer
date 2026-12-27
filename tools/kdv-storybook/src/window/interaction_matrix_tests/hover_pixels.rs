@@ -1,5 +1,9 @@
 use super::*;
 
+const COLOR_RED_SHIFT: u32 = 16;
+const COLOR_GREEN_SHIFT: u32 = 8;
+const PLAIN_BLOCK_SCROLL_OFFSET: f32 = 120.0;
+
 pub(super) fn theme_color(
     scene: &crate::preview::PreviewScene,
     token: &str,
@@ -8,7 +12,9 @@ pub(super) fn theme_color(
         .theme
         .color(token)
         .ok_or_else(|| std::io::Error::other(format!("missing theme token: {token}")))?;
-    Ok(((u32::from(color[0])) << 16) | ((u32::from(color[1])) << 8) | u32::from(color[2]))
+    Ok(((u32::from(color[0])) << COLOR_RED_SHIFT)
+        | ((u32::from(color[1])) << COLOR_GREEN_SHIFT)
+        | u32::from(color[2]))
 }
 
 pub(super) fn color_count(canvas: &crate::canvas::Canvas, color: u32) -> usize {
@@ -58,7 +64,7 @@ pub(super) fn assert_hover_surface_increased(
 }
 
 pub(super) fn pointer_for_plain_block(scene: &PreviewScene) -> Result<PointerHit, std::io::Error> {
-    let preview_width = crate::layout::preview_content_width(WINDOW_WIDTH);
+    let preview_width = crate::layout::FrameLayout::preview_content_width(WINDOW_WIDTH);
     let node_hits = katana_ui_core_storybook::UiTreeSurfaceHost::new(scene.theme.clone())
         .document_node_hits(
             scene.tree.root(),
@@ -79,7 +85,7 @@ pub(super) fn pointer_for_plain_block(scene: &PreviewScene) -> Result<PointerHit
         })
         .next()
         .ok_or_else(|| std::io::Error::other("missing plain block target"))?;
-    let scroll_y = (document_y - 120.0).max(0.0);
+    let scroll_y = (document_y - PLAIN_BLOCK_SCROLL_OFFSET).max(0.0);
     let area = StorybookPreviewArea::for_window(WINDOW_WIDTH, WINDOW_HEIGHT, scroll_y);
     let (x, y) = area.canvas_point_for_document_point(document_x, document_y);
     Ok(PointerHit {

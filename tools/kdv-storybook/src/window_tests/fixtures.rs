@@ -1,5 +1,7 @@
 use super::*;
 
+const FIXTURE_COUNT: usize = 40;
+
 pub(super) fn catalog_with(label: &str) -> FixtureCatalog {
     FixtureCatalog {
         fixtures: vec![StorybookFixture {
@@ -22,7 +24,7 @@ pub(super) fn catalog_with_real_labels(labels: &[&str]) -> FixtureCatalog {
 }
 
 pub(super) fn catalog_with_many_katana_labels() -> FixtureCatalog {
-    let fixtures = (0..40)
+    let fixtures = (0..FIXTURE_COUNT)
         .map(|index| StorybookFixture {
             label: format!("katana/group/file-{index}.md"),
             path: PathBuf::from(format!("katana/group/file-{index}.md")),

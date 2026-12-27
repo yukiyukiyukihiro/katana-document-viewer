@@ -1,4 +1,4 @@
-// 公開KUCのraster hostを唯一のStorybook描画境界として再公開する。
+/* WHY: 公開KUCのraster hostを唯一のStorybook描画境界として再公開する。 */
 extern crate self as katana_ui_core_storybook;
 pub use katana_ui_core::raster_host::*;
 
@@ -72,9 +72,11 @@ mod smoke_assertions;
 mod storybook_contract_regression_tests;
 #[cfg(test)]
 mod storybook_score_audit_tests;
+#[cfg(any(test, target_os = "macos", target_os = "linux"))]
+#[path = "../../../crates/katana-document-viewer/src/system/process.rs"]
+mod system;
 mod task_marker_state;
 #[cfg(test)]
-#[allow(dead_code)]
 mod test_assert;
 mod window;
 mod window_asset_job;

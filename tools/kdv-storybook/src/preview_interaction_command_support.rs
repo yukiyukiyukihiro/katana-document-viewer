@@ -1,5 +1,5 @@
 use crate::catalog::StorybookFixture;
-use crate::layout::preview_content_width;
+
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::preview::{PreviewBuilder, PreviewScene};
 use katana_document_viewer::{
@@ -10,10 +10,12 @@ use katana_document_viewer::{
 use katana_ui_core::render_model::{UiHostActionPlan, UiNode};
 use std::path::PathBuf;
 
+const DOCUMENT_HEIGHT: f32 = 20_000.0;
+const TARGET_WIDTH: f32 = 64.0;
+const TARGET_HEIGHT: f32 = 24.0;
+
 #[path = "preview_interaction_task_support.rs"]
 mod preview_interaction_task_support;
-
-pub(crate) use preview_interaction_task_support::collect_task_markers;
 
 const TEST_WINDOW_WIDTH: usize = 1_000;
 
@@ -21,58 +23,64 @@ thread_local! {
     static SHARED_PREVIEW_BUILDER: PreviewBuilder = PreviewBuilder::default();
 }
 
-pub(crate) fn build_scene(
-    path: &str,
-    interaction: ViewerInteractionConfig,
-) -> Result<PreviewScene, Box<dyn std::error::Error>> {
-    shared_preview_builder().build(
-        &StorybookFixture {
-            label: path.to_string(),
-            path: fixture_path(&format!("assets/fixtures/{path}")),
-        },
-        ViewerViewport {
-            width: preview_content_width(TEST_WINDOW_WIDTH) as f32,
-            height: 20_000.0,
-        },
-        true,
-        interaction,
-    )
-}
+pub(crate) struct CommandFixture;
 
-pub(crate) fn build_search_scene(
-    path: &str,
-    query: &str,
-) -> Result<PreviewScene, Box<dyn std::error::Error>> {
-    shared_preview_builder().build_with_mode_and_search(
-        &StorybookFixture {
-            label: path.to_string(),
-            path: fixture_path(&format!("assets/fixtures/{path}")),
-        },
-        ViewerViewport {
-            width: preview_content_width(TEST_WINDOW_WIDTH) as f32,
-            height: 20_000.0,
-        },
-        true,
-        ViewerInteractionConfig::default(),
-        ViewerMode::Document,
-        ViewerSearchEngine::state(query, Vec::new(), None),
-    )
+impl CommandFixture {
+    pub(crate) fn build_scene(
+        path: &str,
+        interaction: ViewerInteractionConfig,
+    ) -> Result<PreviewScene, Box<dyn std::error::Error>> {
+        shared_preview_builder().build(
+            &StorybookFixture {
+                label: path.to_string(),
+                path: fixture_path(&format!("assets/fixtures/{path}")),
+            },
+            ViewerViewport {
+                width: crate::layout::FrameLayout::preview_content_width(TEST_WINDOW_WIDTH) as f32,
+                height: DOCUMENT_HEIGHT,
+            },
+            true,
+            interaction,
+        )
+    }
+
+    pub(crate) fn build_search_scene(
+        path: &str,
+        query: &str,
+    ) -> Result<PreviewScene, Box<dyn std::error::Error>> {
+        shared_preview_builder().build_with_mode_and_search(
+            &StorybookFixture {
+                label: path.to_string(),
+                path: fixture_path(&format!("assets/fixtures/{path}")),
+            },
+            ViewerViewport {
+                width: crate::layout::FrameLayout::preview_content_width(TEST_WINDOW_WIDTH) as f32,
+                height: DOCUMENT_HEIGHT,
+            },
+            true,
+            ViewerInteractionConfig::default(),
+            ViewerMode::Document,
+            ViewerSearchEngine::state(query, Vec::new(), None),
+        )
+    }
 }
 
 fn shared_preview_builder() -> PreviewBuilder {
     SHARED_PREVIEW_BUILDER.with(Clone::clone)
 }
 
-pub(crate) fn collect_diagram_actions(node: &UiNode) -> Vec<String> {
-    collect_media_actions(node, ViewerMediaControlKind::Diagram)
-}
+impl CommandFixture {
+    pub(crate) fn collect_diagram_actions(node: &UiNode) -> Vec<String> {
+        collect_media_actions(node, ViewerMediaControlKind::Diagram)
+    }
 
-pub(crate) fn collect_image_actions(node: &UiNode) -> Vec<String> {
-    collect_media_actions(node, ViewerMediaControlKind::Image)
-}
+    pub(crate) fn collect_image_actions(node: &UiNode) -> Vec<String> {
+        collect_media_actions(node, ViewerMediaControlKind::Image)
+    }
 
-pub(crate) fn collect_code_actions(node: &UiNode) -> Vec<String> {
-    collect_media_actions(node, ViewerMediaControlKind::Code)
+    pub(crate) fn collect_code_actions(node: &UiNode) -> Vec<String> {
+        collect_media_actions(node, ViewerMediaControlKind::Code)
+    }
 }
 
 fn collect_media_actions(node: &UiNode, kind: ViewerMediaControlKind) -> Vec<String> {
@@ -87,38 +95,40 @@ fn collect_media_actions(node: &UiNode, kind: ViewerMediaControlKind) -> Vec<Str
         .collect()
 }
 
-pub(crate) fn collect_link_targets(node: &UiNode) -> Vec<String> {
-    let mut values = node
-        .props()
-        .text
-        .spans
-        .iter()
-        .filter(|span| !span.link_target.is_empty())
-        .map(|span| span.link_target.clone())
-        .collect::<Vec<_>>();
-    for child in node.children() {
-        values.extend(collect_link_targets(child));
+impl CommandFixture {
+    pub(crate) fn collect_link_targets(node: &UiNode) -> Vec<String> {
+        let mut values = node
+            .props()
+            .text
+            .spans
+            .iter()
+            .filter(|span| !span.link_target.is_empty())
+            .map(|span| span.link_target.clone())
+            .collect::<Vec<_>>();
+        for child in node.children() {
+            values.extend(CommandFixture::collect_link_targets(child));
+        }
+        values
     }
-    values
-}
 
-pub(crate) fn target() -> ViewerTarget {
-    ViewerTarget {
-        node_id: KmmNodeId("storybook-interaction-node".to_string()),
-        source: source_span(),
-        artifact_id: ArtifactId("storybook-interaction-artifact".to_string()),
-        rect: ViewerRect {
-            x: 0.0,
-            y: 0.0,
-            width: 64.0,
-            height: 24.0,
-        },
+    pub(crate) fn target() -> ViewerTarget {
+        ViewerTarget {
+            node_id: KmmNodeId("storybook-interaction-node".to_string()),
+            source: source_span(),
+            artifact_id: ArtifactId("storybook-interaction-artifact".to_string()),
+            rect: ViewerRect {
+                x: 0.0,
+                y: 0.0,
+                width: TARGET_WIDTH,
+                height: TARGET_HEIGHT,
+            },
+        }
     }
-}
 
-pub(crate) fn search_state(targets: Vec<ViewerSearchTarget>) -> ViewerSearchState {
-    assert!(!targets.is_empty(), "fixture must expose search targets");
-    ViewerSearchEngine::state("Direct", targets, None)
+    pub(crate) fn search_state(targets: Vec<ViewerSearchTarget>) -> ViewerSearchState {
+        assert!(!targets.is_empty(), "fixture must expose search targets");
+        ViewerSearchEngine::state("Direct", targets, None)
+    }
 }
 
 fn source_span() -> SourceSpan {

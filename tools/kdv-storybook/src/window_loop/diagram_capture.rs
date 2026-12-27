@@ -31,19 +31,30 @@ impl StorybookWindow {
             }
         }
 
+        self.write_diagram_smoke_result(&base, &fixture_label, &stages)?;
+        Ok(())
+    }
+
+    fn write_diagram_smoke_result(
+        &self,
+        base: &crate::canvas::Canvas,
+        fixture_label: &str,
+        stages: &[&str],
+    ) -> Result<(), StorybookError> {
         crate::window::window_clipboard_smoke::write_canvas_png_with_current_alias(
             &self.args.screenshot_output,
-            &base,
+            base,
         )?;
+        let actions = DIAGRAM_SMOKE_ACTIONS
+            .iter()
+            .map(|action| action.command)
+            .collect::<Vec<_>>()
+            .join(",");
         println!(
             "storybook-window-diagram-screenshot-smoke: ok path={} fixture={} actions={} stages={}",
             self.args.screenshot_output.display(),
             fixture_label,
-            DIAGRAM_SMOKE_ACTIONS
-                .iter()
-                .map(|action| action.command)
-                .collect::<Vec<_>>()
-                .join(","),
+            actions,
             stages.join(",")
         );
         Ok(())
@@ -67,17 +78,7 @@ impl StorybookWindow {
     ) -> Result<(), StorybookError> {
         let fixture = self.catalog.fixtures[self.selected_index].clone();
         let area = StorybookPreviewArea::for_window(width, height, 0.0);
-        let viewport = if self.fullscreen_diagram_active() {
-            ViewerViewport {
-                width: width as f32,
-                height: height as f32,
-            }
-        } else {
-            ViewerViewport {
-                width: area.width as f32,
-                height: DIAGRAM_SMOKE_DOCUMENT_HEIGHT,
-            }
-        };
+        let viewport = self.full_height_diagram_viewport(width, height, area.width);
         let scene = self.preview.build_scene(PreviewBuildRequest {
             fixture: &fixture,
             viewport,
@@ -101,5 +102,24 @@ impl StorybookWindow {
         self.deferred_asset_job = false;
         self.frame_cache = None;
         Ok(())
+    }
+
+    fn full_height_diagram_viewport(
+        &self,
+        width: usize,
+        height: usize,
+        content_width: usize,
+    ) -> ViewerViewport {
+        if self.fullscreen_diagram_active() {
+            ViewerViewport {
+                width: width as f32,
+                height: height as f32,
+            }
+        } else {
+            ViewerViewport {
+                width: content_width as f32,
+                height: DIAGRAM_SMOKE_DOCUMENT_HEIGHT,
+            }
+        }
     }
 }

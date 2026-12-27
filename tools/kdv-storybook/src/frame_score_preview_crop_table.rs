@@ -1,5 +1,8 @@
 use super::{ContentBand, PreviewCrop, is_non_background_pixel};
 
+const MIN_MARK_PIXELS: usize = 4;
+const MAX_MARK_PIXELS: usize = 900;
+
 impl ContentBand {
     pub(super) fn new(y: usize) -> Self {
         Self {
@@ -18,7 +21,7 @@ impl ContentBand {
     }
 
     pub(super) fn valid(self) -> Option<Self> {
-        (self.pixels >= 4 && self.pixels <= 900).then_some(self)
+        (self.pixels >= MIN_MARK_PIXELS && self.pixels <= MAX_MARK_PIXELS).then_some(self)
     }
 
     pub(super) fn merge(&mut self, other: Self) {

@@ -1,11 +1,16 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
+
+const ACCORDION_BODY_SIDE_INSET: usize = 24;
+const ACCORDION_BODY_HEADER_INSET: usize = 16;
+const ACCORDION_BODY_SIDE_PADDING: usize = 48;
 
 #[test]
 fn storybook_window_accordion_hover_draws_block_hover_surface()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
-    let scene = sample_basic_scene()?;
-    let accordion = pointer_for_accordion(&scene)?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let accordion = MouseFixture::pointer_for_accordion(&scene)?;
     storybook.scene = Some(scene);
     storybook.scroll_y = accordion.scroll_y;
 
@@ -26,7 +31,7 @@ fn storybook_window_accordion_hover_draws_block_hover_surface()
 fn storybook_window_accordion_hover_click_open_and_close_use_same_kuc_action_rect()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
     let accordion_node_id =
         first_accordion_node_id(scene.tree.root()).ok_or("accordion node missing")?;
     assert_eq!(
@@ -34,64 +39,21 @@ fn storybook_window_accordion_hover_click_open_and_close_use_same_kuc_action_rec
         accordion_open_state(scene.tree.root(), accordion_node_id.as_str()),
         "sample_basic details must start closed"
     );
-    let accordion = pointer_for_accordion(&scene)?;
+    let accordion = MouseFixture::pointer_for_accordion(&scene)?;
     storybook.scene = Some(scene);
     storybook.scroll_y = accordion.scroll_y;
 
     let closed = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert!(storybook.update_document_hover_for_canvas_point(
-        accordion.pointer.x,
-        accordion.pointer.y,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-    ));
-    assert_eq!(
-        UiCursor::Pointer,
-        storybook.cursor_for_canvas_point(
-            accordion.pointer.x,
-            accordion.pointer.y,
-            WINDOW_WIDTH,
-            WINDOW_HEIGHT,
-        )
-    );
-    let hovered = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert_hover_surface_increased(&closed, &hovered, "accordion open");
-
-    assert!(storybook.apply_canvas_click(accordion.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
-    assert_eq!("accordion", storybook.last_command_label);
-    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    let opened_scene = storybook.scene.as_ref().ok_or("scene missing")?.clone();
-    assert_eq!(
-        Some(true),
-        accordion_open_state(opened_scene.tree.root(), accordion_node_id.as_str()),
-        "accordion click must rebuild the KUC scene into open state"
-    );
+    assert_accordion_hover(&mut storybook, &accordion, &closed);
+    let opened_scene = open_accordion(&mut storybook, &accordion, &accordion_node_id)?;
     let opened = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert_accordion_body_changed(&closed, &opened, &accordion, "open");
+    AccordionBodyChange::assert(&closed, &opened, &accordion, "open");
 
-    let close_hit = pointer_for_accordion(&opened_scene)?;
-    storybook.scroll_y = close_hit.scroll_y;
+    let close_hit = MouseFixture::pointer_for_accordion(&opened_scene)?;
     let opened_for_close = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert_eq!(
-        UiCursor::Pointer,
-        storybook.cursor_for_canvas_point(
-            close_hit.pointer.x,
-            close_hit.pointer.y,
-            WINDOW_WIDTH,
-            WINDOW_HEIGHT,
-        )
-    );
-    assert!(storybook.apply_canvas_click(close_hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
-    assert_eq!("accordion", storybook.last_command_label);
-    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    let closed_again_scene = storybook.scene.as_ref().ok_or("scene missing")?;
-    assert_eq!(
-        Some(false),
-        accordion_open_state(closed_again_scene.tree.root(), accordion_node_id.as_str()),
-        "second accordion click must rebuild the KUC scene into closed state"
-    );
+    close_accordion(&mut storybook, &close_hit, &accordion_node_id)?;
     let closed_again = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert_accordion_body_changed(&opened_for_close, &closed_again, &close_hit, "close");
+    AccordionBodyChange::assert(&opened_for_close, &closed_again, &close_hit, "close");
     Ok(())
 }
 
@@ -100,7 +62,7 @@ fn storybook_window_accordion_click_updates_body_visibility_pixels()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("direct/html-alignment.html")?;
     let scene = direct_html_alignment_scene()?;
-    let accordion = pointer_for_accordion(&scene)?;
+    let accordion = MouseFixture::pointer_for_accordion(&scene)?;
     let accordion_node_id =
         first_accordion_node_id(scene.tree.root()).ok_or("accordion node missing")?;
     assert_eq!(
@@ -123,51 +85,100 @@ fn storybook_window_accordion_click_updates_body_visibility_pixels()
         "accordion click must rebuild the KUC scene into closed state"
     );
     let after = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    let body_region_x = SIDEBAR_WIDTH + 24;
-    let body_region_y = accordion.pointer.y.round() as usize + 16;
-    let body_region_width = WINDOW_WIDTH.saturating_sub(SIDEBAR_WIDTH + 48);
-    let body_region_height = WINDOW_HEIGHT.saturating_sub(body_region_y);
-    assert!(
-        pixel_diff_count_in_rect(
-            &before,
-            &after,
-            body_region_x,
-            body_region_y,
-            body_region_width,
-            body_region_height,
-        ) > 64,
-        "accordion close must change pixels in the body area below the header"
+    AccordionBodyChange::assert(&before, &after, &accordion, "close");
+    Ok(())
+}
+
+fn assert_accordion_hover(
+    storybook: &mut super::super::StorybookWindow,
+    accordion: &crate::mouse::mouse_test_support::PointerHit,
+    closed: &crate::canvas::Canvas,
+) {
+    assert!(storybook.update_document_hover_for_canvas_point(
+        accordion.pointer.x,
+        accordion.pointer.y,
+        WINDOW_WIDTH,
+        WINDOW_HEIGHT,
+    ));
+    assert_eq!(
+        UiCursor::Pointer,
+        storybook.cursor_for_canvas_point(
+            accordion.pointer.x,
+            accordion.pointer.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
     );
-    assert!(
-        pixel_diff_count(&before, &after) > 64,
-        "accordion close must change rendered body pixels"
+    let hovered = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
+    assert_hover_surface_increased(closed, &hovered, "accordion open");
+}
+
+fn open_accordion(
+    storybook: &mut super::super::StorybookWindow,
+    accordion: &crate::mouse::mouse_test_support::PointerHit,
+    node_id: &str,
+) -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
+    assert!(storybook.apply_canvas_click(accordion.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
+    assert_eq!("accordion", storybook.last_command_label);
+    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    let scene = storybook.scene.as_ref().ok_or("scene missing")?.clone();
+    assert_eq!(Some(true), accordion_open_state(scene.tree.root(), node_id));
+    Ok(scene)
+}
+
+fn close_accordion(
+    storybook: &mut super::super::StorybookWindow,
+    close_hit: &crate::mouse::mouse_test_support::PointerHit,
+    node_id: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    storybook.scroll_y = close_hit.scroll_y;
+    assert_eq!(
+        UiCursor::Pointer,
+        storybook.cursor_for_canvas_point(
+            close_hit.pointer.x,
+            close_hit.pointer.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
+    );
+    assert!(storybook.apply_canvas_click(close_hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT,)?);
+    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    let scene = storybook.scene.as_ref().ok_or("scene missing")?;
+    assert_eq!(
+        Some(false),
+        accordion_open_state(scene.tree.root(), node_id)
     );
     Ok(())
 }
 
-fn assert_accordion_body_changed(
-    before: &crate::canvas::Canvas,
-    after: &crate::canvas::Canvas,
-    accordion: &crate::mouse::mouse_test_support::PointerHit,
-    label: &str,
-) {
-    let body_region_x = SIDEBAR_WIDTH + 24;
-    let body_region_y = accordion.pointer.y.round() as usize + 16;
-    let body_region_width = WINDOW_WIDTH.saturating_sub(SIDEBAR_WIDTH + 48);
-    let body_region_height = WINDOW_HEIGHT.saturating_sub(body_region_y);
-    assert!(
-        pixel_diff_count_in_rect(
-            before,
-            after,
-            body_region_x,
-            body_region_y,
-            body_region_width,
-            body_region_height,
-        ) > 64,
-        "accordion {label} must change pixels in the body area below the header"
-    );
-    assert!(
-        pixel_diff_count(before, after) > 64,
-        "accordion {label} must change rendered body pixels"
-    );
+pub(crate) struct AccordionBodyChange;
+
+impl AccordionBodyChange {
+    pub(crate) fn assert(
+        before: &crate::canvas::Canvas,
+        after: &crate::canvas::Canvas,
+        accordion: &crate::mouse::mouse_test_support::PointerHit,
+        label: &str,
+    ) {
+        let body_region_x = SIDEBAR_WIDTH + ACCORDION_BODY_SIDE_INSET;
+        let body_region_y = accordion.pointer.y.round() as usize + ACCORDION_BODY_HEADER_INSET;
+        let body_region_width =
+            WINDOW_WIDTH.saturating_sub(SIDEBAR_WIDTH + ACCORDION_BODY_SIDE_PADDING);
+        let body_region_height = WINDOW_HEIGHT.saturating_sub(body_region_y);
+        assert!(
+            pixel_diff_count_in_rect(
+                before,
+                after,
+                body_region_x,
+                body_region_y,
+                body_region_width,
+                body_region_height,
+            ) > 64,
+            "accordion {label} must change pixels in the body area below the header"
+        );
+        assert!(
+            pixel_diff_count(before, after) > 64,
+            "accordion {label} must change rendered body pixels"
+        );
+    }
 }

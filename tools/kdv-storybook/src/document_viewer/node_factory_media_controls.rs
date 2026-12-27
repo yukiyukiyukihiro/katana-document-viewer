@@ -92,7 +92,7 @@ impl<'a> KucNodeFactory<'a> {
         };
         let container_height = Self::media_control_container_height(&media);
         if visual_role == UiVisualRole::ExportMediaFrame {
-            // KUC の描画器が上余白を付与し、子ノードの高さでクリップする。
+            /* WHY: KUC の描画器が上余白を付与し、子ノードの高さでクリップする。 */
             let media = media
                 .height(UiDimension::px(container_height))
                 .position(UiPosition::Absolute);

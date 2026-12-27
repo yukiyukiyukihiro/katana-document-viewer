@@ -8,10 +8,7 @@ use crate::canvas::Canvas;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
 use crate::frame::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::frame_pixel_guard::StorybookFramePixelGuard;
-use crate::layout::{
-    SIDEBAR_WIDTH, StorybookPreviewArea, preview_content_height, preview_content_width,
-    sidebar_content_height, sidebar_content_width,
-};
+use crate::layout::{SIDEBAR_WIDTH, StorybookPreviewArea};
 use crate::mouse::{StorybookHostActionHits, StorybookMouseButton, StorybookPointer};
 use crate::preview::PreviewBuilder;
 use crate::settings_action::StorybookSettingsField;

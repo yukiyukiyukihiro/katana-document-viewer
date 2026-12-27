@@ -20,8 +20,8 @@ impl KucNodeFactory<'_> {
         {
             return None;
         }
-        // KDV export は centered HTML の長文を58文字単位で行へ分割する。
-        // KUC側にも同じ明示改行を渡し、広いhost幅で一行へ戻ることを防ぐ。
+        /* WHY: KDV export は centered HTML の長文を58文字単位で行へ分割する。
+         * KUC側にも同じ明示改行を渡し、広いhost幅で一行へ戻ることを防ぐ。 */
         Some(
             node.text
                 .chars()
@@ -43,31 +43,39 @@ impl KucNodeFactory<'_> {
         {
             return None;
         }
-        let mut line_width = 0;
         let mut wrapped = Vec::new();
+        let mut line_width = 0_u32;
         for span in &node.spans {
-            for segment in Self::export_text_segments(span) {
-                let segment_width = Self::export_text_width(&segment.text);
-                if line_width > 0 && line_width + segment_width > EXPORT_TEXT_WRAP_WIDTH_PX {
-                    wrapped.push(UiTextSpan {
-                        text: "\n".to_string(),
-                        style: Self::text_span_style(span.style),
-                        link_target: String::new(),
-                    });
-                    line_width = 0;
-                }
-                if line_width == 0 && segment.text.trim().is_empty() {
-                    continue;
-                }
-                line_width += segment_width;
-                wrapped.push(UiTextSpan {
-                    text: segment.text,
-                    style: Self::text_span_style(segment.style),
-                    link_target: segment.link_target,
-                });
-            }
+            Self::append_export_span_segments(span, &mut wrapped, &mut line_width);
         }
         Some(wrapped)
+    }
+
+    fn append_export_span_segments(
+        span: &ViewerTextSpan,
+        wrapped: &mut Vec<UiTextSpan>,
+        line_width: &mut u32,
+    ) {
+        for segment in Self::export_text_segments(span) {
+            let segment_width = Self::export_text_width(&segment.text);
+            if *line_width > 0 && *line_width + segment_width > EXPORT_TEXT_WRAP_WIDTH_PX {
+                wrapped.push(UiTextSpan {
+                    text: "\n".to_string(),
+                    style: Self::text_span_style(span.style),
+                    link_target: String::new(),
+                });
+                *line_width = 0;
+            }
+            if *line_width == 0 && segment.text.trim().is_empty() {
+                continue;
+            }
+            *line_width += segment_width;
+            wrapped.push(UiTextSpan {
+                text: segment.text,
+                style: Self::text_span_style(segment.style),
+                link_target: segment.link_target,
+            });
+        }
     }
 
     pub(super) fn export_text_segments(span: &ViewerTextSpan) -> Vec<ViewerTextSpan> {

@@ -9,6 +9,11 @@ use katana_ui_core::atom::Text;
 use katana_ui_core::render_model::UiTree;
 use katana_ui_core::theme::ThemeSnapshot;
 
+const CONTENT_HEIGHT: f32 = 800.0;
+const MATCH_END: usize = 6;
+const TARGET_WIDTH: f32 = 120.0;
+const TARGET_HEIGHT: f32 = 32.0;
+
 #[test]
 fn toggles_storybook_search_query() {
     let mut search = ViewerSearchState::default();
@@ -97,23 +102,26 @@ fn scene_with_targets<const N: usize>(ys: [f32; N]) -> PreviewScene {
         failed_asset_count: 0,
         image_surface_count: 0,
         surface: None,
-        content_height: 800.0,
+        content_height: CONTENT_HEIGHT,
         scroll_redraw_sensitive_rects: Vec::new(),
         scroll_redraw_diagram_boundary_rects: Vec::new(),
         slideshow_current_page: 0,
         slideshow_max_page: 0,
         diagram_viewports: Default::default(),
         diagram_node_ids: Default::default(),
-        search_targets: ys
-            .into_iter()
-            .enumerate()
-            .map(|(index, y)| test_target(index, y))
-            .collect(),
+        search_targets: test_targets(ys),
         targets: Vec::new(),
         target_lookup: Default::default(),
         internal_anchor_lookup: Default::default(),
         warnings: Vec::new(),
     }
+}
+
+fn test_targets<const N: usize>(ys: [f32; N]) -> Vec<katana_document_viewer::ViewerSearchTarget> {
+    ys.into_iter()
+        .enumerate()
+        .map(|(index, y)| test_target(index, y))
+        .collect()
 }
 
 fn test_target(index: usize, y: f32) -> ViewerSearchTarget {
@@ -123,15 +131,18 @@ fn test_target(index: usize, y: f32) -> ViewerSearchTarget {
             id: ViewerSearchMatchId(format!("hit-{index}")),
             node_id: KmmNodeId(format!("node-{index}")),
             source: source_span(STORYBOOK_SEARCH_QUERY),
-            range: ViewerTextRange { start: 0, end: 6 },
+            range: ViewerTextRange {
+                start: 0,
+                end: MATCH_END,
+            },
             text: STORYBOOK_SEARCH_QUERY.to_string(),
             artifact_id: None,
         },
         rect: ViewerRect {
             x: 0.0,
             y,
-            width: 120.0,
-            height: 32.0,
+            width: TARGET_WIDTH,
+            height: TARGET_HEIGHT,
         },
     }
 }

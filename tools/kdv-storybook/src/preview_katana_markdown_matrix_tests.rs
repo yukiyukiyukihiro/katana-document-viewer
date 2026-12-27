@@ -61,7 +61,7 @@ fn run_cold_asset_matrix(
     executable: &std::path::Path,
     directory: &std::path::Path,
 ) -> std::io::Result<std::process::Output> {
-    std::process::Command::new(executable)
+    crate::system::ProcessService::create_command(executable)
         .args([
             "--exact",
             "preview_katana_markdown_matrix_tests::katana_markdown_fixtures_reach_kuc_feature_matrix",

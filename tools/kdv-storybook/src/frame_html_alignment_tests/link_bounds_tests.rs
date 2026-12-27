@@ -1,5 +1,12 @@
 use super::*;
 
+const RED_SHIFT: u32 = 16;
+const CHANNEL_MASK: u32 = 0xff;
+const GREEN_SHIFT: u32 = 8;
+const MIN_LINK_BLUE: i32 = 90;
+const RED_MARGIN: i32 = 20;
+const GREEN_MARGIN: i32 = 5;
+
 pub(super) fn count_link_blue_pixels(canvas: &Canvas, band: TextBand) -> usize {
     link_blue_bounds(canvas, band)
         .map(|bounds| bounds.count)
@@ -41,10 +48,10 @@ fn updated_link_blue_bounds(
 }
 
 pub(super) fn is_link_blue_pixel(pixel: u32) -> bool {
-    let red = ((pixel >> 16) & 0xff) as i32;
-    let green = ((pixel >> 8) & 0xff) as i32;
-    let blue = (pixel & 0xff) as i32;
-    blue > 90 && blue > red + 20 && blue > green + 5
+    let red = ((pixel >> RED_SHIFT) & CHANNEL_MASK) as i32;
+    let green = ((pixel >> GREEN_SHIFT) & CHANNEL_MASK) as i32;
+    let blue = (pixel & CHANNEL_MASK) as i32;
+    blue > MIN_LINK_BLUE && blue > red + RED_MARGIN && blue > green + GREEN_MARGIN
 }
 impl LinkBlueBounds {
     pub(super) fn width(self) -> usize {

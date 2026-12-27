@@ -1,5 +1,7 @@
 use super::*;
 
+const LOADED_IMAGE_SURFACE_COUNT: usize = 7;
+
 #[test]
 fn completed_asset_job_key_prevents_same_viewport_reload() -> Result<(), Box<dyn std::error::Error>>
 {
@@ -37,18 +39,7 @@ fn completed_asset_job_cache_survives_preview_scroll() -> Result<(), Box<dyn std
         PreviewBuilder::default(),
     );
     storybook.update_scene(1000, 900)?;
-    let key = asset_key_for_scroll(&storybook, 0.0);
-    let scene = storybook.scene.clone().ok_or("scene missing")?;
-    let initial_scope = scene.asset_request_key.clone();
-    storybook.asset_job = None;
-    storybook.loaded_asset_job_keys.push(key.clone());
-    storybook
-        .loaded_asset_scenes
-        .push(StorybookLoadedAssetScene {
-            key,
-            scope_key: initial_scope.clone(),
-            scene,
-        });
+    let initial_scope = seed_loaded_scene(&mut storybook, 0.0)?;
 
     storybook.scroll_y = 0.0;
     storybook.start_asset_job_for_current_viewport(1000, 900);
@@ -68,6 +59,25 @@ fn completed_asset_job_cache_survives_preview_scroll() -> Result<(), Box<dyn std
     Ok(())
 }
 
+fn seed_loaded_scene(
+    storybook: &mut StorybookWindow,
+    scroll_y: f32,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let key = asset_key_for_scroll(storybook, scroll_y);
+    let scene = storybook.scene.clone().ok_or("scene missing")?;
+    let scope_key = scene.asset_request_key.clone();
+    storybook.asset_job = None;
+    storybook.loaded_asset_job_keys.push(key.clone());
+    storybook
+        .loaded_asset_scenes
+        .push(StorybookLoadedAssetScene {
+            key,
+            scope_key: scope_key.clone(),
+            scene,
+        });
+    Ok(scope_key)
+}
+
 #[test]
 fn completed_asset_job_key_restores_cached_loaded_scene() -> Result<(), Box<dyn std::error::Error>>
 {
@@ -77,20 +87,7 @@ fn completed_asset_job_key_restores_cached_loaded_scene() -> Result<(), Box<dyn 
         PreviewBuilder::default(),
     );
     storybook.update_scene(1000, 900)?;
-    let key = asset_key_for_scroll(&storybook, 0.0);
-    let pending_scene = storybook.scene.clone().ok_or("pending scene missing")?;
-    let scope_key = pending_scene.asset_request_key.clone();
-    let mut loaded_scene = pending_scene.clone();
-    loaded_scene.asset_request_count = 0;
-    loaded_scene.image_surface_count = 7;
-    storybook.loaded_asset_job_keys.push(key.clone());
-    storybook
-        .loaded_asset_scenes
-        .push(StorybookLoadedAssetScene {
-            key,
-            scope_key,
-            scene: loaded_scene.clone(),
-        });
+    let loaded_scene = seed_completed_loaded_scene(&mut storybook)?;
 
     storybook.update_scene(1000, 900)?;
 
@@ -104,4 +101,24 @@ fn completed_asset_job_key_restores_cached_loaded_scene() -> Result<(), Box<dyn 
             .image_surface_count
     );
     Ok(())
+}
+
+fn seed_completed_loaded_scene(
+    storybook: &mut StorybookWindow,
+) -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
+    let key = asset_key_for_scroll(storybook, 0.0);
+    let pending_scene = storybook.scene.clone().ok_or("pending scene missing")?;
+    let scope_key = pending_scene.asset_request_key.clone();
+    let mut loaded_scene = pending_scene;
+    loaded_scene.asset_request_count = 0;
+    loaded_scene.image_surface_count = LOADED_IMAGE_SURFACE_COUNT;
+    storybook.loaded_asset_job_keys.push(key.clone());
+    storybook
+        .loaded_asset_scenes
+        .push(StorybookLoadedAssetScene {
+            key,
+            scope_key,
+            scene: loaded_scene.clone(),
+        });
+    Ok(loaded_scene)
 }

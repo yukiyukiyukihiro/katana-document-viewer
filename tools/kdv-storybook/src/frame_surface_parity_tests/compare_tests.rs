@@ -1,8 +1,13 @@
 use super::*;
+use crate::frame::test_modules::frame_surface_similarity::SurfaceParityReport;
+
+#[path = "compare_debug.rs"]
+mod debug;
 
 impl SurfaceParitySupport {
     pub(super) fn assert_fixtures(fixtures: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
-        if let Ok(selected) = std::env::var("KDV_STORYBOOK_SURFACE_PARITY_FIXTURE") {
+        if let Some(value) = std::env::var_os("KDV_STORYBOOK_SURFACE_PARITY_FIXTURE") {
+            let selected = value.to_str().ok_or("invalid UTF-8 in fixture selection")?;
             for fixture in selected
                 .split(',')
                 .map(str::trim)
@@ -19,125 +24,163 @@ impl SurfaceParitySupport {
     }
 
     pub(super) fn assert_fixture(fixture: &str) -> Result<(), Box<dyn std::error::Error>> {
-        let rendered = SurfaceParitySupport::render_fixture(fixture, false)?;
-        let surface = rendered
-            .scene
-            .surface
-            .as_ref()
-            .ok_or("loaded preview scene did not expose export surface")?;
-        let preview = SurfaceParitySupport::preview_rgba(&rendered.canvas, surface.height);
-        let report = SurfaceParityScorer::report(
-            &surface.rgba,
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        if let Ok(directory) = std::env::var("KDV_STORYBOOK_SURFACE_DUMP_DIR") {
-            SurfaceDump::write_pair(
-                std::path::Path::new(&directory),
-                fixture,
-                SurfaceDumpImage::new(
-                    &surface.rgba,
-                    surface.width as usize,
-                    surface.height as usize,
-                ),
-                SurfaceDumpImage::new(&preview, surface.width as usize, surface.height as usize),
-            )?;
-        }
-        if report.score >= MINIMUM_SURFACE_SCORE {
+        let analysis = analyze_fixture(fixture)?;
+        if analysis.report.score >= MINIMUM_SURFACE_SCORE {
             return Ok(());
         }
-        let reference_bounds = SurfaceParitySupport::content_bounds(
-            &surface.rgba,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let preview_bounds = SurfaceParitySupport::content_bounds(
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let reference_first = SurfaceParitySupport::first_content_sample(
-            &surface.rgba,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let preview_first = SurfaceParitySupport::first_content_sample(
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let preview_right = SurfaceParitySupport::first_content_on_right_edge(
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let preview_bottom = SurfaceParitySupport::first_content_on_bottom_edge(
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-        );
-        let preview_after_reference_bottom = SurfaceParitySupport::first_content_after_y(
-            &preview,
-            surface.width as usize,
-            surface.height as usize,
-            reference_bounds.map_or(0, |bounds| bounds.max_y.saturating_add(1)),
-        );
-        let right_target = preview_right
-            .and_then(|sample| SurfaceParitySupport::target_at(&rendered.scene, sample.y));
-        let bottom_target = preview_bottom
-            .and_then(|sample| SurfaceParitySupport::target_at(&rendered.scene, sample.y));
-        let after_reference_target = preview_after_reference_bottom
-            .and_then(|sample| SurfaceParitySupport::target_at(&rendered.scene, sample.y));
-        let right_node = right_target.as_ref().and_then(|target| {
-            SurfaceParitySupport::ui_node_sample(&rendered.scene, &target.node_id)
-        });
-        let last_target = SurfaceParitySupport::last_target(&rendered.scene);
-        let code_nodes = SurfaceParitySupport::ui_nodes_by_role(&rendered.scene, "code");
-        let table_nodes = SurfaceParitySupport::ui_nodes_by_role(&rendered.scene, "table");
-        let accordion_nodes =
-            SurfaceParitySupport::ui_nodes_by_role(&rendered.scene, "html-accordion");
-        let accordion_body_nodes =
-            SurfaceParitySupport::ui_nodes_by_role(&rendered.scene, "html-accordion-body");
-        let row_loss_targets = SurfaceParitySupport::row_loss_targets(
-            &rendered.scene,
-            &report.reference_row_loss_bands,
-        );
-        let table_row_theme = rendered.scene.theme.color("table-row-background");
-        let table_header_theme = rendered.scene.theme.color("table-header-background");
-
-        assert!(
-            report.score >= MINIMUM_SURFACE_SCORE,
-            "{fixture} storybook surface score {}/{} average={} content={} row={} row_ref_to_preview={} row_preview_to_ref={} row_loss_targets={:?} surface_height={} content_height={} table_row_theme={:?} table_header_theme={:?} reference={:?} preview={:?} reference_first={:?} preview_first={:?} preview_right={:?} preview_bottom={:?} preview_after_reference_bottom={:?} right_target={:?} bottom_target={:?} after_reference_target={:?} last_target={:?} right_node={:?} code_nodes={:?} table_nodes={:?} accordion_nodes={:?} accordion_body_nodes={:?}",
-            report.score,
-            MINIMUM_SURFACE_SCORE,
-            report.average_score,
-            report.content_score,
-            report.row_score,
-            report.reference_to_candidate_row_score,
-            report.candidate_to_reference_row_score,
-            row_loss_targets,
-            surface.height,
-            rendered.scene.content_height,
-            table_row_theme,
-            table_header_theme,
-            reference_bounds,
-            preview_bounds,
-            reference_first,
-            preview_first,
-            preview_right,
-            preview_bottom,
-            preview_after_reference_bottom,
-            right_target,
-            bottom_target,
-            after_reference_target,
-            last_target,
-            right_node,
-            code_nodes,
-            table_nodes,
-            accordion_nodes,
-            accordion_body_nodes
-        );
+        let details = fixture_debug_details(fixture, &analysis);
+        assert!(analysis.report.score >= MINIMUM_SURFACE_SCORE, "{details}");
         Ok(())
     }
+}
+
+struct FixtureAnalysis {
+    rendered: RenderedSurfaceFixture,
+    preview: Vec<u8>,
+    report: SurfaceParityReport,
+}
+
+fn analyze_fixture(fixture: &str) -> Result<FixtureAnalysis, Box<dyn std::error::Error>> {
+    let rendered = SurfaceParitySupport::render_fixture(fixture, false)?;
+    let surface = rendered
+        .scene
+        .surface
+        .as_ref()
+        .ok_or("loaded preview scene did not expose export surface")?;
+    let preview = SurfaceParitySupport::preview_rgba(&rendered.canvas, surface.height);
+    let report = SurfaceParityScorer::report(
+        &surface.rgba,
+        &preview,
+        surface.width as usize,
+        surface.height as usize,
+    );
+    write_surface_dump(
+        fixture,
+        &surface.rgba,
+        &preview,
+        surface.width as usize,
+        surface.height as usize,
+    )?;
+    Ok(FixtureAnalysis {
+        rendered,
+        preview,
+        report,
+    })
+}
+
+fn write_surface_dump(
+    fixture: &str,
+    reference: &[u8],
+    preview: &[u8],
+    width: usize,
+    height: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(directory) = std::env::var_os("KDV_STORYBOOK_SURFACE_DUMP_DIR") {
+        SurfaceDump::write_pair(
+            std::path::Path::new(&directory),
+            fixture,
+            SurfaceDumpImage::new(reference, width, height),
+            SurfaceDumpImage::new(preview, width, height),
+        )?;
+    }
+    Ok(())
+}
+
+fn fixture_debug_details(fixture: &str, analysis: &FixtureAnalysis) -> String {
+    let Some(surface) = analysis.rendered.scene.surface.as_ref() else {
+        return format!("{fixture} storybook surface analysis lost its export surface");
+    };
+    let reference_bounds = SurfaceParitySupport::content_bounds(
+        &surface.rgba,
+        surface.width as usize,
+        surface.height as usize,
+    );
+    let bounds = fixture_bounds_debug(
+        analysis,
+        &surface.rgba,
+        surface.width as usize,
+        surface.height as usize,
+        reference_bounds,
+    );
+    let edge = fixture_edge_debug(
+        &analysis.preview,
+        surface.width as usize,
+        surface.height as usize,
+        reference_bounds,
+    );
+    let targets = fixture_target_debug(&analysis.rendered, analysis, reference_bounds);
+    let score = fixture_score_debug(fixture, analysis, surface.height);
+    format!("{score} {bounds} {edge} {targets}")
+}
+
+fn fixture_score_debug(fixture: &str, analysis: &FixtureAnalysis, surface_height: u32) -> String {
+    format!(
+        "{fixture} storybook surface score {}/{} average={} content={} row={} row_ref_to_preview={} row_preview_to_ref={} surface_height={} content_height={}",
+        analysis.report.score,
+        MINIMUM_SURFACE_SCORE,
+        analysis.report.average_score,
+        analysis.report.content_score,
+        analysis.report.row_score,
+        analysis.report.reference_to_candidate_row_score,
+        analysis.report.candidate_to_reference_row_score,
+        surface_height,
+        analysis.rendered.scene.content_height
+    )
+}
+
+fn fixture_bounds_debug(
+    analysis: &FixtureAnalysis,
+    reference: &[u8],
+    width: usize,
+    height: usize,
+    reference_bounds: Option<ContentBounds>,
+) -> String {
+    let preview_bounds =
+        SurfaceParitySupport::content_bounds(analysis.preview.as_slice(), width, height);
+    let reference_first = SurfaceParitySupport::first_content_sample(reference, width, height);
+    let preview_first =
+        SurfaceParitySupport::first_content_sample(&analysis.preview, width, height);
+    format!(
+        "reference={reference_bounds:?} preview={preview_bounds:?} reference_first={reference_first:?} preview_first={preview_first:?}"
+    )
+}
+
+fn fixture_edge_debug(
+    preview: &[u8],
+    surface_width: usize,
+    surface_height: usize,
+    reference_bounds: Option<ContentBounds>,
+) -> String {
+    let preview_right =
+        SurfaceParitySupport::first_content_on_right_edge(preview, surface_width, surface_height);
+    let preview_bottom =
+        SurfaceParitySupport::first_content_on_bottom_edge(preview, surface_width, surface_height);
+    let preview_after_reference_bottom = SurfaceParitySupport::first_content_after_y(
+        preview,
+        surface_width,
+        surface_height,
+        reference_bounds.map_or(0, |bounds| bounds.max_y.saturating_add(1)),
+    );
+    format!(
+        "preview_right={preview_right:?} preview_bottom={preview_bottom:?} preview_after_reference_bottom={preview_after_reference_bottom:?}"
+    )
+}
+
+fn fixture_target_debug(
+    rendered: &RenderedSurfaceFixture,
+    analysis: &FixtureAnalysis,
+    reference_bounds: Option<ContentBounds>,
+) -> String {
+    let Some(surface) = rendered.scene.surface.as_ref() else {
+        return "analysis surface missing".to_owned();
+    };
+    let positions = debug::fixture_target_positions(
+        rendered,
+        &analysis.preview,
+        surface.width as usize,
+        surface.height as usize,
+        reference_bounds,
+    );
+    let nodes = debug::fixture_node_roles(rendered, analysis);
+    format!("{positions} {nodes}")
 }

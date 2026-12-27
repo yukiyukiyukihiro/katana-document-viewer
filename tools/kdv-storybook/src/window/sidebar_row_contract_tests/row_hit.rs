@@ -8,6 +8,14 @@ fn rendered_file_tree_row_center_selects_same_file() -> Result<(), Box<dyn std::
         .clone();
     let row = visible_tree_row(&storybook, UiTreeNodeKind::File, Some(&selected))?;
 
+    assert_row_center_selects_file(&mut storybook, &row)?;
+    Ok(())
+}
+
+fn assert_row_center_selects_file(
+    storybook: &mut super::super::super::StorybookWindow,
+    row: &RenderedTreeRow,
+) -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(
         UiCursor::Pointer,
         storybook.cursor_for_canvas_point(tree_row_x(), row.center_y, WINDOW_WIDTH, WINDOW_HEIGHT)
@@ -25,7 +33,7 @@ fn rendered_file_tree_row_center_selects_same_file() -> Result<(), Box<dyn std::
     assert!(storybook.apply_canvas_click(
         StorybookPointer::new(tree_row_x(), row.center_y, StorybookMouseButton::Left),
         WINDOW_WIDTH,
-        WINDOW_HEIGHT,
+        WINDOW_HEIGHT
     )?);
     assert_eq!(
         row.id,
@@ -72,6 +80,14 @@ fn rendered_file_tree_directory_hover_paints_kuc_row_background()
     let mut storybook = storybook_with_catalog()?;
     let row = visible_tree_row(&storybook, UiTreeNodeKind::Directory, None)?;
 
+    assert_directory_hover(&mut storybook, &row);
+    Ok(())
+}
+
+fn assert_directory_hover(
+    storybook: &mut super::super::super::StorybookWindow,
+    row: &RenderedTreeRow,
+) {
     let normal = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
     assert_eq!(
         UiCursor::Pointer,
@@ -88,18 +104,11 @@ fn rendered_file_tree_directory_hover_paints_kuc_row_background()
         storybook.file_tree_state.hovered_item_id()
     );
     let hovered = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-
-    let normal_count = color_count(&normal, SIDEBAR_TREE_HOVER_BACKGROUND);
-    let hovered_count = color_count(&hovered, SIDEBAR_TREE_HOVER_BACKGROUND);
     assert!(
-        hovered_count > normal_count,
-        "directory hover must paint KUC TreeView row background: normal={normal_count} hovered={hovered_count}"
+        color_count(&hovered, SIDEBAR_TREE_HOVER_BACKGROUND)
+            > color_count(&normal, SIDEBAR_TREE_HOVER_BACKGROUND)
     );
-    assert!(
-        pixel_diff_count(&normal, &hovered) > 64,
-        "directory hover must visibly change rendered sidebar pixels"
-    );
-    Ok(())
+    assert!(pixel_diff_count(&normal, &hovered) > 64);
 }
 
 #[test]

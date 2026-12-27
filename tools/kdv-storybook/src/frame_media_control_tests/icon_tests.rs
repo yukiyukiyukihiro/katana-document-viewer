@@ -2,7 +2,7 @@ use super::support::{MediaControlFrameSupport, frame_rect_for_hit};
 use crate::KucDiagramControlResolver;
 use crate::canvas::Canvas;
 use crate::document_viewer::media_control_icons::KucMediaControlIconSet;
-use crate::layout::preview_content_width;
+
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_ui_core_storybook::UiTreeRenderArea;
 
@@ -24,6 +24,13 @@ fn diagram_control_icons_render_as_katana_glyphs_not_blocky_squares()
     assert_icon_glyph_shape(&canvas, "fullscreen", frame_rect_for_hit(&fullscreen.hit));
 
     let internal_hits = internal_diagram_control_hits(&scene);
+    assert_internal_control_commands(&internal_hits);
+    assert_internal_icon_shapes(&canvas, &internal_hits);
+
+    Ok(())
+}
+
+fn assert_internal_control_commands(hits: &[InternalControlHit]) {
     assert_eq!(
         [
             "pan-up",
@@ -35,18 +42,18 @@ fn diagram_control_icons_render_as_katana_glyphs_not_blocky_squares()
             "pan-down",
             "zoom-out"
         ],
-        internal_hits
-            .iter()
+        hits.iter()
             .map(|hit| hit.command.as_str())
             .collect::<Vec<_>>()
             .as_slice(),
         "diagram internal controls must keep the full KatanA control set"
     );
-    for hit in internal_hits {
-        assert_icon_glyph_shape(&canvas, hit.command.as_str(), hit.rect);
-    }
+}
 
-    Ok(())
+fn assert_internal_icon_shapes(canvas: &Canvas, hits: &[InternalControlHit]) {
+    for hit in hits {
+        assert_icon_glyph_shape(canvas, hit.command.as_str(), hit.rect);
+    }
 }
 
 #[test]
@@ -91,16 +98,7 @@ fn normalize_svg(value: &str) -> String {
 
 fn internal_diagram_control_hits(scene: &crate::preview::PreviewScene) -> Vec<InternalControlHit> {
     KucThemeBridge::document_host(scene.theme.clone(), scene.typography)
-        .document_node_hits(
-            scene.tree.root(),
-            UiTreeRenderArea {
-                x: 0,
-                y: 0,
-                width: preview_content_width(super::support::FRAME_WIDTH),
-                height: scene.content_height.ceil().max(1.0) as usize,
-                scroll_y: 0.0,
-            },
-        )
+        .document_node_hits(scene.tree.root(), internal_control_render_area(scene))
         .into_iter()
         .filter_map(|hit| {
             let action = KucDiagramControlResolver::internal_action_for_node(
@@ -118,6 +116,16 @@ fn internal_diagram_control_hits(scene: &crate::preview::PreviewScene) -> Vec<In
             })
         })
         .collect()
+}
+
+fn internal_control_render_area(scene: &crate::preview::PreviewScene) -> UiTreeRenderArea {
+    UiTreeRenderArea {
+        x: 0,
+        y: 0,
+        width: crate::layout::FrameLayout::preview_content_width(super::support::FRAME_WIDTH),
+        height: scene.content_height.ceil().max(1.0) as usize,
+        scroll_y: 0.0,
+    }
 }
 
 struct InternalControlHit {

@@ -1,13 +1,8 @@
-#[cfg(test)]
-use super::StorybookFrameCache;
-use super::{StorybookError, StorybookWindow};
+use super::{StorybookError, StorybookFrameCache, StorybookWindow};
 use crate::canvas::SurfaceArea;
 use crate::frame::StorybookFrameRenderer;
-use crate::frame_ui_surface::render_ui_tree_for_theme_flag;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, StorybookPreviewArea, sidebar_content_height, sidebar_content_width,
-    sidebar_content_x,
-};
+
+use crate::layout::{SIDEBAR_CONTENT_INSET, StorybookPreviewArea};
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::mouse::{
     StorybookHostActionHits, StorybookHostActionRouter, StorybookMouseButton, StorybookPointer,
@@ -68,48 +63,8 @@ impl StorybookWindow {
             let size_changed = self.update_frame_size(width, height);
             let pre_input_scene_changed =
                 self.refresh_scene_before_input_if_needed(size_changed, width, height)?;
-            let keyboard_changed = self.apply_keyboard(window)?;
-            let mouse_changed = self.apply_mouse(window)?;
-            let host_changed = self.apply_host_window_events(window);
-            let pointer_changed = self.update_pointer_position(window);
-            let scroll_changed = self.apply_scroll(window);
-            let input_changed = keyboard_changed || mouse_changed || host_changed;
-            let post_input_scene_changed = self.scene_refresh_needed(false);
-            let scene_changed = pre_input_scene_changed || post_input_scene_changed;
-            let cursor_input_changed = scene_changed || input_changed;
-            let hover_changed = if scroll_changed {
-                let changed = self.clear_document_hover_state();
-                self.apply_cursor(window);
-                changed
-            } else if should_update_document_hover_for_loop(
-                cursor_input_changed,
-                pointer_changed,
-                scroll_changed,
-            ) {
-                let changed = self.apply_hover(window);
-                self.apply_cursor(window);
-                changed
-            } else {
-                false
-            };
-            let asset_changed = if post_input_scene_changed {
-                self.update_scene_for_refresh(width, height)?;
-                false
-            } else if changes_before_asset_update(scroll_changed, input_changed)
-                .should_defer_asset_update()
-            {
-                false
-            } else {
-                self.apply_asset_job()?
-            };
+            let changes = self.frame_input(window, width, height, pre_input_scene_changed)?;
             let asset_pending = self.asset_job.is_some();
-            let changes = FrameLoopChanges {
-                scene_changed,
-                input_changed,
-                scroll_changed,
-                hover_changed,
-                asset_changed,
-            };
             let animation_changed = if changes.should_pause_loading_animation() {
                 false
             } else {
@@ -192,3 +147,6 @@ mod slideshow_capture;
 mod text_capture;
 #[path = "window_loop/text_targets.rs"]
 mod text_targets;
+
+#[path = "window_frame_input.rs"]
+mod frame_input;

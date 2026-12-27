@@ -1,6 +1,9 @@
 use super::StorybookWindow;
-use crate::layout::preview_viewport_height;
+use crate::layout::FrameLayout;
+
 use crate::scroll::StorybookScroll;
+
+const BOTTOM_EPSILON: f32 = 0.5;
 
 impl StorybookWindow {
     pub(super) fn is_scroll_y_at_current_scene_bottom(&self) -> bool {
@@ -10,9 +13,9 @@ impl StorybookWindow {
         let window_height = self
             .frame_size
             .map_or(self.args.height, |(_, height)| height);
-        let viewport_height = preview_viewport_height(window_height) as f32;
+        let viewport_height = FrameLayout::preview_viewport_height(window_height) as f32;
         let max_scroll = StorybookScroll::max_offset(scene.content_height, viewport_height);
-        (self.scroll_y - max_scroll).abs() <= 0.5
+        (self.scroll_y - max_scroll).abs() <= BOTTOM_EPSILON
     }
 
     pub(super) fn apply_scene_scroll_bounds(

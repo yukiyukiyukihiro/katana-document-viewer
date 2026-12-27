@@ -2,7 +2,8 @@ use super::StorybookWindow;
 use crate::args::StorybookArgs;
 use crate::canvas::Canvas;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::{StorybookPreviewArea, preview_viewport_height};
+use crate::layout::FrameLayout;
+use crate::layout::StorybookPreviewArea;
 use crate::preview::PreviewBuilder;
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_document_viewer::KdvThemeSnapshot;
@@ -13,6 +14,8 @@ const WINDOW_HEIGHT: usize = 640;
 const WIDE_WINDOW_WIDTH: usize = 1320;
 const NARROW_WINDOW_WIDTH: usize = 720;
 const PREVIEW_BACKGROUND: u32 = 0x151515;
+const COLOR_RED_SHIFT: u32 = 16;
+const COLOR_GREEN_SHIFT: u32 = 8;
 
 #[test]
 fn window_bottom_scroll_renders_tail_space_from_storybook_state()
@@ -38,14 +41,7 @@ fn window_scroll_to_bottom_keeps_diagram_asset_job_scope() -> Result<(), Box<dyn
 {
     let mut storybook = storybook("katana/sample_diagrams.md");
     storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    let first_scene = storybook.scene.as_ref().ok_or("scene missing")?;
-    let first_scope = first_scene.asset_request_key.clone();
-    let first_job_key = storybook
-        .asset_job
-        .as_ref()
-        .ok_or("asset job missing")?
-        .key()
-        .clone();
+    let (first_scope, first_job_key) = initial_asset_scope(&storybook)?;
     let first_stats = storybook.preview.builder_cache_stats()?;
 
     assert!(storybook.apply_preview_scroll(-10_000.0, WINDOW_HEIGHT));
@@ -59,13 +55,41 @@ fn window_scroll_to_bottom_keeps_diagram_asset_job_scope() -> Result<(), Box<dyn
         .key();
     let scrolled_stats = storybook.preview.builder_cache_stats()?;
 
-    assert_eq!(first_scope, scrolled_scene.asset_request_key);
-    assert_eq!(&first_job_key, scrolled_job_key);
-    assert_eq!(
-        first_stats.lazy_scene_misses, scrolled_stats.lazy_scene_misses,
-        "bottom scroll must not rebuild the lazy scene"
+    assert_bottom_scroll_keeps_scope(
+        &first_scope,
+        &first_job_key,
+        scrolled_scene,
+        scrolled_job_key,
+        first_stats.lazy_scene_misses,
+        scrolled_stats.lazy_scene_misses,
     );
     Ok(())
+}
+
+fn initial_asset_scope(
+    storybook: &StorybookWindow,
+) -> Result<(String, crate::window_asset_job::StorybookAssetJobKey), Box<dyn std::error::Error>> {
+    let scene = storybook.scene.as_ref().ok_or("scene missing")?;
+    let job_key = storybook
+        .asset_job
+        .as_ref()
+        .ok_or("asset job missing")?
+        .key()
+        .clone();
+    Ok((scene.asset_request_key.clone(), job_key))
+}
+
+fn assert_bottom_scroll_keeps_scope(
+    first_scope: &str,
+    first_job_key: &crate::window_asset_job::StorybookAssetJobKey,
+    scene: &crate::preview::PreviewScene,
+    job_key: &crate::window_asset_job::StorybookAssetJobKey,
+    first_misses: usize,
+    scrolled_misses: usize,
+) {
+    assert_eq!(first_scope, scene.asset_request_key);
+    assert_eq!(first_job_key, job_key);
+    assert_eq!(first_misses, scrolled_misses);
 }
 
 #[test]
@@ -117,7 +141,7 @@ fn max_scroll(
         .as_ref()
         .ok_or("scene missing")?
         .content_height;
-    Ok((content_height - preview_viewport_height(window_height) as f32).max(0.0))
+    Ok((content_height - FrameLayout::preview_viewport_height(window_height) as f32).max(0.0))
 }
 
 fn assert_scroll_near(actual: f32, expected: f32, label: &str) {
@@ -154,7 +178,9 @@ fn dark_theme_rgb(name: &str) -> Result<u32, Box<dyn std::error::Error>> {
     let rgba = theme
         .color(name)
         .ok_or_else(|| format!("missing KUC theme color token: {name}"))?;
-    Ok(((rgba[0] as u32) << 16) | ((rgba[1] as u32) << 8) | rgba[2] as u32)
+    Ok(((rgba[0] as u32) << COLOR_RED_SHIFT)
+        | ((rgba[1] as u32) << COLOR_GREEN_SHIFT)
+        | rgba[2] as u32)
 }
 
 fn fixture_path(path: &str) -> PathBuf {

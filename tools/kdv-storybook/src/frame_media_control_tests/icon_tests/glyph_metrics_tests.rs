@@ -1,5 +1,12 @@
 use super::*;
 
+const ICON_BRIGHTNESS: u8 = 150;
+const RED_SHIFT: u32 = 16;
+const CHANNEL_MASK: u32 = 0xff;
+const GREEN_SHIFT: u32 = 8;
+const RGB_COMPONENTS: u16 = 3;
+const MIN_EDGE_DELTA: u8 = 18;
+
 pub(super) fn assert_icon_glyph_shape(
     canvas: &Canvas,
     command: &str,
@@ -38,7 +45,7 @@ pub(super) fn centered_scan_rect(left: usize, top: usize, right: usize, bottom: 
 }
 
 pub(super) fn is_icon_pixel(brightness: u8) -> bool {
-    brightness >= 150
+    brightness >= ICON_BRIGHTNESS
 }
 
 pub(super) fn brightness_delta(left: u8, right: u32) -> u8 {
@@ -46,10 +53,10 @@ pub(super) fn brightness_delta(left: u8, right: u32) -> u8 {
 }
 
 pub(super) fn brightness(pixel: u32) -> u8 {
-    let red = ((pixel >> 16) & 0xff) as u16;
-    let green = ((pixel >> 8) & 0xff) as u16;
-    let blue = (pixel & 0xff) as u16;
-    ((red + green + blue) / 3) as u8
+    let red = ((pixel >> RED_SHIFT) & CHANNEL_MASK) as u16;
+    let green = ((pixel >> GREEN_SHIFT) & CHANNEL_MASK) as u16;
+    let blue = (pixel & CHANNEL_MASK) as u16;
+    ((red + green + blue) / RGB_COMPONENTS) as u8
 }
 impl ScanRect {
     pub(super) fn width(self) -> usize {
@@ -73,10 +80,10 @@ impl IconGlyphMetrics {
                 icon_pixels += 1;
                 let horizontal_edge = x + 1 < rect.right.min(canvas.width())
                     && brightness_delta(brightness, canvas.pixels()[y * canvas.width() + x + 1])
-                        >= 18;
+                        >= MIN_EDGE_DELTA;
                 let vertical_edge = y + 1 < rect.bottom.min(canvas.height())
                     && brightness_delta(brightness, canvas.pixels()[(y + 1) * canvas.width() + x])
-                        >= 18;
+                        >= MIN_EDGE_DELTA;
                 edge_pixels += usize::from(horizontal_edge || vertical_edge);
             }
         }

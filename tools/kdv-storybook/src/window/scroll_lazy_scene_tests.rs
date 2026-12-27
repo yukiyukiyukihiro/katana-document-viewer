@@ -1,10 +1,8 @@
 use super::StorybookWindow;
 use crate::args::StorybookArgs;
 use crate::catalog::{FixtureCatalog, StorybookFixture};
-use crate::layout::{
-    StorybookPreviewArea, preview_viewport_height as window_preview_viewport_height,
-};
-use crate::mouse::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_media_action};
+use crate::layout::StorybookPreviewArea;
+use crate::mouse::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::preview::PreviewBuilder;
 use katana_document_viewer::{DiagramRenderEngine, DiagramRenderRequest, RenderedDiagram};
 use std::path::PathBuf;
@@ -13,6 +11,8 @@ use std::sync::Arc;
 const FRAME_WIDTH: usize = 1280;
 const FRAME_HEIGHT: usize = 720;
 const PREVIEW_HEIGHT: f32 = 600.0;
+const SCROLL_LEAD: f32 = 120.0;
+const DIAGRAM_BODY_HEIGHT: f32 = 32.0;
 
 fn sample_window() -> StorybookWindow {
     StorybookWindow::new(
@@ -36,9 +36,10 @@ fn sequence_diagram_start_scroll(
 ) -> Result<f32, Box<dyn std::error::Error>> {
     let heading_y = sequence_diagram_heading_y(storybook)?;
     let scene = storybook.scene_for_tests().ok_or("scene missing")?;
-    let max_scroll =
-        (scene.content_height - window_preview_viewport_height(height) as f32).max(0.0);
-    Ok((heading_y - 120.0).clamp(0.0, max_scroll))
+    let max_scroll = (scene.content_height
+        - crate::layout::FrameLayout::preview_viewport_height(height) as f32)
+        .max(0.0);
+    Ok((heading_y - SCROLL_LEAD).clamp(0.0, max_scroll))
 }
 
 fn sequence_diagram_heading_y(
@@ -67,9 +68,10 @@ fn table_start_scroll(
 ) -> Result<f32, Box<dyn std::error::Error>> {
     let table_y = table_target_y(storybook)?;
     let scene = storybook.scene_for_tests().ok_or("scene missing")?;
-    let max_scroll =
-        (scene.content_height - window_preview_viewport_height(height) as f32).max(0.0);
-    Ok((table_y - 120.0).clamp(0.0, max_scroll))
+    let max_scroll = (scene.content_height
+        - crate::layout::FrameLayout::preview_viewport_height(height) as f32)
+        .max(0.0);
+    Ok((table_y - SCROLL_LEAD).clamp(0.0, max_scroll))
 }
 
 fn table_target_y(storybook: &StorybookWindow) -> Result<f32, Box<dyn std::error::Error>> {
@@ -95,7 +97,7 @@ fn table_target(
 
 fn table_hover_point(table_y: f32, scroll_y: f32) -> (f32, f32) {
     let area = StorybookPreviewArea::for_window(FRAME_WIDTH, FRAME_HEIGHT, scroll_y);
-    area.canvas_point_for_document_point(120.0, table_y + 32.0)
+    area.canvas_point_for_document_point(SCROLL_LEAD, table_y + DIAGRAM_BODY_HEIGHT)
 }
 
 fn catalog_with(path: &str) -> FixtureCatalog {
@@ -125,10 +127,6 @@ impl DiagramRenderEngine for FastDiagramEngine {
             ),
         })
     }
-}
-
-fn preview_viewport_height() -> f32 {
-    (WINDOW_HEIGHT - crate::layout::HEADER_HEIGHT) as f32
 }
 
 #[path = "scroll_lazy_scene_tests/diagram_zoom.rs"]

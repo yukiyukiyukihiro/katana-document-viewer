@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 #[test]
 fn scaled_logical_frame_is_presented_at_window_buffer_size() {
@@ -25,10 +26,10 @@ fn narrow_interactive_window_keeps_render_buffer_matched_to_window() {
     assert_eq!((816, 518), (width, height));
     assert_eq!(
         284,
-        preview_content_width(width),
+        FrameLayout::preview_content_width(width),
         "host buffer must not be silently upscaled and then stretched back into a smaller OS window"
     );
-    assert_eq!(410, preview_viewport_height(height));
+    assert_eq!(410, FrameLayout::preview_viewport_height(height));
 }
 
 #[test]

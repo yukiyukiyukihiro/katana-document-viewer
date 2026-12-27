@@ -1,6 +1,8 @@
-use crate::layout::preview_content_width;
+use crate::layout::FrameLayout;
+use crate::mouse::mouse_test_support::MouseFixture;
+
 use crate::mouse::StorybookPointer;
-use crate::mouse::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH, pointer_for_task};
+use crate::mouse::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use katana_document_viewer::ViewerTaskState;
 use katana_ui_core::render_model::{UiCommonProps, UiNode};
 use katana_ui_core_storybook::{
@@ -8,6 +10,11 @@ use katana_ui_core_storybook::{
 };
 
 use super::interaction_matrix_support::storybook_with_label;
+#[path = "task_checkbox_component_support.rs"]
+mod support;
+use support::only_task_override;
+
+const TASK_POINTER_X_INSET: f32 = 4.0;
 
 #[test]
 fn task_click_renders_same_checkbox_crop_as_kuc_component() -> Result<(), Box<dyn std::error::Error>>
@@ -19,39 +26,46 @@ fn task_click_renders_same_checkbox_crop_as_kuc_component() -> Result<(), Box<dy
         .as_ref()
         .ok_or("initial scene missing")?
         .clone();
-    let task = pointer_for_task(&initial_scene, "[ ]")?;
+    let task = MouseFixture::pointer_for_task(&initial_scene, "[ ]")?;
     storybook.scroll_y = task.scroll_y;
 
     assert!(storybook.apply_canvas_click(task.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
     let state_id = only_task_override(&storybook, ViewerTaskState::Done)?;
     storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
 
-    let scene = storybook.scene.as_ref().ok_or("scene missing")?;
-    let theme = scene.theme.clone();
-    let checkbox = node_for_state(scene.tree.root(), state_id.as_str())
-        .ok_or("updated checkbox node missing")?
-        .clone();
-    assert_eq!("[x]", checkbox.props().interaction.value);
-    let task_row = row_for_state(scene.tree.root(), state_id.as_str())
-        .ok_or("updated task row node missing")?
-        .clone()
-        .common(UiCommonProps::default());
-    let hit = task_hit_for_state(scene, state_id.as_str()).ok_or("updated task hit missing")?;
+    assert_task_checkbox_crop(&mut storybook, task.pointer, &state_id)?;
+    Ok(())
+}
+
+fn assert_task_checkbox_crop(
+    storybook: &mut super::StorybookWindow,
+    pointer: StorybookPointer,
+    state_id: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (theme, task_row, hit) = {
+        let scene = storybook.scene.as_ref().ok_or("scene missing")?;
+        let checkbox = node_for_state(scene.tree.root(), state_id).ok_or("checkbox missing")?;
+        assert_eq!("[x]", checkbox.props().interaction.value);
+        let task_row = row_for_state(scene.tree.root(), state_id)
+            .ok_or("task row missing")?
+            .clone()
+            .common(UiCommonProps::default());
+        let hit = task_hit_for_state(scene, state_id).ok_or("task hit missing")?;
+        (scene.theme.clone(), task_row, hit)
+    };
     let actual = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    let (crop_x, crop_y) = checkbox_crop_origin(&hit, task.pointer);
+    let (crop_x, crop_y) = checkbox_crop_origin(&hit, pointer);
     let expected = render_kuc_task_row_crop(theme, &task_row, &actual, crop_x, crop_y, &hit)?;
     let expected_non_background = non_background_count(&expected)?;
-    let overlap = component_overlap_count(&actual, &expected, crop_x, crop_y)?;
     assert!(
-        overlap >= expected_non_background / 2,
-        "task row must render through KUC Row + Checkbox components: overlap={overlap} expected_non_background={expected_non_background}"
+        component_overlap_count(&actual, &expected, crop_x, crop_y)? >= expected_non_background / 2
     );
     Ok(())
 }
 
 fn checkbox_crop_origin(hit: &UiTreeHostActionHit, pointer: StorybookPointer) -> (usize, usize) {
     (
-        (pointer.x - 4.0).round().max(0.0) as usize,
+        (pointer.x - TASK_POINTER_X_INSET).round().max(0.0) as usize,
         (pointer.y - hit.rect.height as f32 / 2.0).round().max(0.0) as usize,
     )
 }
@@ -160,7 +174,7 @@ fn task_hit_for_state(
             UiTreeRenderArea {
                 x: 0,
                 y: 0,
-                width: preview_content_width(WINDOW_WIDTH),
+                width: FrameLayout::preview_content_width(WINDOW_WIDTH),
                 height: scene.content_height.ceil().max(1.0) as usize,
                 scroll_y: 0.0,
             },
@@ -171,19 +185,4 @@ fn task_hit_for_state(
                 .task_control_action_from_root(scene.tree.root())
                 .is_some_and(|action| action.state_id == state_id)
         })
-}
-
-fn only_task_override(
-    storybook: &super::StorybookWindow,
-    expected: ViewerTaskState,
-) -> Result<String, Box<dyn std::error::Error>> {
-    let mut overrides = storybook.task_state_overrides.iter();
-    let Some((state_id, state)) = overrides.next() else {
-        return Err("task override missing".into());
-    };
-    if overrides.next().is_some() {
-        return Err("multiple task overrides".into());
-    }
-    assert_eq!(expected, *state);
-    Ok(state_id.clone())
 }

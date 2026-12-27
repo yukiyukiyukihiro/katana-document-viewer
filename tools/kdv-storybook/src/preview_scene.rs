@@ -159,13 +159,10 @@ impl PreviewScene {
 #[path = "preview_scene_targets.rs"]
 mod targets;
 use targets::scroll_redraw_band_y_for_diagram_boundaries;
-pub(crate) use targets::scroll_redraw_diagram_boundary_rects;
 #[cfg(test)]
 use targets::sensitive_scroll_redraw_kind;
-pub use targets::{scroll_redraw_sensitive_rects, viewer_targets};
 #[path = "preview_scene_lookup.rs"]
 mod lookup;
-pub use lookup::{viewer_internal_anchor_lookup, viewer_target_lookup};
 
 #[cfg(test)]
 #[path = "preview_scene_tests.rs"]

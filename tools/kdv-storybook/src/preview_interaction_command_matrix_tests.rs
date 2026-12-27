@@ -1,7 +1,5 @@
-use crate::preview_interaction_command_support::{
-    build_scene, build_search_scene, collect_code_actions, collect_diagram_actions,
-    collect_image_actions, collect_link_targets, collect_task_markers, search_state, target,
-};
+use crate::preview_interaction_command_support::CommandFixture;
+
 use katana_document_viewer::{
     ViewerCommand, ViewerCommandFactory, ViewerInteractionConfig, ViewerSearchDirection,
     ViewerTaskState, ViewerTocItem,
@@ -10,8 +8,9 @@ use katana_ui_core::render_model::UiTaskMarker;
 
 #[test]
 fn kuc_scene_task_actions_reach_kdv_task_commands() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene("katana/sample.md", ViewerInteractionConfig::default())?;
-    let markers = collect_task_markers(scene.tree.root());
+    let scene =
+        CommandFixture::build_scene("katana/sample.md", ViewerInteractionConfig::default())?;
+    let markers = CommandFixture::collect_task_markers(scene.tree.root());
 
     assert!(markers.contains(&UiTaskMarker::Empty));
     assert!(markers.contains(&UiTaskMarker::Done));
@@ -19,7 +18,10 @@ fn kuc_scene_task_actions_reach_kdv_task_commands() -> Result<(), Box<dyn std::e
     assert!(markers.contains(&UiTaskMarker::Blocked));
     for marker in markers {
         assert!(matches!(
-            ViewerCommandFactory::set_task_state(target(), viewer_task_state(marker)),
+            ViewerCommandFactory::set_task_state(
+                CommandFixture::target(),
+                viewer_task_state(marker)
+            ),
             ViewerCommand::Task(_)
         ));
     }
@@ -36,11 +38,11 @@ fn kuc_scene_media_actions_reach_kdv_media_commands() -> Result<(), Box<dyn std:
 
 #[test]
 fn kuc_scene_link_spans_reach_kdv_link_commands() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
+    let scene = CommandFixture::build_scene(
         "direct/html-alignment.html",
         ViewerInteractionConfig::default(),
     )?;
-    let links = collect_link_targets(scene.tree.root());
+    let links = CommandFixture::collect_link_targets(scene.tree.root());
 
     assert!(
         links
@@ -55,8 +57,8 @@ fn kuc_scene_link_spans_reach_kdv_link_commands() -> Result<(), Box<dyn std::err
 
 #[test]
 fn kuc_scene_search_targets_reach_kdv_search_command() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_search_scene("direct/sample.md", "Direct")?;
-    let state = search_state(scene.search_targets);
+    let scene = CommandFixture::build_search_scene("direct/sample.md", "Direct")?;
+    let state = CommandFixture::search_state(scene.search_targets);
 
     let command = ViewerCommandFactory::navigate_search(&state, ViewerSearchDirection::Next);
 
@@ -71,7 +73,8 @@ fn kuc_scene_search_targets_reach_kdv_search_command() -> Result<(), Box<dyn std
 
 #[test]
 fn kuc_scene_target_reaches_kdv_toc_scroll_command() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene("katana/sample.md", ViewerInteractionConfig::default())?;
+    let scene =
+        CommandFixture::build_scene("katana/sample.md", ViewerInteractionConfig::default())?;
     let Some(target) = scene.targets.first().cloned() else {
         return Err(std::io::Error::other("expected scene target").into());
     };
@@ -111,67 +114,11 @@ fn slideshow_controls_reach_kdv_slideshow_commands() {
     );
 }
 
-fn assert_image_actions() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
-        "direct/kdv-icon.png",
-        ViewerInteractionConfig {
-            image_controls_enabled: true,
-            ..ViewerInteractionConfig::default()
-        },
-    )?;
-    let actions = collect_image_actions(scene.tree.root());
-    for expected in ["fit", "open", "copy", "reveal-in-os", "zoom-in", "zoom-out"] {
-        assert!(actions.iter().any(|value| value == expected), "{expected}");
-    }
-    for action in actions {
-        assert!(ViewerCommandFactory::image_control_from_action(target(), &action).is_some());
-    }
-    Ok(())
-}
-
-fn assert_diagram_actions() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene(
-        "katana/sample_diagrams.md",
-        ViewerInteractionConfig {
-            diagram_controls_enabled: true,
-            ..ViewerInteractionConfig::default()
-        },
-    )?;
-    let actions = collect_diagram_actions(scene.tree.root());
-    for expected in diagram_action_values() {
-        assert!(actions.iter().any(|value| value == expected), "{expected}");
-    }
-    assert!(
-        actions
-            .iter()
-            .all(|action| diagram_action_values().contains(&action.as_str())),
-        "KDV host must only receive diagram host controls; pan/zoom/reset stay inside KUC: {actions:?}"
-    );
-    for action in actions {
-        assert!(
-            ViewerCommandFactory::diagram_control_from_action(target(), &action, false).is_some()
-        );
-    }
-    Ok(())
-}
-
-fn assert_code_actions() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = build_scene("katana/sample_basic.md", ViewerInteractionConfig::default())?;
-    let actions = collect_code_actions(scene.tree.root());
-
-    assert!(actions.iter().any(|value| value == "copy-code"));
-    for action in actions {
-        assert!(ViewerCommandFactory::code_control_from_action(target(), &action).is_some());
-    }
-    Ok(())
-}
-
-fn diagram_action_values() -> [&'static str; 1] {
-    ["fullscreen"]
-}
-
+#[path = "preview_interaction_media_checks.rs"]
+mod checks;
+use checks::{assert_code_actions, assert_diagram_actions, assert_image_actions};
 fn assert_link_command(uri: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let command = ViewerCommandFactory::open_link(target(), uri);
+    let command = ViewerCommandFactory::open_link(CommandFixture::target(), uri);
     let ViewerCommand::Link(link) = command else {
         return Err(std::io::Error::other("expected link command").into());
     };
@@ -180,7 +127,8 @@ fn assert_link_command(uri: &str) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn assert_task_toggle_command() -> Result<(), Box<dyn std::error::Error>> {
-    let command = ViewerCommandFactory::toggle_task(target(), ViewerTaskState::Empty);
+    let command =
+        ViewerCommandFactory::toggle_task(CommandFixture::target(), ViewerTaskState::Empty);
     let ViewerCommand::Task(task) = command else {
         return Err(std::io::Error::other("expected task command").into());
     };

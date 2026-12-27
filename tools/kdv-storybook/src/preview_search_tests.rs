@@ -36,25 +36,8 @@ fn preview_build_with_search_reaches_kuc_highlight_spans() -> Result<(), Box<dyn
 #[test]
 fn diagram_artifact_text_reaches_storybook_search_targets() -> Result<(), Box<dyn std::error::Error>>
 {
-    let search = ViewerSearchEngine::state("Needle", Vec::new(), None);
-    let config = PreviewConfig {
-        viewport: ViewerViewport {
-            width: 800.0,
-            height: 600.0,
-        },
-        search: search.clone(),
-        ..PreviewConfig::default()
-    };
-    let output = PreviewOutputFactory::from_source(
-        &MarkdownSource {
-            content: "```mermaid\ngraph TD\n  A[Start] --> B[End]\n```".to_string(),
-            document_id: Some("artifact-search.md".to_string()),
-        },
-        &config,
-        320.0,
-    )?;
-    let (output, _) = PreviewAssetLoader::new(FakeDiagramEngine)
-        .load_requested(&output, &KdvThemeSnapshot::katana_light())?;
+    let config = artifact_search_config();
+    let output = loaded_search_output(&config)?;
     let theme = PreviewBuildSupport::kdv_theme(false);
     let kuc_theme = crate::preview_theme_bridge::KucThemeBridge::from_kdv(&theme)?;
     let kuc_plan = KucViewerAdapter.render(
@@ -70,13 +53,44 @@ fn diagram_artifact_text_reaches_storybook_search_targets() -> Result<(), Box<dy
     let targets = StorybookSearchTargets::collect(
         &kuc_plan.node_plan,
         &output.input.artifacts,
-        &search.query,
+        &config.search.query,
     );
 
     assert_eq!(1, targets.len());
     assert_eq!("Needle", targets[0].matched.text);
     assert!(targets[0].matched.artifact_id.is_some());
     Ok(())
+}
+
+fn artifact_search_config() -> PreviewConfig {
+    const SEARCH_WIDTH: f32 = 800.0;
+    const SEARCH_HEIGHT: f32 = 600.0;
+    let search = ViewerSearchEngine::state("Needle", Vec::new(), None);
+    PreviewConfig {
+        viewport: ViewerViewport {
+            width: SEARCH_WIDTH,
+            height: SEARCH_HEIGHT,
+        },
+        search,
+        ..PreviewConfig::default()
+    }
+}
+
+fn loaded_search_output(
+    config: &PreviewConfig,
+) -> Result<katana_document_viewer::PreviewOutput, Box<dyn std::error::Error>> {
+    const DIAGRAM_WIDTH: f32 = 320.0;
+    let output = PreviewOutputFactory::from_source(
+        &MarkdownSource {
+            content: "```mermaid\ngraph TD\n  A[Start] --> B[End]\n```".to_string(),
+            document_id: Some("artifact-search.md".to_string()),
+        },
+        config,
+        DIAGRAM_WIDTH,
+    )?;
+    let (output, _) = PreviewAssetLoader::new(FakeDiagramEngine)
+        .load_requested(&output, &KdvThemeSnapshot::katana_light())?;
+    Ok(output)
 }
 
 fn highlight_span_count(node: &UiNode) -> usize {

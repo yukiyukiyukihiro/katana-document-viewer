@@ -5,15 +5,14 @@ use std::path::PathBuf;
 
 impl KucThemeBridge {
     pub(super) fn katana_text_face_selection() -> PlatformTextFaceSelection {
-        // KatanA はOSごとの候補列から最初に解決できる本文fontをprimaryにする。
-        // WindowsだけSystemへ委譲するとYu Gothic候補を使わず、本文の行高がKatanAと乖離する。
+        /* WHY: KatanA はOSごとの候補列から最初に解決できる本文fontをprimaryにする。 WindowsだけSystemへ委譲するとYu Gothic候補を使わず、本文の行高がKatanAと乖離する。 */
         PlatformTextFaceSelection::FirstCandidate
     }
 
     pub(super) fn katana_text_raster_config() -> PlatformTextRasterConfig {
         let default = PlatformTextRasterConfig::default();
 
-        // KUCの既定候補と異なるOSでは、KatanAのフォント優先順を使う。
+        /* WHY: KUCの既定候補と異なるOSでは、KatanAのフォント優先順を使う。 */
         #[cfg(target_os = "windows")]
         {
             PlatformTextRasterConfig {
@@ -25,24 +24,29 @@ impl KucThemeBridge {
 
         #[cfg(target_os = "linux")]
         {
-            PlatformTextRasterConfig {
-                proportional_candidates: Self::font_paths(&[
-                    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-                    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-                    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                ]),
-                monospace_candidates: Self::font_paths(&[
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-                    "/usr/share/fonts/truetype/ubuntu/UbuntuMono-R.ttf",
-                    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
-                ]),
-                ..default
-            }
+            Self::linux_text_config(default)
         }
 
         #[cfg(not(any(target_os = "windows", target_os = "linux")))]
         default
+    }
+
+    #[cfg(target_os = "linux")]
+    fn linux_text_config(default: PlatformTextRasterConfig) -> PlatformTextRasterConfig {
+        PlatformTextRasterConfig {
+            proportional_candidates: Self::font_paths(&[
+                "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]),
+            monospace_candidates: Self::font_paths(&[
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+                "/usr/share/fonts/truetype/ubuntu/UbuntuMono-R.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+            ]),
+            ..default
+        }
     }
 
     #[cfg(target_os = "windows")]

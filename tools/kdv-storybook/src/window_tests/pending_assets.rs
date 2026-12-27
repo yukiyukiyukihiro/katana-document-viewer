@@ -1,5 +1,8 @@
 use super::*;
 
+const TEST_WIDTH: usize = 1000;
+const TEST_HEIGHT: usize = 900;
+
 #[test]
 fn preview_scroll_does_not_start_new_asset_job_for_completed_loaded_scene()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -8,8 +11,8 @@ fn preview_scroll_does_not_start_new_asset_job_for_completed_loaded_scene()
         catalog_with("katana/sample_diagrams.md"),
         PreviewBuilder::default(),
     );
-    storybook.update_frame_size(1000, 900);
-    storybook.update_scene(1000, 900)?;
+    storybook.update_frame_size(TEST_WIDTH, TEST_HEIGHT);
+    storybook.update_scene(TEST_WIDTH, TEST_HEIGHT)?;
     let key = asset_key_for_scroll(&storybook, 0.0);
     let scene = storybook.scene.clone().ok_or("scene missing")?;
     storybook.loaded_asset_job_keys.push(key.clone());
@@ -22,8 +25,8 @@ fn preview_scroll_does_not_start_new_asset_job_for_completed_loaded_scene()
         });
     storybook.asset_job = None;
 
-    assert!(storybook.apply_preview_scroll(-1.0, 900));
-    storybook.start_asset_job_for_current_viewport(1000, 900);
+    assert!(storybook.apply_preview_scroll(-1.0, TEST_HEIGHT));
+    storybook.start_asset_job_for_current_viewport(TEST_WIDTH, TEST_HEIGHT);
 
     assert!(storybook.asset_job.is_none());
     Ok(())
@@ -31,22 +34,10 @@ fn preview_scroll_does_not_start_new_asset_job_for_completed_loaded_scene()
 
 #[test]
 fn preview_scroll_keeps_pending_asset_job_identity() -> Result<(), Box<dyn std::error::Error>> {
-    let mut storybook = StorybookWindow::new(
-        StorybookArgs::default(),
-        catalog_with("katana/drawio/basic/03-basic-flow.drawio"),
-        PreviewBuilder::default(),
-    );
-    storybook.update_frame_size(1000, 900);
-    storybook.update_scene(1000, 900)?;
-    let pending_key = storybook
-        .asset_job
-        .as_ref()
-        .ok_or("asset job missing")?
-        .key()
-        .clone();
+    let (mut storybook, pending_key) = pending_diagram_storybook()?;
 
     storybook.scroll_y = 1200.0;
-    storybook.start_asset_job_for_current_viewport(1000, 900);
+    storybook.start_asset_job_for_current_viewport(TEST_WIDTH, TEST_HEIGHT);
 
     let scrolled_key = storybook
         .asset_job
@@ -67,6 +58,29 @@ fn preview_scroll_keeps_pending_asset_job_identity() -> Result<(), Box<dyn std::
     Ok(())
 }
 
+fn pending_diagram_storybook() -> Result<
+    (
+        StorybookWindow,
+        crate::window_asset_job::StorybookAssetJobKey,
+    ),
+    Box<dyn std::error::Error>,
+> {
+    let mut storybook = StorybookWindow::new(
+        StorybookArgs::default(),
+        catalog_with("katana/drawio/basic/03-basic-flow.drawio"),
+        PreviewBuilder::default(),
+    );
+    storybook.update_frame_size(TEST_WIDTH, TEST_HEIGHT);
+    storybook.update_scene(TEST_WIDTH, TEST_HEIGHT)?;
+    let key = storybook
+        .asset_job
+        .as_ref()
+        .ok_or("asset job missing")?
+        .key()
+        .clone();
+    Ok((storybook, key))
+}
+
 #[test]
 fn interaction_setting_toggles_keep_pending_asset_job() -> Result<(), Box<dyn std::error::Error>> {
     for case in [
@@ -76,36 +90,28 @@ fn interaction_setting_toggles_keep_pending_asset_job() -> Result<(), Box<dyn st
         InteractionSettingCase::new(StorybookSettingsField::DiagramControls, true),
         InteractionSettingCase::new(StorybookSettingsField::CodeControls, true),
     ] {
-        let mut storybook = StorybookWindow::new(
-            StorybookArgs::default(),
-            catalog_with("katana/sample_diagrams.md"),
-            PreviewBuilder::default(),
+        assert_pending_setting_case(case)?;
+    }
+    Ok(())
+}
+
+fn assert_pending_setting_case(
+    case: InteractionSettingCase,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (mut storybook, pending_key) = pending_diagram_storybook()?;
+    assert!(storybook.apply_settings_field(case.field, TEST_WIDTH, TEST_HEIGHT)?);
+    let preserved_key = storybook
+        .asset_job
+        .as_ref()
+        .ok_or("asset job must stay pending after interaction setting toggle")?
+        .key()
+        .clone();
+    assert_eq!(pending_key, preserved_key, "{:?}", case.field);
+    if case.rebuilds_scene {
+        assert!(
+            storybook.scene.is_none(),
+            "setting toggle must rebuild the scene"
         );
-        storybook.update_frame_size(1000, 900);
-        storybook.update_scene(1000, 900)?;
-        let pending_key = storybook
-            .asset_job
-            .as_ref()
-            .ok_or("asset job missing")?
-            .key()
-            .clone();
-
-        assert!(storybook.apply_settings_field(case.field, 1000, 900)?);
-
-        let preserved_key = storybook
-            .asset_job
-            .as_ref()
-            .ok_or("asset job must stay pending after interaction setting toggle")?
-            .key()
-            .clone();
-        assert_eq!(pending_key, preserved_key, "{:?}", case.field);
-        if case.rebuilds_scene {
-            assert!(
-                storybook.scene.is_none(),
-                "interaction setting still rebuilds scene so KUC receives visible control state: {:?}",
-                case.field
-            );
-        }
     }
     Ok(())
 }
@@ -118,8 +124,8 @@ fn click_only_text_selection_does_not_poison_scroll_redraw_path()
         catalog_with("katana/sample_basic.md"),
         PreviewBuilder::default(),
     );
-    storybook.update_frame_size(1000, 900);
-    storybook.update_scene(1000, 900)?;
+    storybook.update_frame_size(TEST_WIDTH, TEST_HEIGHT);
+    storybook.update_scene(TEST_WIDTH, TEST_HEIGHT)?;
 
     assert!(storybook.apply_text_selection_drag_for_smoke((640.0, 240.0), (640.0, 240.0)));
 

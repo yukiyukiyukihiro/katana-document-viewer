@@ -16,19 +16,7 @@ impl PreviewBuilder {
         if let Some(scene) = self.lazy_scene(&source, &request)? {
             return Ok(scene);
         }
-        let theme = request
-            .theme
-            .clone()
-            .unwrap_or_else(|| PreviewBuildSupport::kdv_theme(request.dark));
-        let config = PreviewBuildSupport::preview_config_for_theme(
-            request.viewport,
-            request.scene_scroll_y(),
-            theme.clone(),
-            request.interaction.clone(),
-            request.mode.clone(),
-            request.typography,
-            request.search.clone(),
-        );
+        let (theme, config) = Self::render_config(&request);
         let output = self.render_output(&source, &config)?;
         let (output, asset_report) = match request.asset_mode {
             PreviewBuildAssetMode::Lazy => (output, Default::default()),
@@ -44,6 +32,25 @@ impl PreviewBuilder {
         let scene = self.scene_from_output(&source, &request, output, asset_report)?;
         self.store_lazy_scene(&source, &request, &scene)?;
         Ok(scene)
+    }
+
+    pub(super) fn render_config(
+        request: &PreviewBuildRequest<'_>,
+    ) -> (katana_document_viewer::KdvThemeSnapshot, PreviewConfig) {
+        let theme = request
+            .theme
+            .clone()
+            .unwrap_or_else(|| PreviewBuildSupport::kdv_theme(request.dark));
+        let config = PreviewBuildSupport::preview_config_for_theme(
+            request.viewport,
+            request.scene_scroll_y(),
+            theme.clone(),
+            request.interaction.clone(),
+            request.mode.clone(),
+            request.typography,
+            request.search.clone(),
+        );
+        (theme, config)
     }
 
     pub(crate) fn source_for_fixture(

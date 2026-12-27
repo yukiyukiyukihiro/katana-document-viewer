@@ -83,6 +83,63 @@ mod tests {
     #[test]
     fn fixture_io_reports_path_operation_and_os_cause() -> Result<(), Box<dyn std::error::Error>> {
         let dir = tempfile::tempdir()?;
+        let path = missing_fixture_path(&dir)?;
+        let fixture = missing_fixture(&path);
+        let mut cache = PreviewSourceCache::default();
+        let missing_metadata = cache
+            .source_for_fixture(&fixture)
+            .err()
+            .ok_or("unexpected fixture metadata")?;
+        let missing_path = PreviewBuildSupport::source_for_fixture(&fixture)
+            .err()
+            .ok_or("unexpected fixture source")?;
+        assert_unreadable_fixture(&mut cache, &fixture)?;
+        use std::io::ErrorKind;
+        assert_io_error(
+            missing_metadata.as_ref(),
+            "metadata",
+            &path,
+            ErrorKind::NotFound,
+        )?;
+        assert_io_error(
+            missing_path.as_ref(),
+            "canonicalize",
+            &path,
+            ErrorKind::NotFound,
+        )?;
+
+        Ok(())
+    }
+
+    fn missing_fixture(path: &Path) -> StorybookFixture {
+        StorybookFixture {
+            label: "missing".into(),
+            path: path.to_owned(),
+        }
+    }
+
+    fn assert_unreadable_fixture(
+        cache: &mut PreviewSourceCache,
+        fixture: &StorybookFixture,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let path = &fixture.path;
+        std::fs::write(path, [0xff])?;
+        let unreadable = cache
+            .source_for_fixture(fixture)
+            .err()
+            .ok_or("invalid UTF-8 was accepted")?;
+        let canonical_path = path.canonicalize()?;
+        use std::io::ErrorKind;
+        assert_io_error(
+            unreadable.as_ref(),
+            "read",
+            &canonical_path,
+            ErrorKind::InvalidData,
+        )?;
+        Ok(())
+    }
+
+    fn missing_fixture_path(dir: &tempfile::TempDir) -> Result<PathBuf, std::io::Error> {
         #[cfg(unix)]
         let path = {
             let actual = dir.path().join("actual");
@@ -93,57 +150,28 @@ mod tests {
         };
         #[cfg(not(unix))]
         let path = dir.path().join("missing.md");
-        let fixture = StorybookFixture {
-            label: "missing".into(),
-            path: path.clone(),
-        };
-        let mut cache = PreviewSourceCache::default();
-        let missing_metadata = cache
-            .source_for_fixture(&fixture)
-            .err()
-            .ok_or("unexpected fixture metadata")?;
-        let missing_path = PreviewBuildSupport::source_for_fixture(&fixture)
-            .err()
-            .ok_or("unexpected fixture source")?;
-        std::fs::write(&path, [0xff])?;
-        let unreadable = cache
-            .source_for_fixture(&fixture)
-            .err()
-            .ok_or("invalid UTF-8 was accepted")?;
-        let canonical_path = path.canonicalize()?;
-        for (error, operation, expected_path, kind) in [
-            (
-                missing_metadata,
-                "metadata",
-                &path,
-                std::io::ErrorKind::NotFound,
-            ),
-            (
-                missing_path,
-                "canonicalize",
-                &path,
-                std::io::ErrorKind::NotFound,
-            ),
-            (
-                unreadable,
-                "read",
-                &canonical_path,
-                std::io::ErrorKind::InvalidData,
-            ),
-        ] {
-            assert!(error.to_string().contains(operation));
-            assert!(
-                error
-                    .to_string()
-                    .contains(expected_path.to_string_lossy().as_ref())
-            );
-            let source = error
-                .source()
-                .ok_or("missing I/O cause")?
-                .downcast_ref::<std::io::Error>()
-                .ok_or("unexpected cause type")?;
-            assert_eq!(source.kind(), kind);
-        }
+        Ok(path)
+    }
+
+    fn assert_io_error(
+        error: &dyn std::error::Error,
+        operation: &str,
+        expected_path: &Path,
+        kind: std::io::ErrorKind,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        assert!(error.to_string().contains(operation));
+        assert!(
+            error
+                .to_string()
+                .contains(expected_path.to_string_lossy().as_ref())
+        );
+        let source = error
+            .source()
+            .ok_or("missing I/O cause")?
+            .downcast_ref::<std::io::Error>()
+            .ok_or("unexpected cause type")?;
+        assert_eq!(source.kind(), kind);
+
         Ok(())
     }
 }

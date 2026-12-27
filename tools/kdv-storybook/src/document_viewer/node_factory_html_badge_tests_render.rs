@@ -8,6 +8,15 @@ use super::{
 use katana_document_viewer::{ViewerImageSurface, ViewerImageSurfaceFactory};
 use katana_ui_core::render_model::UiNode;
 
+const BADGE_FONT_SIZE: u16 = 14;
+const CORNER_X: u32 = 0;
+const SAMPLE_X: u32 = 4;
+const ALPHA_CORNER_LIMIT: u8 = 128;
+const ALPHA_OPAQUE_LIMIT: u8 = 200;
+const SURFACE_PIXEL_RGBA: u32 = 4;
+const SURFACE_ALPHA_INDEX: u32 = 3;
+const CONTENT_SCALE_BASE: u32 = 100;
+
 #[test]
 fn wide_badge_row_preserves_svg_display_size_after_texture_resize()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -15,7 +24,7 @@ fn wide_badge_row_preserves_svg_display_size_after_texture_resize()
     let row =
         HtmlBadgeRow::parse(r#"<img src="https://img.shields.io/badge/License-MIT-blue.svg">"#)
             .ok_or("badge row")?;
-    let metrics = BadgeRenderMetrics::from_preview_font_size(14);
+    let metrics = BadgeRenderMetrics::from_preview_font_size(BADGE_FONT_SIZE);
     let svg = badge_row_svg(&row, WIDTH, metrics);
     let surface = ViewerImageSurfaceFactory::from_svg_str("wide-badge-row", &svg, WIDTH)?;
     assert_eq!(
@@ -118,18 +127,25 @@ fn badge_surface_has_rounded_transparent_corners() -> Result<(), Box<dyn std::er
     let svg = badge_row_svg(&row, width, metrics);
     let surface = ViewerImageSurfaceFactory::from_svg_str("badge-test", &svg, width)?;
 
-    assert!(alpha_at(&surface, 0, metrics.vertical_margin) < 128);
-    assert!(alpha_at(&surface, 4, metrics.vertical_margin + metrics.height / 2) > 200);
+    assert!(alpha_at(&surface, CORNER_X, metrics.vertical_margin) < ALPHA_CORNER_LIMIT);
+    assert!(
+        alpha_at(
+            &surface,
+            SAMPLE_X,
+            metrics.vertical_margin + metrics.height / 2
+        ) > ALPHA_OPAQUE_LIMIT
+    );
     Ok(())
 }
 
 fn alpha_at(surface: &ViewerImageSurface, x: u32, y: u32) -> u8 {
     let scaled_x = logical_to_surface_pixel(x, surface.content_scale);
     let scaled_y = logical_to_surface_pixel(y, surface.content_scale);
-    let offset = ((scaled_y * surface.width + scaled_x) * 4 + 3) as usize;
+    let offset =
+        ((scaled_y * surface.width + scaled_x) * SURFACE_PIXEL_RGBA + SURFACE_ALPHA_INDEX) as usize;
     surface.rgba[offset]
 }
 
 fn logical_to_surface_pixel(value: u32, content_scale: u32) -> u32 {
-    value.saturating_mul(content_scale.max(1)) / 100
+    value.saturating_mul(content_scale.max(1)) / CONTENT_SCALE_BASE
 }

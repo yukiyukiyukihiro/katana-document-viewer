@@ -2,9 +2,13 @@ use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
 use crate::frame_status::StorybookFrameStatus;
-use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH, preview_content_width};
+use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH};
 use crate::palette::StorybookPalette;
 use crate::preview::PreviewScene;
+
+const TEXT_TOP: usize = 14;
+const MIN_HEADER_WIDTH: usize = 420;
+const ACTIONS_WIDTH: usize = 240;
 
 impl StorybookFrameRenderer {
     pub(crate) fn draw_header(
@@ -22,16 +26,29 @@ impl StorybookFrameRenderer {
         let fixture = &request.fixtures[request.selected_index];
         let header_label = Self::fit_header_label(
             Self::header_document_label(fixture, request.scene),
-            preview_content_width(request.width),
+            crate::layout::FrameLayout::preview_content_width(request.width),
         );
-        canvas.draw_text(SIDEBAR_WIDTH + 16, 14, &header_label, palette.text());
-        if preview_content_width(request.width) < 420 {
+        canvas.draw_text(
+            SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET,
+            TEXT_TOP,
+            &header_label,
+            palette.text(),
+        );
+        if crate::layout::FrameLayout::preview_content_width(request.width) < MIN_HEADER_WIDTH {
             return;
         }
+        Self::draw_header_actions(canvas, request, palette);
+    }
+
+    fn draw_header_actions(
+        canvas: &mut Canvas,
+        request: &FrameRenderRequest<'_>,
+        palette: StorybookPalette,
+    ) {
         let theme = if request.dark { "dark" } else { "light" };
         canvas.draw_text(
-            request.width.saturating_sub(240),
-            14,
+            request.width.saturating_sub(ACTIONS_WIDTH),
+            TEXT_TOP,
             &format!(
                 "{theme} {}",
                 StorybookFrameStatus::viewer_mode_label(request.scene)

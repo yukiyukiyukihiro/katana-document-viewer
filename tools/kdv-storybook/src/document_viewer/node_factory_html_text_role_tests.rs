@@ -1,9 +1,12 @@
 use super::KucNodeFactory;
 use super::node_factory_tests_support::viewer_node;
 use katana_document_viewer::{
-    ViewerHtmlAlignment, ViewerHtmlRole, ViewerNodeKind, ViewerTextSpan, ViewerTextStyle,
+    ViewerHtmlAlignment, ViewerHtmlRole, ViewerNode, ViewerNodeKind, ViewerTextSpan,
+    ViewerTextStyle,
 };
-use katana_ui_core::render_model::UiDimension;
+use katana_ui_core::render_model::{UiDimension, UiNode};
+
+const EXPORT_SURFACE_WIDTH: u32 = 1168;
 
 #[test]
 fn html_centered_h1_uses_heading_html_role() {
@@ -92,22 +95,7 @@ fn export_surface_wraps_long_centered_html_at_kdv_export_boundary() {
 
 #[test]
 fn export_surface_wraps_rich_paragraph_without_losing_style() {
-    let mut node = viewer_node(
-        ViewerNodeKind::Paragraph,
-        "A long paragraph with a styled segment that crosses the fixed export wrapping boundary and keeps the trailing text visible.",
-    );
-    node.spans = vec![
-        ViewerTextSpan::plain("A long paragraph with a styled segment that crosses the "),
-        ViewerTextSpan::styled(
-            "fixed export wrapping boundary and keeps the trailing text visible.",
-            ViewerTextStyle::default().bold(),
-        ),
-    ];
-
-    let ui_node = KucNodeFactory::new(&[], 1168)
-        .export_surface(true)
-        .viewer_node(&node);
-
+    let (node, ui_node) = exported_rich_paragraph();
     assert!(ui_node.props().label.contains('\n'));
     assert!(
         ui_node
@@ -124,6 +112,26 @@ fn export_surface_wraps_rich_paragraph_without_losing_style() {
             .collect::<String>(),
         ui_node.props().label.replace('\n', "")
     );
+}
+
+fn exported_rich_paragraph() -> (ViewerNode, UiNode) {
+    let mut node = viewer_node(
+        ViewerNodeKind::Paragraph,
+        "A long paragraph with a styled segment that crosses the fixed export wrapping boundary and keeps the trailing text visible.",
+    );
+    node.spans = vec![
+        ViewerTextSpan::plain("A long paragraph with a styled segment that crosses the "),
+        ViewerTextSpan::styled(
+            "fixed export wrapping boundary and keeps the trailing text visible.",
+            ViewerTextStyle::default().bold(),
+        ),
+    ];
+
+    let ui_node = KucNodeFactory::new(&[], EXPORT_SURFACE_WIDTH)
+        .export_surface(true)
+        .viewer_node(&node);
+
+    (node, ui_node)
 }
 
 #[test]

@@ -1,11 +1,20 @@
 use super::*;
 
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+const CANVAS_WIDTH: usize = 420;
+const CANVAS_HEIGHT: usize = 160;
+const ALERT_X: usize = 16;
+const ALERT_Y: usize = 16;
+const ALERT_WIDTH: usize = 380;
+const ALERT_HEIGHT: usize = 128;
+
 pub(super) fn dark_theme_rgb(name: &str) -> Result<u32, Box<dyn std::error::Error>> {
     let theme = KucThemeBridge::from_kdv(&KdvThemeSnapshot::katana_dark())?;
     let rgba = theme
         .color(name)
         .ok_or_else(|| format!("missing KUC theme color token: {name}"))?;
-    Ok(((rgba[0] as u32) << 16) | ((rgba[1] as u32) << 8) | rgba[2] as u32)
+    Ok(((rgba[0] as u32) << RED_SHIFT) | ((rgba[1] as u32) << GREEN_SHIFT) | rgba[2] as u32)
 }
 
 pub(super) fn assert_alert_token_reaches_scene(alerts: &[&UiNode], token: &str) {
@@ -43,15 +52,15 @@ pub(super) fn alert_token_color(token: &str) -> Result<u32, Box<dyn std::error::
 pub(super) fn render_single_alert(node: &UiNode) -> Result<Canvas, Box<dyn std::error::Error>> {
     let theme = KucThemeBridge::from_kdv(&KdvThemeSnapshot::katana_dark())?;
     let background = dark_theme_rgb("background")?;
-    let mut canvas = Canvas::new(420, 160, background);
+    let mut canvas = Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT, background);
     UiTreeStorybookHost::new(theme).render(
         &mut canvas,
         node,
         UiTreeRenderArea {
-            x: 16,
-            y: 16,
-            width: 380,
-            height: 128,
+            x: ALERT_X,
+            y: ALERT_Y,
+            width: ALERT_WIDTH,
+            height: ALERT_HEIGHT,
             scroll_y: 0.0,
         },
     );

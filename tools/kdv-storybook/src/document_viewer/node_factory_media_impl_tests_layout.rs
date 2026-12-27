@@ -77,6 +77,15 @@ fn interactive_diagram_keeps_intrinsic_body_width_while_row_stays_full_width() {
     let row = factory.node_with_viewer_height(media, &node);
     let image = find_image_surface(&row).kuc_expect("diagram image surface");
 
+    assert_intrinsic_diagram_geometry(&row, image);
+}
+
+const DIAGRAM_DISPLAY_WIDTH: u32 = 1_200_000;
+const DIAGRAM_DISPLAY_HEIGHT: u32 = 600_000;
+fn assert_intrinsic_diagram_geometry(
+    row: &katana_ui_core::render_model::UiNode,
+    image: &katana_ui_core::render_model::UiNode,
+) {
     assert_eq!(
         UiDimension::Px(KATANA_VIEWER_ROW_MAX_WIDTH as u16),
         row.props().common.width
@@ -87,11 +96,14 @@ fn interactive_diagram_keeps_intrinsic_body_width_while_row_stays_full_width() {
         "diagram image body must keep its exact intrinsic display size; the full row width belongs to the wrapper"
     );
     assert_eq!(
-        1_200_000,
+        DIAGRAM_DISPLAY_WIDTH,
         image.props().image_surface.display_width_milli,
         "diagram body keeps SVG intrinsic display size and the renderer downscales to the row width when needed"
     );
-    assert_eq!(600_000, image.props().image_surface.display_height_milli);
+    assert_eq!(
+        DIAGRAM_DISPLAY_HEIGHT,
+        image.props().image_surface.display_height_milli
+    );
 }
 
 #[test]

@@ -29,7 +29,11 @@ impl<'a> KucNodeFactory<'a> {
         if HtmlFragmentNormalizer::has_malformed_image_source_attribute(&fragment) {
             return None;
         }
-        let image = HtmlImageRef::parse(&fragment)?;
+        self.html_image_from_fragment(node, &fragment)
+    }
+
+    fn html_image_from_fragment(&self, node: &ViewerNode, fragment: &str) -> Option<UiNode> {
+        let image = HtmlImageRef::parse(fragment)?;
         let Some(svg) = svg_payload(&image.src) else {
             return self.html_image_error_node(&image);
         };

@@ -2,7 +2,7 @@ use super::mouse_host_action::StorybookHostActionRouter;
 use super::mouse_task::{StorybookTaskHit, StorybookTaskMenuItem};
 use super::{DocumentPoint, StorybookPointer};
 use crate::preview::PreviewScene;
-use crate::task_marker_state::viewer_task_state;
+
 use katana_document_viewer::{
     KmmNodeId, ViewerCommand, ViewerCommandFactory, ViewerTarget, ViewerTaskControlTarget,
 };
@@ -61,7 +61,7 @@ impl StorybookTaskContextMenu {
                 row_index: state_action.row_index,
                 state_id: state_action.state_id,
             },
-            viewer_task_state(state_action.marker),
+            crate::task_marker_state::TaskMarkerState::viewer_task_state(state_action.marker),
         ))
     }
 

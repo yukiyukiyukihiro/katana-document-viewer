@@ -1,5 +1,9 @@
 use super::*;
 
+const RED_SHIFT: u32 = 16;
+const CHANNEL_MASK: u32 = 0xff;
+const GREEN_SHIFT: u32 = 8;
+
 impl SurfaceParitySupport {
     pub(super) fn build_parity_scene(
         builder: &PreviewBuilder,
@@ -81,8 +85,8 @@ impl SurfaceParitySupport {
 
     pub(super) fn preview_rgba(canvas: &Canvas, surface_height: u32) -> Vec<u8> {
         let mut rgba = Vec::with_capacity(SURFACE_WIDTH * surface_height as usize * RGBA_CHANNELS);
-        let start_x = SIDEBAR_WIDTH + 16;
-        let start_y = HEADER_HEIGHT + 16;
+        let start_x = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+        let start_y = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
         for y in 0..surface_height as usize {
             let row = start_y + y;
             for x in start_x..start_x + SURFACE_WIDTH {
@@ -93,9 +97,9 @@ impl SurfaceParitySupport {
     }
 
     pub(super) fn push_color(rgba: &mut Vec<u8>, color: u32) {
-        rgba.push(((color >> 16) & 0xff) as u8);
-        rgba.push(((color >> 8) & 0xff) as u8);
-        rgba.push((color & 0xff) as u8);
-        rgba.push(0xff);
+        rgba.push(((color >> RED_SHIFT) & CHANNEL_MASK) as u8);
+        rgba.push(((color >> GREEN_SHIFT) & CHANNEL_MASK) as u8);
+        rgba.push((color & CHANNEL_MASK) as u8);
+        rgba.push(u8::MAX);
     }
 }

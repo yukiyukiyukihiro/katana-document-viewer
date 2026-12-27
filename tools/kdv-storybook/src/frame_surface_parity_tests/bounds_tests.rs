@@ -1,5 +1,8 @@
 use super::*;
 
+const RGB_COMPONENTS: usize = 3;
+const CONTENT_DELTA: u16 = 30;
+
 impl SurfaceParitySupport {
     pub(super) fn content_bounds(
         rgba: &[u8],
@@ -23,10 +26,10 @@ impl SurfaceParitySupport {
         pixel
             .iter()
             .zip(background.iter())
-            .take(3)
+            .take(RGB_COMPONENTS)
             .map(|(left, right)| left.abs_diff(*right) as u16)
             .sum::<u16>()
-            >= 30
+            >= CONTENT_DELTA
     }
 
     pub(super) fn first_content_sample(

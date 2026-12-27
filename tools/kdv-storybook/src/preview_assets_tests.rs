@@ -68,6 +68,21 @@ fn preview_loaded_build_exposes_preview_surface_for_score_gate()
 #[test]
 fn preview_surface_attach_does_not_double_scroll_extent_when_viewport_covers_surface()
 -> Result<(), Box<dyn std::error::Error>> {
+    let scene = scene_with_large_viewport()?;
+    let surface = scene.surface.ok_or("preview surface missing")?;
+
+    let scaled_surface_height = surface.content_height as f32 * 800.0 / surface.width as f32;
+    assert!(
+        scaled_surface_height <= 20_000.0,
+        "test fixture must fit in viewport to validate no-tail contract"
+    );
+    assert_eq!(scaled_surface_height, scene.content_height);
+    Ok(())
+}
+
+fn scene_with_large_viewport() -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
+    const LARGE_VIEW_WIDTH: f32 = 800.0;
+    const LARGE_VIEW_HEIGHT: f32 = 20_000.0;
     let fixture = StorybookFixture {
         label: "katana/sample_basic.md".to_string(),
         path: fixture_path("assets/fixtures/katana/sample_basic.md"),
@@ -75,8 +90,8 @@ fn preview_surface_attach_does_not_double_scroll_extent_when_viewport_covers_sur
     let scene = PreviewBuilder::default().build_scene(PreviewBuildRequest {
         fixture: &fixture,
         viewport: ViewerViewport {
-            width: 800.0,
-            height: 20_000.0,
+            width: LARGE_VIEW_WIDTH,
+            height: LARGE_VIEW_HEIGHT,
         },
         dark: true,
         theme: None,
@@ -93,15 +108,7 @@ fn preview_surface_attach_does_not_double_scroll_extent_when_viewport_covers_sur
         attach_surface: true,
         export_surface: true,
     })?;
-    let surface = scene.surface.ok_or("preview surface missing")?;
-
-    let scaled_surface_height = surface.content_height as f32 * 800.0 / surface.width as f32;
-    assert!(
-        scaled_surface_height <= 20_000.0,
-        "test fixture must fit in viewport to validate no-tail contract"
-    );
-    assert_eq!(scaled_surface_height, scene.content_height);
-    Ok(())
+    Ok(scene)
 }
 
 #[test]

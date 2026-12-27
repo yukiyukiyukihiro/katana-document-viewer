@@ -49,19 +49,7 @@ fn check_cursor(cursor_source: &str) {
 
 pub(super) fn assert_frame_hover_uses_kuc_hover_surface_contract()
 -> Result<(), Box<dyn std::error::Error>> {
-    let source = module_sources(
-        "frame.rs",
-        &[
-            "frame_cache",
-            "frame_geometry",
-            "frame_header",
-            "frame_menu",
-            "frame_preview",
-            "frame_render",
-            "frame_scroll",
-            "frame_sidebar",
-        ],
-    )?;
+    let source = frame_modules()?;
     let forbidden = ["KucViewerHoverSurface"];
     let violations = forbidden
         .iter()
@@ -84,6 +72,22 @@ pub(super) fn assert_frame_hover_uses_kuc_hover_surface_contract()
         "storybook regression gate: frame hover must not draw a KDV-side overlay"
     );
     Ok(())
+}
+
+fn frame_modules() -> std::io::Result<String> {
+    module_sources(
+        "frame.rs",
+        &[
+            "frame_cache",
+            "frame_geometry",
+            "frame_header",
+            "frame_menu",
+            "frame_preview",
+            "frame_render",
+            "frame_scroll",
+            "frame_sidebar",
+        ],
+    )
 }
 
 pub(super) fn assert_accordion_click_uses_host_action_router()

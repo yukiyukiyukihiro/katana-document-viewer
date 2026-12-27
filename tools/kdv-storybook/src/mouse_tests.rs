@@ -1,11 +1,8 @@
 use super::mouse_host_action::StorybookHostActionHits;
-use super::mouse_test_support::{
-    WINDOW_HEIGHT, WINDOW_WIDTH, direct_image_controls_scene, pointer_for_link,
-    pointer_for_media_action, pointer_for_task, sample_basic_scene, sample_diagram_controls_scene,
-};
+use super::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use super::{StorybookMouse, StorybookMouseButton, StorybookPointer};
 use crate::catalog::StorybookFixture;
-use crate::layout::{StorybookPreviewArea, preview_content_height, preview_content_width};
+use crate::layout::StorybookPreviewArea;
 use crate::preview::PreviewBuilder;
 use crate::preview_build_request::{PreviewBuildAssetMode, PreviewBuildRequest};
 use katana_document_viewer::{
@@ -35,8 +32,8 @@ fn build_scroll_independent_scene_with_mode(
     PreviewBuilder::default().build_scene(PreviewBuildRequest {
         fixture: &fixture,
         viewport: ViewerViewport {
-            width: preview_content_width(WINDOW_WIDTH) as f32,
-            height: preview_content_height(WINDOW_HEIGHT) as f32,
+            width: crate::layout::FrameLayout::preview_content_width(WINDOW_WIDTH) as f32,
+            height: crate::layout::FrameLayout::preview_content_height(WINDOW_HEIGHT) as f32,
         },
         dark: true,
         theme: None,
@@ -58,7 +55,7 @@ fn build_scroll_independent_scene_with_mode(
 fn scrolled_visible_link_hit(
     scene: &crate::preview::PreviewScene,
 ) -> Result<(UiTreeHostActionHit, f32), Box<dyn std::error::Error>> {
-    let viewport_height = preview_content_height(WINDOW_HEIGHT) as f32;
+    let viewport_height = crate::layout::FrameLayout::preview_content_height(WINDOW_HEIGHT) as f32;
     StorybookHostActionHits::hits(scene, WINDOW_WIDTH)
         .into_iter()
         .filter(|hit| hit.action.text_span_action().is_some())
@@ -77,7 +74,8 @@ fn link_hit_is_visible(hit: &UiTreeHostActionHit, root_offset: f32) -> bool {
     };
     let (_, center_y) = hit.center_point();
     let center_y = center_y - root_offset;
-    center_y > 0.0 && center_y < preview_content_height(WINDOW_HEIGHT) as f32
+    center_y > 0.0
+        && center_y < crate::layout::FrameLayout::preview_content_height(WINDOW_HEIGHT) as f32
 }
 
 fn pointer_for_visible_hit(hit: &UiTreeHostActionHit, root_offset: f32) -> StorybookPointer {

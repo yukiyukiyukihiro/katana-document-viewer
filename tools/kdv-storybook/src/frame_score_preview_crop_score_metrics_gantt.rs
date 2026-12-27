@@ -5,6 +5,9 @@ use super::{
     max_consecutive_rows, within_percent,
 };
 
+const LOGGED_SURFACE_LIMIT: usize = 5;
+const LOGGED_TARGET_LIMIT: usize = 16;
+
 #[test]
 fn storybook_sample_diagrams_gantt_tail_matches_katana_reference_crop()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -60,7 +63,19 @@ fn storybook_sample_diagrams_score_scene_uses_retina_image_surfaces()
         plans.iter().all(|plan| plan.content_scale >= 100),
         "diagram surfaces must keep explicit content scale: {plans:?}"
     );
+    log_image_surface_plans(&scene, &plans);
+    log_image_surface_foregrounds(&scene);
+    log_svg_targets(&scene);
+    Ok(())
+}
+
+fn log_image_surface_plans(
+    scene: &crate::preview::PreviewScene,
+    plans: &[UiImageSurfaceRenderPlan],
+) {
+    let nodes = collect_image_surface_nodes(scene.tree.root());
     for (index, plan) in plans.iter().enumerate() {
+        let node = &nodes[index];
         eprintln!(
             "score-image-surface[{index}] physical={}x{} scale={} logical={}x{} node={}x{}",
             plan.width,
@@ -68,23 +83,16 @@ fn storybook_sample_diagrams_score_scene_uses_retina_image_surfaces()
             plan.content_scale,
             logical_extent(plan.width, plan.content_scale),
             logical_extent(plan.height, plan.content_scale),
-            dimension_label(
-                &collect_image_surface_nodes(scene.tree.root())[index]
-                    .props()
-                    .common
-                    .width
-            ),
-            dimension_label(
-                &collect_image_surface_nodes(scene.tree.root())[index]
-                    .props()
-                    .common
-                    .height
-            )
+            dimension_label(&node.props().common.width),
+            dimension_label(&node.props().common.height)
         );
     }
+}
+
+fn log_image_surface_foregrounds(scene: &crate::preview::PreviewScene) {
     for (index, node) in collect_image_surface_nodes(scene.tree.root())
         .iter()
-        .take(5)
+        .take(LOGGED_SURFACE_LIMIT)
         .enumerate()
     {
         eprintln!(
@@ -92,11 +100,14 @@ fn storybook_sample_diagrams_score_scene_uses_retina_image_surfaces()
             image_surface_foreground_bbox(node)
         );
     }
+}
+
+fn log_svg_targets(scene: &crate::preview::PreviewScene) {
     for (index, target) in scene
         .targets
         .iter()
         .filter(|target| target.artifact_id.0.contains(":Svg"))
-        .take(16)
+        .take(LOGGED_TARGET_LIMIT)
         .enumerate()
     {
         eprintln!(
@@ -104,5 +115,4 @@ fn storybook_sample_diagrams_score_scene_uses_retina_image_surfaces()
             target.rect.y, target.rect.height, target.node_id.0
         );
     }
-    Ok(())
 }

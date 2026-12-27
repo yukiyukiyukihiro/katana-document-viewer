@@ -1,14 +1,19 @@
 use super::{SidebarHit, SidebarHitRequest, SidebarHitResult};
 use crate::canvas::{Canvas, SurfaceArea};
 use crate::catalog::StorybookFixture;
-use crate::frame_ui_surface::render_ui_tree_for_theme_flag;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, sidebar_content_height, sidebar_content_width, sidebar_content_x,
-};
+use crate::frame_ui_surface::FrameUiSurface;
+use crate::layout::FrameLayout;
+
+use crate::layout::SIDEBAR_CONTENT_INSET;
 use crate::sidebar::{StorybookSidebar, StorybookSidebarRequest, StorybookSidebarScroll};
 use katana_document_viewer::{ViewerInteractionConfig, ViewerTypographyConfig};
 use katana_ui_core::molecule::{FileTreeState, SettingsListAction, SettingsValue};
 use katana_ui_core::render_model::UiCursor;
+
+const SCAN_FRACTION: usize = 3;
+const BUTTON_SIZE: f32 = 28.0;
+const PIXEL_CENTER: f32 = 0.5;
+const WINDOW_WIDTH: usize = 1000;
 
 const DARK_ACCENT: u32 = 0x569cd6;
 
@@ -21,17 +26,25 @@ fn sidebar_hit_accepts_rendered_toggle_track_bounds_at_retina_scale() {
     }];
     let interaction = ViewerInteractionConfig::default();
     let height = 900;
-    let canvas = rendered_sidebar_canvas(&fixtures, &interaction, height, 2.0);
+    assert_toggle_bounds(&fixtures, &interaction, height);
+}
+
+fn assert_toggle_bounds(
+    fixtures: &[StorybookFixture],
+    interaction: &ViewerInteractionConfig,
+    height: usize,
+) {
+    let canvas = rendered_sidebar_canvas(fixtures, interaction, height, 2.0);
     let bounds = rendered_toggle_track_bounds(&canvas);
 
     for x in [bounds.min_x, bounds.max_x] {
         for y in [bounds.min_y, bounds.max_y] {
-            let pointer_x = sidebar_content_x() as f32 + logical_inside(x, &canvas);
+            let pointer_x = FrameLayout::sidebar_content_x() as f32 + logical_inside(x, &canvas);
             let pointer_y = SIDEBAR_CONTENT_INSET as f32 + logical_inside(y, &canvas);
             let result = SidebarHit::interaction(
                 pointer_x,
                 pointer_y,
-                request(&fixtures, &interaction, height),
+                request(fixtures, interaction, height),
             );
 
             assert_eq!(
@@ -55,25 +68,11 @@ fn rendered_sidebar_canvas(
     height: usize,
     scale: f32,
 ) -> Canvas {
-    let width = sidebar_content_width();
-    let content_height = sidebar_content_height(height);
-    let tree = StorybookSidebar::render(StorybookSidebarRequest {
-        fixtures,
-        selected_index: 0,
-        scene: None,
-        dark: true,
-        interaction,
-        typography: ViewerTypographyConfig::default(),
-        file_tree_state: FileTreeState::default(),
-        settings_state: &Default::default(),
-        width,
-        height: content_height,
-        preview_width: width,
-        preview_height: content_height,
-        scroll: StorybookSidebarScroll::default(),
-    });
+    let width = FrameLayout::sidebar_content_width();
+    let content_height = FrameLayout::sidebar_content_height(height);
+    let tree = render_fixture_tree(fixtures, interaction, width, content_height);
     let mut canvas = Canvas::new_scaled(width, content_height, scale, 0);
-    render_ui_tree_for_theme_flag(
+    FrameUiSurface::render_ui_tree_for_theme_flag(
         &mut canvas,
         tree.root(),
         SurfaceArea {
@@ -88,8 +87,31 @@ fn rendered_sidebar_canvas(
     canvas
 }
 
+fn render_fixture_tree(
+    fixtures: &[StorybookFixture],
+    interaction: &ViewerInteractionConfig,
+    width: usize,
+    content_height: usize,
+) -> katana_ui_core::render_model::UiTree {
+    StorybookSidebar::render(StorybookSidebarRequest {
+        fixtures,
+        selected_index: 0,
+        scene: None,
+        dark: true,
+        interaction,
+        typography: ViewerTypographyConfig::default(),
+        file_tree_state: FileTreeState::default(),
+        settings_state: &Default::default(),
+        width,
+        height: content_height,
+        preview_width: width,
+        preview_height: content_height,
+        scroll: StorybookSidebarScroll::default(),
+    })
+}
+
 fn rendered_toggle_track_bounds(canvas: &Canvas) -> PhysicalBounds {
-    let min_y = canvas.height() / 3;
+    let min_y = canvas.height() / SCAN_FRACTION;
     let mut bounds = PhysicalBounds::empty();
     for y in min_y..canvas.height() {
         for x in 0..canvas.width() {
@@ -106,7 +128,7 @@ fn rendered_toggle_track_bounds(canvas: &Canvas) -> PhysicalBounds {
 }
 
 fn scaled_track_search_height(canvas: &Canvas) -> usize {
-    (28.0 * canvas.scale_factor()).ceil() as usize
+    (BUTTON_SIZE * canvas.scale_factor()).ceil() as usize
 }
 
 fn pixel(canvas: &Canvas, x: usize, y: usize) -> u32 {
@@ -114,7 +136,7 @@ fn pixel(canvas: &Canvas, x: usize, y: usize) -> u32 {
 }
 
 fn logical_inside(physical: usize, canvas: &Canvas) -> f32 {
-    (physical as f32 + 0.5) / canvas.scale_factor()
+    (physical as f32 + PIXEL_CENTER) / canvas.scale_factor()
 }
 
 fn settings_bool_value(action: Option<SidebarHitResult>) -> Option<SettingsValue> {
@@ -142,7 +164,7 @@ fn request<'a>(
         settings_state: Default::default(),
         file_tree_state: FileTreeState::default(),
         scroll: StorybookSidebarScroll::default(),
-        width: 1000,
+        width: WINDOW_WIDTH,
         height,
     }
 }

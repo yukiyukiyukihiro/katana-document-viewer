@@ -1,9 +1,10 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 pub(super) fn assert_diagram_control_click_and_hover() -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
 
     storybook.scene = Some(scene);
     storybook.scroll_y = hit.scroll_y;

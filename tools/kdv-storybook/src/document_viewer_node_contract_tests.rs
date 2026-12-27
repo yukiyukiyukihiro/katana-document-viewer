@@ -128,6 +128,10 @@ fn footnote_definition_uses_marker_column_and_body_spans() {
 
     let ui_node = KucNodeFactory::new(&[], CONTRACT_MEDIA_WIDTH).viewer_node(&node);
 
+    assert_footnote_columns(&ui_node);
+}
+
+fn assert_footnote_columns(ui_node: &katana_ui_core::render_model::UiNode) {
     assert_eq!(UiNodeKind::Row, ui_node.kind());
     assert_eq!("1.", ui_node.children()[FIRST_CHILD].props().label);
     assert_eq!(

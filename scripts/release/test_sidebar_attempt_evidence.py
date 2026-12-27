@@ -46,3 +46,53 @@ class SidebarAttemptEvidence(unittest.TestCase):
             self.assertEqual(event["requested_path"], str(link.absolute()))
             self.assertEqual(event["path"], str(target.resolve()))
             self.assertFalse(event["parent"]["exists"])
+
+
+class SidebarPublication(unittest.TestCase):
+    def test_only_complete_new_frames_can_replace_previous_capture(self):
+        from scripts.release.capture_sidebar_frames import frames, publish
+
+        png = (Path(__file__).resolve().parents[2]
+               / "assets/reference/katana/preview_crops/sample-top-linux-aarch64.png").read_bytes()
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "sidebar.png"
+            attempt = root / "attempt" / output.name
+            attempt.parent.mkdir()
+            previous = frames(output)
+            for path in previous:
+                path.write_bytes(png)
+            identities = [path.stat().st_ino for path in previous]
+            current = frames(attempt)
+            hover = current[0]
+            for path in current[1:]:
+                path.write_bytes(png)
+
+            with self.assertRaisesRegex(ValueError, "missing new sidebar image"):
+                publish(attempt, output)
+            hover.write_bytes(png[:-12])
+            with self.assertRaisesRegex(ValueError, "incomplete sidebar PNG"):
+                publish(attempt, output)
+            self.assertEqual([path.stat().st_ino for path in previous], identities)
+            hover.write_bytes(png)
+            captured = [path.stat().st_ino for path in current]
+            publish(attempt, output)
+            self.assertEqual([path.stat().st_ino for path in previous], captured)
+            self.assertFalse(list(attempt.parent.iterdir()))
+
+    def test_output_link_is_rejected_before_any_frame_is_replaced(self):
+        from scripts.release.capture_sidebar_frames import frames, publish
+
+        source = (Path(__file__).resolve().parents[2]
+                  / "assets/reference/katana/preview_crops/sample-top-linux-aarch64.png")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "sidebar.png"
+            output.symlink_to(root / "not-an-output")
+            attempt = root / "fresh.png"
+            for path in frames(attempt):
+                path.write_bytes(source.read_bytes())
+            with self.assertRaisesRegex(ValueError, "invalid sidebar destination"):
+                publish(attempt, output)
+            self.assertTrue(output.is_symlink())
+            self.assertTrue(all(path.is_file() for path in frames(attempt)))

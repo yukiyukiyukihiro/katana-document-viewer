@@ -107,6 +107,16 @@ fn check_router_filter(router_source: &str) {
 
 pub(super) fn assert_runtime_handlers_use_preview_scene_target_lookup()
 -> Result<(), Box<dyn std::error::Error>> {
+    check_handler_access()?;
+    check_target_lookup(&router_source()?);
+    let preview = module_sources(
+        "preview_scene.rs",
+        &["preview_scene_targets", "preview_scene_lookup"],
+    )?;
+    check_scene_index(&preview)
+}
+
+fn check_handler_access() -> Result<(), Box<dyn std::error::Error>> {
     let source_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let checked_files = [
         "mouse.rs",
@@ -132,12 +142,7 @@ pub(super) fn assert_runtime_handlers_use_preview_scene_target_lookup()
         "storybook regression gate: document action handlers must use StorybookHostActionRouter target resolution instead of direct PreviewScene target lookup, found {:?}",
         violations
     );
-    check_target_lookup(&router_source()?);
-    let preview = module_sources(
-        "preview_scene.rs",
-        &["preview_scene_targets", "preview_scene_lookup"],
-    )?;
-    check_scene_index(&preview)
+    Ok(())
 }
 
 fn check_target_lookup(router_source: &str) {

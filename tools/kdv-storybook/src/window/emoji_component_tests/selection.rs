@@ -12,15 +12,7 @@ fn katana_sample_special_characters_multiline_selection_uses_text_flow()
     );
 
     storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    let target = storybook
-        .scene
-        .as_ref()
-        .ok_or("scene missing")?
-        .targets
-        .iter()
-        .find(|target| target.source.raw.text.contains("Emoji: 🦀"))
-        .cloned()
-        .ok_or("KatanA sample Special Characters emoji target missing")?;
+    let target = special_character_target(&storybook)?;
     storybook.scroll_y = (target.rect.y - 120.0).max(0.0);
 
     let canvas = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -36,6 +28,25 @@ fn katana_sample_special_characters_multiline_selection_uses_text_flow()
         .selected_text_payload_for_tests(WINDOW_WIDTH, WINDOW_HEIGHT)
         .ok_or("selection payload missing")?;
 
+    assert_special_character_selection(&payload);
+    Ok(())
+}
+
+fn special_character_target(
+    storybook: &super::super::StorybookWindow,
+) -> Result<katana_document_viewer::ViewerTarget, Box<dyn std::error::Error>> {
+    storybook
+        .scene
+        .as_ref()
+        .ok_or("scene missing")?
+        .targets
+        .iter()
+        .find(|target| target.source.raw.text.contains("Emoji: 🦀"))
+        .cloned()
+        .ok_or_else(|| "KatanA sample Special Characters emoji target missing".into())
+}
+
+fn assert_special_character_selection(payload: &str) {
     assert!(
         payload.contains("Japanese: こんにちは世界"),
         "middle Special Characters lines must be selected as text flow, not endpoint x-slices: {payload:?}"
@@ -44,5 +55,4 @@ fn katana_sample_special_characters_multiline_selection_uses_text_flow()
         payload.contains("Emoji:"),
         "middle Special Characters emoji label must remain selectable as a complete visual line: {payload:?}"
     );
-    Ok(())
 }

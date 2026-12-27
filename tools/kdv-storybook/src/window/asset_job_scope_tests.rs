@@ -6,6 +6,8 @@ use katana_document_viewer::{DiagramRenderEngine, DiagramRenderRequest, Rendered
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+const ASSET_EVENT_TIMEOUT_SECS: u64 = 10;
+
 #[test]
 fn partial_asset_scene_does_not_restart_job_when_scope_shrinks()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -70,7 +72,7 @@ fn scroll_refresh_does_not_restart_job_when_pending_scope_shrinks()
 fn wait_for_partial_scene(
     storybook: &mut StorybookWindow,
 ) -> Result<crate::preview::PreviewScene, Box<dyn std::error::Error>> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(ASSET_EVENT_TIMEOUT_SECS);
     while Instant::now() < deadline {
         if storybook.apply_asset_job()? && storybook.asset_job.is_some() {
             return storybook
@@ -88,7 +90,7 @@ fn wait_for_next_asset_event_without_scope_restart(
     storybook: &mut StorybookWindow,
     initial_scope: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(ASSET_EVENT_TIMEOUT_SECS);
     while Instant::now() < deadline {
         let changed = storybook.apply_asset_job()?;
         if let Some(job) = storybook.asset_job.as_ref() {

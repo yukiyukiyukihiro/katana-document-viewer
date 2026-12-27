@@ -7,16 +7,30 @@ fn window_input_uses_kuc_core_mouse_normalizer_for_canvas_space() {
     assert!(
         !mouse_source.contains(".get_mouse_pos(")
             && !mouse_source.contains(".get_unscaled_mouse_pos("),
-        "window mouse input must go through window_coordinates::canvas_mouse_position"
+        "window mouse input must go through window_coordinates::WindowCoordinates::canvas_mouse_position"
     );
     assert!(
         !scroll_source.contains(".get_mouse_pos(")
             && !scroll_source.contains(".get_unscaled_mouse_pos("),
         "window scroll hit routing must go through the same coordinate normalizer as mouse clicks"
     );
-    assert!(mouse_source.contains("window_coordinates::canvas_mouse_position"));
+    assert!(mouse_source.contains("window_coordinates::WindowCoordinates::canvas_mouse_position"));
     assert!(mouse_source.contains("current_canvas_mouse_position"));
     assert!(scroll_source.contains("current_canvas_mouse_position"));
+    assert_coordinates(coordinate_source);
+    assert!(
+        mouse_source.contains("window.get_size()"),
+        "window input normalization must keep a window-size fallback before the first frame"
+    );
+    assert!(
+        mouse_source.contains("input_surface_size_for_window_point")
+            && mouse_source.contains("_frame_canvas: Option<&Canvas>")
+            && !mouse_source.contains("return (canvas.width(), canvas.height())"),
+        "Retina direct presentation must keep minifb unscaled mouse points in window coordinates"
+    );
+}
+
+fn assert_coordinates(coordinate_source: &str) {
     assert!(
         coordinate_source.contains(".get_unscaled_mouse_pos("),
         "KDV must follow KUC Storybook and read unscaled window coordinates before canvas normalization"
@@ -28,15 +42,5 @@ fn window_input_uses_kuc_core_mouse_normalizer_for_canvas_space() {
     assert!(
         !coordinate_source.contains(".get_mouse_pos("),
         "scaled minifb coordinates shift KUC hit targets on Retina displays"
-    );
-    assert!(
-        mouse_source.contains("window.get_size()"),
-        "window input normalization must keep a window-size fallback before the first frame"
-    );
-    assert!(
-        mouse_source.contains("input_surface_size_for_window_point")
-            && mouse_source.contains("_frame_canvas: Option<&Canvas>")
-            && !mouse_source.contains("return (canvas.width(), canvas.height())"),
-        "Retina direct presentation must keep minifb unscaled mouse points in window coordinates"
     );
 }

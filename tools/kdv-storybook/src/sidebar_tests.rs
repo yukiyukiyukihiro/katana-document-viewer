@@ -12,6 +12,11 @@ use katana_ui_core::render_model::{UiNode, UiNodeKind, UiTree, UiTreeNodeKind};
 use katana_ui_core::theme::ThemeSnapshot;
 use std::path::PathBuf;
 
+const SIDEBAR_WIDTH_PX: usize = 300;
+const WINDOW_HEIGHT: usize = 900;
+const PREVIEW_WIDTH: usize = 900;
+const PREVIEW_HEIGHT: usize = 868;
+
 #[path = "sidebar_tests/state_tests.rs"]
 mod state_tests;
 #[path = "sidebar_tests/tree_tests.rs"]
@@ -51,20 +56,7 @@ fn sidebar_scroll_bounds_match_rendered_scroll_areas() {
         settings_y: 24,
     };
     let rendered = render_sidebar(&fixtures, 0, None, scroll);
-    let (tree, settings) = StorybookSidebar::scroll_bounds(StorybookSidebarBoundsRequest {
-        fixtures: &fixtures,
-        selected_index: 0,
-        scene: None,
-        dark: true,
-        interaction: &ViewerInteractionConfig::default(),
-        typography: Default::default(),
-        file_tree_state: &Default::default(),
-        settings_state: &Default::default(),
-        height: 900,
-        preview_width: 900,
-        preview_height: 868,
-        scroll,
-    });
+    let (tree, settings) = expected_scroll_bounds(&fixtures, scroll);
     let rendered_tree = &rendered.root().children()[0].props().scroll_area;
     let rendered_settings = &rendered.root().children()[1].props().scroll_area;
 
@@ -80,6 +72,32 @@ fn sidebar_scroll_bounds_match_rendered_scroll_areas() {
         rendered_settings.content_height as f32,
         settings.content_height
     );
+}
+
+fn expected_scroll_bounds(
+    fixtures: &[StorybookFixture],
+    scroll: StorybookSidebarScroll,
+) -> (
+    super::StorybookSidebarPaneBounds,
+    super::StorybookSidebarPaneBounds,
+) {
+    const WINDOW_HEIGHT: usize = 900;
+    const PREVIEW_WIDTH: usize = 900;
+    const PREVIEW_HEIGHT: usize = 868;
+    StorybookSidebar::scroll_bounds(StorybookSidebarBoundsRequest {
+        fixtures,
+        selected_index: 0,
+        scene: None,
+        dark: true,
+        interaction: &ViewerInteractionConfig::default(),
+        typography: Default::default(),
+        file_tree_state: &Default::default(),
+        settings_state: &Default::default(),
+        height: WINDOW_HEIGHT,
+        preview_width: PREVIEW_WIDTH,
+        preview_height: PREVIEW_HEIGHT,
+        scroll,
+    })
 }
 
 fn contains_select_value(node: &UiNode, value: &str) -> bool {
@@ -147,10 +165,10 @@ fn render_sidebar_with_settings_state(
         typography: Default::default(),
         file_tree_state: Default::default(),
         settings_state,
-        width: 300,
-        height: 900,
-        preview_width: 900,
-        preview_height: 868,
+        width: SIDEBAR_WIDTH_PX,
+        height: WINDOW_HEIGHT,
+        preview_width: PREVIEW_WIDTH,
+        preview_height: PREVIEW_HEIGHT,
         scroll,
     })
 }

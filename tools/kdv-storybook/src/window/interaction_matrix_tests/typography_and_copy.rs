@@ -1,20 +1,12 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn storybook_window_preview_font_setting_rebuilds_scene_and_preview_pixels()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
     storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    assert_eq!(14, storybook.typography.preview_font_size);
-    assert_eq!(
-        14,
-        storybook
-            .scene
-            .as_ref()
-            .ok_or("scene missing")?
-            .typography
-            .preview_font_size
-    );
+    assert_preview_font_size(&storybook, 14)?;
     let before = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
 
     let (font_x, font_y) =
@@ -35,17 +27,26 @@ fn storybook_window_preview_font_setting_rebuilds_scene_and_preview_pixels()
             .typography
             .preview_font_size
     );
-    let after = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert!(
-        pixel_diff_count_in_rect(
-            &before,
-            &after,
-            SIDEBAR_WIDTH + 16,
-            HEADER_HEIGHT + 16,
-            WINDOW_WIDTH - SIDEBAR_WIDTH - 16,
-            WINDOW_HEIGHT - HEADER_HEIGHT - 16,
-        ) > 256,
-        "preview font setting must rebuild and change preview pixels, not only sidebar state"
+    assert_preview_font_changed(
+        &before,
+        &storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT),
+    );
+    Ok(())
+}
+
+fn assert_preview_font_size(
+    storybook: &super::super::StorybookWindow,
+    expected: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(expected, storybook.typography.preview_font_size);
+    assert_eq!(
+        expected,
+        storybook
+            .scene
+            .as_ref()
+            .ok_or("scene missing")?
+            .typography
+            .preview_font_size
     );
     Ok(())
 }
@@ -54,8 +55,8 @@ fn storybook_window_preview_font_setting_rebuilds_scene_and_preview_pixels()
 fn storybook_window_code_copy_click_returns_host_copy_from_visible_button()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
-    let scene = sample_basic_scene()?;
-    let copy_hit = pointer_for_media_action(&scene, "copy-code")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let copy_hit = MouseFixture::pointer_for_media_action(&scene, "copy-code")?;
     storybook.scene = Some(scene.clone());
     storybook.scroll_y = copy_hit.scroll_y;
     let canvas = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -69,8 +70,32 @@ fn storybook_window_code_copy_click_returns_host_copy_from_visible_button()
         "code copy button must be visible on top of the code block"
     );
 
+    assert_copy_command(&scene, &copy_hit)?;
+
+    assert!(storybook.apply_canvas_click(copy_hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
+    assert_eq!("host", storybook.last_command_label);
+    Ok(())
+}
+
+fn assert_preview_font_changed(before: &crate::canvas::Canvas, after: &crate::canvas::Canvas) {
+    assert!(
+        pixel_diff_count_in_rect(
+            before,
+            after,
+            SIDEBAR_WIDTH + 16,
+            HEADER_HEIGHT + 16,
+            WINDOW_WIDTH - SIDEBAR_WIDTH - 16,
+            WINDOW_HEIGHT - HEADER_HEIGHT - 16,
+        ) > 256
+    );
+}
+
+fn assert_copy_command(
+    scene: &PreviewScene,
+    copy_hit: &crate::mouse::mouse_test_support::PointerHit,
+) -> Result<(), Box<dyn std::error::Error>> {
     let command = StorybookMouse::command_for_click(
-        &scene,
+        scene,
         copy_hit.scroll_y,
         copy_hit.pointer,
         WINDOW_WIDTH,
@@ -86,9 +111,6 @@ fn storybook_window_code_copy_click_returns_host_copy_from_visible_button()
     );
     assert_eq!(copy_command.target.source.raw.text, copy_command.text);
     assert!(!copy_command.text.trim().is_empty());
-
-    assert!(storybook.apply_canvas_click(copy_hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
-    assert_eq!("host", storybook.last_command_label);
     Ok(())
 }
 
@@ -96,8 +118,8 @@ fn storybook_window_code_copy_click_returns_host_copy_from_visible_button()
 fn storybook_window_code_copy_hover_draws_interactive_preset_border()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_basic.md")?;
-    let scene = sample_basic_scene()?;
-    let copy = pointer_for_media_action(&scene, "copy-code")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let copy = MouseFixture::pointer_for_media_action(&scene, "copy-code")?;
     storybook.scene = Some(scene);
     storybook.scroll_y = copy.scroll_y;
 

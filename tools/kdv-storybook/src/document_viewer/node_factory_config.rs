@@ -8,17 +8,12 @@ use katana_document_viewer::Artifact;
 
 impl<'a> KucNodeFactory<'a> {
     pub(crate) fn new(artifacts: &'a [Artifact], max_media_width: u32) -> Self {
+        let interaction = Self::default_interaction();
         Self {
             artifacts: KucArtifactIndex::new(artifacts),
             content_width: max_media_width,
             max_media_width,
-            interaction: ViewerInteractionConfig {
-                hover_highlight_enabled: false,
-                selection_enabled: false,
-                image_controls_enabled: false,
-                diagram_controls_enabled: false,
-                code_controls_enabled: false,
-            },
+            interaction,
             diagram_viewports: None,
             image_viewports: None,
             task_state_overrides: None,
@@ -39,6 +34,16 @@ impl<'a> KucNodeFactory<'a> {
             fullscreen_viewport_height: None,
             table_projections: BTreeMap::new(),
             table_row_metrics: BTreeMap::new(),
+        }
+    }
+
+    fn default_interaction() -> ViewerInteractionConfig {
+        ViewerInteractionConfig {
+            hover_highlight_enabled: false,
+            selection_enabled: false,
+            image_controls_enabled: false,
+            diagram_controls_enabled: false,
+            code_controls_enabled: false,
         }
     }
 

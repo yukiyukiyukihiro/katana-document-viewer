@@ -95,7 +95,7 @@ impl<'a> KucNodeFactory<'a> {
             width,
         )
         .ok()?;
-        // 画像自体の寸法は変えず、リンク行と同じ高さを確保する。
+        /* WHY: 画像自体の寸法は変えず、リンク行と同じ高さを確保する。 */
         let height = if cfg!(target_os = "windows") && !self.export_surface {
             metrics
                 .row_height

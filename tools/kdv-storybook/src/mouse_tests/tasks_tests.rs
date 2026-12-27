@@ -1,9 +1,10 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
 
 #[test]
 fn mouse_left_click_on_task_checkbox_toggles_task() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let hit = pointer_for_task(&scene, "[ ]")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let hit = MouseFixture::pointer_for_task(&scene, "[ ]")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -32,7 +33,7 @@ fn mouse_left_click_on_task_checkbox_toggles_task() -> Result<(), Box<dyn std::e
 
 #[test]
 fn mouse_left_click_on_task_row_body_toggles_task() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
+    let scene = MouseFixture::sample_basic_scene()?;
     let hit = task_row_body_hit(&scene, "[ ]")?;
     let scroll_y = (hit.rect.y as f32 - 120.0).max(0.0);
     let (_, center_y) = hit.center_point();
@@ -55,8 +56,8 @@ fn mouse_left_click_on_task_row_body_toggles_task() -> Result<(), Box<dyn std::e
 
 #[test]
 fn mouse_task_context_menu_selection_sets_task_state() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_basic_scene()?;
-    let mut hit = pointer_for_task(&scene, "[ ]")?;
+    let scene = MouseFixture::sample_basic_scene()?;
+    let mut hit = MouseFixture::pointer_for_task(&scene, "[ ]")?;
     hit.pointer.button = StorybookMouseButton::Right;
     let menu = super::super::task_context_menu::StorybookTaskContextMenu::open(
         &scene,

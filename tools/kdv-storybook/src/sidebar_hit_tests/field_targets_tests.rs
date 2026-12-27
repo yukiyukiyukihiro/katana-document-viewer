@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::FrameLayout;
 
 pub(super) fn settings_update_field_at(
     fixtures: &[StorybookFixture],
@@ -86,8 +87,8 @@ pub(super) fn settings_field_target_option(
         interaction,
         typography: ViewerTypographyConfig::default(),
         settings_state: &Default::default(),
-        width: sidebar_content_width(),
-        height: sidebar_content_height(height),
+        width: FrameLayout::sidebar_content_width(),
+        height: FrameLayout::sidebar_content_height(height),
         scroll: StorybookSidebarScroll::default(),
         field_id: expected_field_id,
     })
@@ -107,8 +108,8 @@ pub(super) fn settings_section_target(
             interaction,
             typography: ViewerTypographyConfig::default(),
             settings_state: &Default::default(),
-            width: sidebar_content_width(),
-            height: sidebar_content_height(height),
+            width: FrameLayout::sidebar_content_width(),
+            height: FrameLayout::sidebar_content_height(height),
             scroll: StorybookSidebarScroll::default(),
             section_id: expected_section_id,
         })

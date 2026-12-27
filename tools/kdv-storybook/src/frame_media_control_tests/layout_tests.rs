@@ -1,6 +1,7 @@
 use super::support::{DiagramActionHit, FRAME_WIDTH, MediaControlFrameSupport};
 use crate::KucDiagramControlResolver;
-use crate::layout::preview_content_width;
+use crate::layout::FrameLayout;
+
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_ui_core_storybook::{UiTreeHostActionHit, UiTreeRenderArea};
 use std::collections::BTreeMap;
@@ -17,7 +18,7 @@ fn diagram_controls_follow_katana_top_and_grid_layout() -> Result<(), Box<dyn st
 
     assert_expected_commands(&by_command);
     assert_square_buttons(&by_command);
-    assert_internal_grid_matches_katana_controller(&scene)?;
+    assert_internal_grid_matches_katana_controller(&scene);
     Ok(())
 }
 
@@ -38,24 +39,28 @@ fn assert_square_buttons(by_command: &BTreeMap<String, UiTreeHostActionHit>) {
 }
 
 pub(super) fn assert_fractional_control_extent(command: &str, extent: usize, axis: &str) {
-    // KUC rounds a logical 28px button hit outward to pixel bounds. A fractional
-    // origin therefore covers exactly 28 or 29 physical pixels.
+    /* WHY: KUCは28pxのボタンを外側に丸めるため、原点の端数によって28pxまたは29pxになる。 */
     assert!(
         (CONTROL_SIZE..=CONTROL_SIZE + 1).contains(&extent),
         "{command} {axis} must be the outward-rounded 28px KatanA control hit, got {extent}"
     );
 }
 
-fn assert_internal_grid_matches_katana_controller(
-    scene: &crate::preview::PreviewScene,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let hits = KucThemeBridge::document_host(scene.theme.clone(), scene.typography)
+fn assert_internal_grid_matches_katana_controller(scene: &crate::preview::PreviewScene) {
+    let hits = internal_grid_hits(scene);
+    assert_internal_grid_commands(&hits);
+    assert_internal_grid_geometry(&hits);
+}
+
+type GridHits = BTreeMap<String, katana_ui_core_storybook::UiTreeHitRect>;
+fn internal_grid_hits(scene: &crate::preview::PreviewScene) -> GridHits {
+    KucThemeBridge::document_host(scene.theme.clone(), scene.typography)
         .document_node_hits(
             scene.tree.root(),
             UiTreeRenderArea {
                 x: 0,
                 y: 0,
-                width: preview_content_width(FRAME_WIDTH),
+                width: FrameLayout::preview_content_width(FRAME_WIDTH),
                 height: scene.content_height.ceil().max(1.0) as usize,
                 scroll_y: 0.0,
             },
@@ -68,7 +73,10 @@ fn assert_internal_grid_matches_katana_controller(
             )?;
             Some((action.command, hit.rect))
         })
-        .collect::<BTreeMap<_, _>>();
+        .collect()
+}
+
+fn assert_internal_grid_commands(hits: &GridHits) {
     assert_eq!(
         [
             "pan-down",
@@ -86,35 +94,36 @@ fn assert_internal_grid_matches_katana_controller(
             .as_slice(),
         "fullscreen internal diagram controls must match KatanA controller commands"
     );
+}
 
-    for (command, rect) in &hits {
+fn assert_internal_grid_geometry(hits: &GridHits) {
+    assert_internal_grid_extents(hits);
+    assert_internal_grid_positions(hits);
+}
+
+fn assert_internal_grid_extents(hits: &GridHits) {
+    for (command, rect) in hits {
         assert_fractional_control_extent(command, rect.width, "width");
         assert_fractional_control_extent(command, rect.height, "height");
     }
+}
 
+fn assert_internal_grid_positions(hits: &GridHits) {
+    let step = CONTROL_SIZE + CONTROL_GAP;
     let grid_left = hits["pan-left"].x;
     let grid_top = hits["pan-up"].y;
-    assert_eq!(grid_left + CONTROL_SIZE + CONTROL_GAP, hits["reset-view"].x);
-    assert_eq!(
-        grid_left + (CONTROL_SIZE + CONTROL_GAP) * 2,
-        hits["pan-right"].x
-    );
-    assert_eq!(grid_left + CONTROL_SIZE + CONTROL_GAP, hits["pan-up"].x);
-    assert_eq!(
-        grid_left + (CONTROL_SIZE + CONTROL_GAP) * 2,
-        hits["zoom-in"].x
-    );
+    assert_eq!(grid_left + step, hits["reset-view"].x);
+    assert_eq!(grid_left + step * 2, hits["pan-right"].x);
+    assert_eq!(grid_left + step, hits["pan-up"].x);
+    assert_eq!(grid_left + step * 2, hits["zoom-in"].x);
     assert_eq!(grid_left, hits["trackpad-help"].x);
-    assert_eq!(grid_left + CONTROL_SIZE + CONTROL_GAP, hits["pan-down"].x);
-    assert_eq!(
-        grid_left + (CONTROL_SIZE + CONTROL_GAP) * 2,
-        hits["zoom-out"].x
-    );
-    assert_eq!(grid_top + CONTROL_SIZE + CONTROL_GAP, hits["reset-view"].y);
-    assert_eq!(
-        grid_top + (CONTROL_SIZE + CONTROL_GAP) * 2,
-        hits["pan-down"].y
-    );
+    assert_eq!(grid_left + step, hits["pan-down"].x);
+    assert_eq!(grid_left + step * 2, hits["zoom-out"].x);
+    assert_eq!(grid_top + step, hits["reset-view"].y);
+    assert_eq!(grid_top + step * 2, hits["pan-down"].y);
+    assert_grid_bounds(hits, grid_left, grid_top);
+}
+fn assert_grid_bounds(hits: &GridHits, grid_left: usize, grid_top: usize) {
     assert_eq!(
         GRID_SIZE,
         hits["zoom-out"].x + CONTROL_SIZE - grid_left,
@@ -126,10 +135,9 @@ fn assert_internal_grid_matches_katana_controller(
         "KatanA controller grid height"
     );
     assert!(
-        grid_left + GRID_SIZE <= preview_content_width(FRAME_WIDTH) && grid_top > 0,
+        grid_left + GRID_SIZE <= FrameLayout::preview_content_width(FRAME_WIDTH) && grid_top > 0,
         "internal controls should be inside the preview frame"
     );
-    Ok(())
 }
 
 fn command_map(

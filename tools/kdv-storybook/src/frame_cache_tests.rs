@@ -6,6 +6,9 @@ use super::{
 use crate::layout::SIDEBAR_WIDTH;
 use std::path::PathBuf;
 
+const PREVIEW_WIDTH: usize = 640;
+const CANVAS_HEIGHT: usize = 720;
+
 #[test]
 fn sidebar_cache_key_ignores_preview_only_frame_state() {
     let fixtures = fixtures();
@@ -41,8 +44,8 @@ fn request<'a>(
     last_command_label: &'a str,
 ) -> FrameRenderRequest<'a> {
     FrameRenderRequest {
-        width: SIDEBAR_WIDTH + 640,
-        height: 720,
+        width: SIDEBAR_WIDTH + PREVIEW_WIDTH,
+        height: CANVAS_HEIGHT,
         fixtures,
         selected_index,
         scene: None,

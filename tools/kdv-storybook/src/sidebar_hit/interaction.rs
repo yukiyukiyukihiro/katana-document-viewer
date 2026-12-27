@@ -2,8 +2,8 @@ use super::{
     FileTree, FileTreeAction, SettingsList, SettingsListAction, SidebarHitResult,
     SidebarInteraction, SidebarInteractionSurface, UiTreeHostActionHit, UiTreeSurfaceHost,
     file_tree_action_item_id, sidebar_canvas_x_coordinate, sidebar_canvas_y_coordinate,
-    sidebar_content_contains, sidebar_content_local_x, sidebar_content_local_y,
 };
+use crate::layout::FrameLayout;
 
 impl SidebarInteractionSurface {
     pub(super) fn new(settings_list: SettingsList, hits: Vec<UiTreeHostActionHit>) -> Self {
@@ -45,13 +45,13 @@ impl SidebarInteractionSurface {
         pointer_y: f32,
         height: usize,
     ) -> SidebarInteraction {
-        if !sidebar_content_contains(pointer_x, pointer_y, height) {
+        if !FrameLayout::sidebar_content_contains(pointer_x, pointer_y, height) {
             return SidebarInteraction::default();
         }
-        let Some(local_x) = sidebar_content_local_x(pointer_x) else {
+        let Some(local_x) = FrameLayout::sidebar_content_local_x(pointer_x) else {
             return SidebarInteraction::default();
         };
-        let Some(local_y) = sidebar_content_local_y(pointer_y, height) else {
+        let Some(local_y) = FrameLayout::sidebar_content_local_y(pointer_y, height) else {
             return SidebarInteraction::default();
         };
         self.interaction_at(local_x as f32, local_y as f32)

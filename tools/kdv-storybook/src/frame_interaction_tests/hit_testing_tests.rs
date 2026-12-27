@@ -1,11 +1,14 @@
 use super::*;
+use crate::layout::FrameLayout;
+
+const MIN_HIT_HEIGHT: usize = 16;
 
 pub(super) fn hovered_target_node_hit(
     scene: &PreviewScene,
 ) -> Result<UiTreeNodeHit, std::io::Error> {
     document_node_hits(scene)
         .into_iter()
-        .find(|hit| hit.rect.width > 0 && hit.rect.height > 16)
+        .find(|hit| hit.rect.width > 0 && hit.rect.height > MIN_HIT_HEIGHT)
         .ok_or_else(|| std::io::Error::other("missing rendered hover target"))
 }
 
@@ -26,7 +29,7 @@ pub(super) fn document_node_hits(scene: &PreviewScene) -> Vec<UiTreeNodeHit> {
         UiTreeRenderArea {
             x: 0,
             y: 0,
-            width: preview_content_width(FRAME_WIDTH),
+            width: FrameLayout::preview_content_width(FRAME_WIDTH),
             height: scene.content_height.ceil().max(1.0) as usize,
             scroll_y: 0.0,
         },
@@ -50,8 +53,10 @@ pub(super) fn action_count(node: &UiNode, action: &str) -> usize {
 pub(super) fn diagram_host_action_hit(
     scene: &PreviewScene,
 ) -> Result<UiTreeHostActionHit, io::Error> {
-    let hits =
-        StorybookHostActionHits::hits_for_preview_width(scene, preview_content_width(FRAME_WIDTH));
+    let hits = StorybookHostActionHits::hits_for_preview_width(
+        scene,
+        FrameLayout::preview_content_width(FRAME_WIDTH),
+    );
     hits.into_iter()
         .find(|hit| is_diagram_host_action(&hit.action))
         .ok_or_else(|| io::Error::other("missing diagram host action hit"))
@@ -72,8 +77,10 @@ pub(super) fn assert_host_action_hits_visible(
         path,
         ViewerInteractionConfig::default(),
     )?;
-    let hits =
-        StorybookHostActionHits::hits_for_preview_width(&scene, preview_content_width(FRAME_WIDTH));
+    let hits = StorybookHostActionHits::hits_for_preview_width(
+        &scene,
+        FrameLayout::preview_content_width(FRAME_WIDTH),
+    );
     assert!(!hits.is_empty(), "{path} has no host action hit rects");
     let mut canvases = BTreeMap::new();
     for hit in hits {
@@ -86,18 +93,22 @@ pub(super) fn assert_host_action_hits_visible(
                 scroll_y as f32,
             )
         });
-        assert!(
-            non_background_pixels_in_scrolled_hit_rect(canvas, scroll_y, &hit) > 0,
-            "{path} host action hit rect has no rendered pixels: action={} payload={} rect=({}, {}, {}, {})",
-            hit.action.action_id,
-            hit.action.payload,
-            hit.rect.x,
-            hit.rect.y,
-            hit.rect.width,
-            hit.rect.height
-        );
+        assert_hit_has_pixels(path, canvas, scroll_y, &hit);
     }
     Ok(())
+}
+
+fn assert_hit_has_pixels(path: &str, canvas: &Canvas, scroll_y: usize, hit: &UiTreeHostActionHit) {
+    assert!(
+        non_background_pixels_in_scrolled_hit_rect(canvas, scroll_y, hit) > 0,
+        "{path} host action hit rect has no rendered pixels: action={} payload={} rect=({}, {}, {}, {})",
+        hit.action.action_id,
+        hit.action.payload,
+        hit.rect.x,
+        hit.rect.y,
+        hit.rect.width,
+        hit.rect.height
+    );
 }
 
 pub(super) fn non_background_pixels_in_scrolled_hit_rect(

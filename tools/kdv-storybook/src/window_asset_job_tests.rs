@@ -7,6 +7,10 @@ use std::collections::BTreeMap;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+const SCENE_WIDTH: f32 = 900.0;
+const SCENE_HEIGHT: f32 = 600.0;
+const TIMEOUT_LIMIT_SECS: u64 = 60;
+
 #[test]
 fn asset_job_try_recv_fails_after_timeout_and_cancels_worker()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -76,8 +80,8 @@ fn key_with_state(input: StateInput) -> StorybookAssetJobKey {
         task_state_overrides: &input.task_state_overrides,
         accordion_open_overrides: &input.accordion_open_overrides,
         viewport: ViewerViewport {
-            width: 900.0,
-            height: 600.0,
+            width: SCENE_WIDTH,
+            height: SCENE_HEIGHT,
         },
     })
 }
@@ -109,7 +113,7 @@ fn storybook_asset_job_with_scope(scope_key: String) -> super::StorybookAssetJob
         scope_key,
         receiver,
         Instant::now(),
-        Duration::from_secs(60),
+        Duration::from_secs(TIMEOUT_LIMIT_SECS),
     )
 }
 

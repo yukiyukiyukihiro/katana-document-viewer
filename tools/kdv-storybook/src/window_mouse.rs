@@ -34,7 +34,7 @@ impl StorybookWindow {
     pub(crate) fn current_canvas_mouse_position(&self, window: &Window) -> Option<(f32, f32)> {
         let (surface_width, surface_height) = self.current_surface_size(window);
         let (canvas_width, canvas_height) = self.current_canvas_size(window);
-        window_coordinates::canvas_mouse_position(
+        window_coordinates::WindowCoordinates::canvas_mouse_position(
             window,
             surface_width,
             surface_height,

@@ -1,8 +1,6 @@
 use super::{
-    KATANA_HEADING_1_SIZE_RATIO, KATANA_HEADING_2_PROGRESS, KATANA_HEADING_3_PROGRESS,
-    KATANA_HEADING_4_PROGRESS, KATANA_HEADING_5_PROGRESS, KATANA_HEADING_6_PROGRESS,
-    KATANA_MARKDOWN_ITEM_SPACING_Y, KucThemeBridge, MeasuredViewerTypography, VIEWER_METRICS_CACHE,
-    ViewerMetricsCache,
+    HEADING_LEVELS, KATANA_MARKDOWN_ITEM_SPACING_Y, KucThemeBridge, MeasuredViewerTypography,
+    VIEWER_METRICS_CACHE, ViewerMetricsCache,
 };
 use katana_document_viewer::{ViewerNodePlanMetrics, ViewerTypographyConfig};
 use katana_ui_core::text_raster::{
@@ -45,20 +43,7 @@ impl KucThemeBridge {
     pub(crate) fn viewer_node_plan_metrics(
         typography: ViewerTypographyConfig,
     ) -> Result<ViewerNodePlanMetrics, String> {
-        let font_size = typography.preview_font_size;
-        let cache = VIEWER_METRICS_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-        if let Some(metrics) = cache
-            .lock()
-            .map_err(|_| "viewer metrics cache lock poisoned".to_string())?
-            .get(&font_size)
-            .cloned()
-        {
-            return Ok(metrics.plan);
-        }
-
-        let measured = Self::measure_viewer_node_plan_metrics(typography);
-        Self::cache_successful_measurement(cache, font_size, &measured)?;
-        measured.map(|metrics| metrics.plan)
+        Ok(Self::measured_viewer_typography(typography)?.plan)
     }
 
     pub(super) fn measure_viewer_node_plan_metrics(
@@ -67,26 +52,14 @@ impl KucThemeBridge {
         let mut rasterizer = Self::text_resources()
             .rasterizer_with_face_selection(Self::katana_text_face_selection());
         let body_size = f32::from(typography.preview_font_size);
-        let heading_sizes = [
-            body_size * KATANA_HEADING_1_SIZE_RATIO,
-            body_size
-                + (body_size * KATANA_HEADING_1_SIZE_RATIO - body_size) * KATANA_HEADING_2_PROGRESS,
-            body_size
-                + (body_size * KATANA_HEADING_1_SIZE_RATIO - body_size) * KATANA_HEADING_3_PROGRESS,
-            body_size
-                + (body_size * KATANA_HEADING_1_SIZE_RATIO - body_size) * KATANA_HEADING_4_PROGRESS,
-            body_size
-                + (body_size * KATANA_HEADING_1_SIZE_RATIO - body_size) * KATANA_HEADING_5_PROGRESS,
-            body_size
-                + (body_size * KATANA_HEADING_1_SIZE_RATIO - body_size) * KATANA_HEADING_6_PROGRESS,
-        ];
+        let heading_sizes = Self::measured_heading_sizes(body_size);
         let body = Self::measure_line(&mut rasterizer, body_size)?;
-        let mut heading_row_heights = [0.0; 6];
-        let mut heading_baselines = [0.0; 6];
+        let mut heading_row_heights = [0.0; HEADING_LEVELS];
+        let mut heading_baselines = [0.0; HEADING_LEVELS];
         for (index, size) in heading_sizes.into_iter().enumerate() {
             let metrics = Self::measure_line(&mut rasterizer, size)?;
             heading_row_heights[index] = metrics.line_height_px;
-            heading_baselines[index] = metrics.baseline_px;
+            heading_baselines[index] = Self::text_baseline(&body, &metrics);
         }
         Ok(MeasuredViewerTypography {
             plan: ViewerNodePlanMetrics::new_with_layout(
@@ -95,9 +68,35 @@ impl KucThemeBridge {
                 body.line_height_px - KATANA_MARKDOWN_ITEM_SPACING_Y,
                 KATANA_MARKDOWN_ITEM_SPACING_Y,
             ),
-            body_baseline: body.baseline_px,
+            body_baseline: Self::text_baseline(&body, &body),
             heading_baselines,
         })
+    }
+
+    fn text_baseline(
+        body: &katana_ui_core::text_raster::PlatformTextMetrics,
+        line: &katana_ui_core::text_raster::PlatformTextMetrics,
+    ) -> f32 {
+        /* WHY: Linux のテキスト領域は本文の行送りと文字列の双方を中央に置く。
+         * 見出し自身の余白を再び加えると階層ごとに文字原点がずれる。 */
+        if cfg!(target_os = "linux") {
+            let leading = (body.ascent_px - body.baseline_px) / 2.0;
+            line.ascent_px - leading
+        } else {
+            line.baseline_px
+        }
+    }
+
+    pub(crate) fn heading_text_inset(body: f32, heading: f32) -> f32 {
+        /* WHY: Linux で KatanA が記録する見出しの当たり判定は、本文と見出しの
+         * 行中心の中点を基準にする。行高差の半分をさらに二等分した分だけ
+         * 文字の上端が低くなる。範囲そのものと後続ブロックは動かさない。 */
+        if cfg!(target_os = "linux") {
+            let centers = (heading - body).max(0.0) / 2.0;
+            centers / 2.0
+        } else {
+            0.0
+        }
     }
 
     pub(super) fn measure_line(
@@ -132,21 +131,19 @@ impl KucThemeBridge {
             return Ok(measured);
         }
         let measured = Self::measure_viewer_node_plan_metrics(typography);
-        Self::cache_successful_measurement(cache, typography.preview_font_size, &measured)?;
-        measured
+        Self::cache_successful_measurement(cache, typography.preview_font_size, measured)
     }
 
     pub(super) fn cache_successful_measurement(
         cache: &ViewerMetricsCache,
         font_size: u16,
-        measured: &Result<MeasuredViewerTypography, String>,
-    ) -> Result<(), String> {
-        if let Ok(metrics) = measured {
-            cache
-                .lock()
-                .map_err(|_| "viewer metrics cache lock poisoned".to_string())?
-                .insert(font_size, metrics.clone());
-        }
-        Ok(())
+        measured: Result<MeasuredViewerTypography, String>,
+    ) -> Result<MeasuredViewerTypography, String> {
+        let metrics = measured?;
+        cache
+            .lock()
+            .map_err(|_| "viewer metrics cache lock poisoned".to_string())?
+            .insert(font_size, metrics.clone());
+        Ok(metrics)
     }
 }

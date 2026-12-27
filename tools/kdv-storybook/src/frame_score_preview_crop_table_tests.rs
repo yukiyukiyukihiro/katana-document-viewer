@@ -4,22 +4,22 @@ use super::{
     score_visual_interaction, stable_table_header_fill_starts,
 };
 
+const TABLE_VIEWPORT_WIDTH: usize = 748;
+const TABLE_VIEWPORT_HEIGHT: usize = 792;
+const TABLE_RASTER_SCALE: f32 = 2.0;
+const WRAP_TABLE_WIDTH: f32 = 1187.0;
+const WRAP_TABLE_HEIGHT: f32 = 600.0;
+const WRAP_FONT_SIZE: u16 = 14;
+const TABLE_GAP_TOLERANCE: f32 = 2.0;
+
 #[test]
 fn sample_table_uses_preview_theme_backgrounds() -> Result<(), Box<dyn std::error::Error>> {
-    fn find_table(node: &UiNode) -> Option<&UiNode> {
-        if node.kind() == katana_ui_core::render_model::UiNodeKind::Grid
-            && node
-                .props()
-                .grid
-                .cells
-                .first()
-                .is_some_and(|cell| cell.text == "Feature")
-        {
-            return Some(node);
-        }
-        node.children().iter().find_map(find_table)
-    }
-    let scene = PreviewCrop::render_score_scene_for_viewport("katana/sample.md", 748, 792, true)?;
+    let scene = PreviewCrop::render_score_scene_for_viewport(
+        "katana/sample.md",
+        TABLE_VIEWPORT_WIDTH,
+        TABLE_VIEWPORT_HEIGHT,
+        true,
+    )?;
     let table = find_table(scene.tree.root()).ok_or("sample table missing")?;
     let color = |name| -> Result<String, Box<dyn std::error::Error>> {
         let [red, green, blue, _] = scene.theme.color(name).ok_or("theme color missing")?;
@@ -37,69 +37,35 @@ fn sample_table_uses_preview_theme_backgrounds() -> Result<(), Box<dyn std::erro
 }
 #[test]
 fn table_header_pixels_follow_target_positions() -> Result<(), Box<dyn std::error::Error>> {
-    let scene = PreviewCrop::render_score_scene_for_viewport("katana/sample.md", 748, 792, true)?;
-    let target = |needle: &str| {
-        scene
-            .targets
-            .iter()
-            .find(|target| target.source.raw.text.contains(needle))
-            .ok_or_else(|| format!("target missing: {needle}"))
-    };
-    let basic = target("Feature | Status | Notes")?;
-    let single = target("| Header |")?;
-    let scroll_y = (basic.rect.y - 20.0).max(0.0);
-    let mut canvas = Canvas::new_scaled_with_raster_scale(
-        748,
-        792,
-        2.0,
-        2.0,
-        StorybookPalette::new(true).preview_background(),
-    );
-    KucThemeBridge::document_host_with_typography(scene.theme.clone(), scene.document_typography)
-        .render(
-            &mut canvas,
-            scene.tree.root(),
-            SurfaceArea {
-                x: 0,
-                y: 0,
-                width: 748,
-                height: 792,
-                scroll_y,
-            },
-        );
-    let [red, green, blue, _] = scene
-        .theme
-        .color("table-header-background")
-        .ok_or("theme missing")?;
-    let color = (u32::from(red) << 16) | (u32::from(green) << 8) | u32::from(blue);
-    let target_end =
-        ((single.rect.y - scroll_y + single.rect.height).max(0.0) * 2.0).ceil() as usize;
-    let occupied = canvas
-        .pixels()
-        .chunks(canvas.width())
-        .take(target_end)
-        .map(|row| {
-            row.iter()
-                .filter(|pixel| **pixel & 0x00ff_ffff == color)
-                .count()
-                > 300
-        });
-    let starts = stable_table_header_fill_starts(occupied);
+    let scene = PreviewCrop::render_score_scene_for_viewport(
+        "katana/sample.md",
+        TABLE_VIEWPORT_WIDTH,
+        TABLE_VIEWPORT_HEIGHT,
+        true,
+    )?;
+    let (basic_y, single) = table_target_positions(&scene)?;
+    let single_y = single.y;
+    let scroll_y = (basic_y - 20.0).max(0.0);
+    let starts = table_header_starts(&scene, scroll_y, single_y + single.height)?;
     assert_eq!(
         starts.len(),
         3,
         "the three table headers must be visible: {starts:?}"
     );
     let pixel_gap = (starts[2] - starts[0]) as f32;
-    let planned_gap = (single.rect.y - basic.rect.y) * 2.0;
+    let planned_gap = (single_y - basic_y) * TABLE_RASTER_SCALE;
     assert!(
-        (pixel_gap - planned_gap).abs() <= 2.0,
+        (pixel_gap - planned_gap).abs() <= TABLE_GAP_TOLERANCE,
         "table header pixels must follow target positions: {pixel_gap} vs {planned_gap}, bands={starts:?}, targets=({}, {})",
-        basic.rect.y,
-        single.rect.y
+        basic_y,
+        single_y
     );
     Ok(())
 }
+
+#[path = "frame_score_table_bands.rs"]
+mod bands;
+use bands::{find_table, table_header_starts, table_target_positions};
 #[test]
 fn linux_table_reference_records_the_expected_gap() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(linux_reference_table_gap()?, 434.0);
@@ -121,7 +87,7 @@ fn table_measured_row_height_increases_at_rendered_wrap_boundary()
 -> Result<(), Box<dyn std::error::Error>> {
     let dir = tempfile::tempdir()?;
     let typography = ViewerTypographyConfig {
-        preview_font_size: 14,
+        preview_font_size: WRAP_FONT_SIZE,
     };
     let renderer = KucThemeBridge::try_document_host(
         katana_ui_core::theme::ThemeSnapshot::dark(),
@@ -137,40 +103,45 @@ fn table_measured_row_height_increases_at_rendered_wrap_boundary()
     let boundary = (2..200)
         .find(|&n| renderer.grid_cell_line_count(&"W".repeat(n), &appearance, 1163) > 1)
         .ok_or("no wrap boundary found")?;
-    let row_height = |n: usize| -> Result<f32, Box<dyn std::error::Error>> {
-        let path = dir.path().join(format!("boundary-{n}.md"));
-        std::fs::write(
-            &path,
-            format!("| Header |\n| --- |\n| {} |\n", "W".repeat(n)),
-        )?;
-        let fixture = StorybookFixture {
-            label: format!("boundary-{n}"),
-            path,
-        };
-        let scene = PreviewBuilder::default().build_with_typography_and_interaction(
-            &fixture,
-            ViewerViewport {
-                width: 1187.0,
-                height: 600.0,
-            },
-            false,
-            ViewerTypographyConfig {
-                preview_font_size: 14,
-            },
-            score_visual_interaction(),
-        )?;
-        let table = scene
-            .targets
-            .iter()
-            .find(|target| target.source.raw.text.contains("Header"))
-            .ok_or("table target missing")?;
-        Ok(table.rect.height)
-    };
-    let before = row_height(boundary - 1)?;
-    let after = row_height(boundary)?;
+    let before = measure_boundary_row_height(&dir, boundary - 1)?;
+    let after = measure_boundary_row_height(&dir, boundary)?;
     assert!(
         after > before,
         "wrapped cell must increase the planned table height: {before} -> {after}"
     );
     Ok(())
+}
+
+fn measure_boundary_row_height(
+    dir: &tempfile::TempDir,
+    n: usize,
+) -> Result<f32, Box<dyn std::error::Error>> {
+    let path = dir.path().join(format!("boundary-{n}.md"));
+    std::fs::write(
+        &path,
+        format!("| Header |\n| --- |\n| {} |\n", "W".repeat(n)),
+    )?;
+    let fixture = StorybookFixture {
+        label: format!("boundary-{n}"),
+        path,
+    };
+    let scene = PreviewBuilder::default().build_with_typography_and_interaction(
+        &fixture,
+        ViewerViewport {
+            width: WRAP_TABLE_WIDTH,
+            height: WRAP_TABLE_HEIGHT,
+        },
+        false,
+        ViewerTypographyConfig {
+            preview_font_size: WRAP_FONT_SIZE,
+        },
+        score_visual_interaction(),
+    )?;
+    Ok(scene
+        .targets
+        .iter()
+        .find(|target| target.source.raw.text.contains("Header"))
+        .ok_or("table target missing")?
+        .rect
+        .height)
 }

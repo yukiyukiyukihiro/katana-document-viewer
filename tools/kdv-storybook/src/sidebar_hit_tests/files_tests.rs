@@ -73,18 +73,7 @@ fn sidebar_hit_selects_retina_presented_file_row_without_click_offset() {
     let interaction = ViewerInteractionConfig::default();
     let (logical_x, logical_y) =
         rendered_file_row_canvas_point_at_scale(&fixtures, &interaction, 900, 2.0);
-    let physical_x = logical_x * 2.0;
-    let physical_y = logical_y * 2.0;
-    let canvas_point = crate::window_coordinates::window_point_to_canvas_point(
-        crate::window_coordinates::WindowPoint::new(physical_x, physical_y),
-        crate::window_coordinates::SurfaceSize::new(SIDEBAR_WIDTH * 2, 900 * 2),
-        crate::window_coordinates::SurfaceSize::new(SIDEBAR_WIDTH, 900),
-    );
-    assert!(
-        canvas_point.is_some(),
-        "Retina sidebar physical point must normalize into logical canvas point"
-    );
-    let Some(canvas_point) = canvas_point else {
+    let Some(canvas_point) = retina_point(logical_x, logical_y) else {
         return;
     };
     let hit = SidebarHit::hit(
@@ -99,6 +88,22 @@ fn sidebar_hit_selects_retina_presented_file_row_without_click_offset() {
         })),
         hit
     );
+}
+
+fn retina_point(logical_x: f32, logical_y: f32) -> Option<crate::window_coordinates::CanvasPoint> {
+    const LOGICAL_HEIGHT: usize = 900;
+    let physical_x = logical_x * 2.0;
+    let physical_y = logical_y * 2.0;
+    let canvas_point = crate::window_coordinates::WindowCoordinates::window_point_to_canvas_point(
+        crate::window_coordinates::WindowPoint::new(physical_x, physical_y),
+        crate::window_coordinates::SurfaceSize::new(SIDEBAR_WIDTH * 2, LOGICAL_HEIGHT * 2),
+        crate::window_coordinates::SurfaceSize::new(SIDEBAR_WIDTH, LOGICAL_HEIGHT),
+    );
+    assert!(
+        canvas_point.is_some(),
+        "Retina sidebar physical point must normalize into logical canvas point"
+    );
+    canvas_point
 }
 
 #[test]
@@ -122,12 +127,20 @@ fn sidebar_hit_selects_large_window_file_and_setting_without_click_offset() {
         file_hit
     );
 
+    assert_large_settings(&fixtures, &interaction, height);
+}
+
+fn assert_large_settings(
+    fixtures: &[StorybookFixture],
+    interaction: &ViewerInteractionConfig,
+    height: usize,
+) {
     let (setting_x, setting_y) =
-        rendered_settings_host_action_canvas_point(&fixtures, &interaction, height, "hover");
+        rendered_settings_host_action_canvas_point(fixtures, interaction, height, "hover");
     let setting_hit = SidebarHit::hit(
         setting_x,
         setting_y,
-        request(&fixtures, &interaction, 0, height),
+        request(fixtures, interaction, 0, height),
     );
 
     assert!(

@@ -1,9 +1,11 @@
-use super::{FrameRenderRequest, StorybookFrameRenderer, fullscreen_area, preview_area};
+use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::{Canvas, SurfaceArea};
 use crate::frame_status::StorybookFrameStatus;
-use crate::layout::preview_status_y;
+use crate::layout::FrameLayout;
+
 use crate::palette::StorybookPalette;
 use crate::preview::PreviewScene;
+use katana_ui_core::render_model::UiNode;
 use katana_ui_core::render_model::UiNodeId;
 
 impl StorybookFrameRenderer {
@@ -15,7 +17,7 @@ impl StorybookFrameRenderer {
         if let Some(scene) = request.scene
             && scene.fullscreen_diagram_active()
         {
-            let area = fullscreen_area(request);
+            let area = FrameRenderRequest::fullscreen_area(request);
             canvas.fill_rect(
                 0,
                 0,
@@ -33,32 +35,8 @@ impl StorybookFrameRenderer {
             );
             return;
         }
-        let area = preview_area(request);
-        canvas.fill_rect(
-            area.x,
-            area.y,
-            area.width,
-            area.height,
-            palette.preview_background(),
-        );
-        if let Some(scene) = request.scene {
-            Self::render_preview_content_direct(
-                canvas,
-                scene,
-                area,
-                request.hovered_node_id,
-                request.hovered_action_node_id,
-                request.animation_phase,
-            );
-            StorybookFrameStatus::draw(
-                canvas,
-                scene,
-                area.x,
-                preview_status_y(request.height),
-                palette,
-                request.last_command_label,
-            );
-        }
+        let area = FrameRenderRequest::preview_area(request);
+        Self::draw_preview_area(canvas, request, palette, area);
     }
 
     pub(crate) fn draw_preview_direct(
@@ -69,7 +47,7 @@ impl StorybookFrameRenderer {
         if let Some(scene) = request.scene
             && scene.fullscreen_diagram_active()
         {
-            let area = fullscreen_area(request);
+            let area = FrameRenderRequest::fullscreen_area(request);
             canvas.fill_rect(
                 0,
                 0,
@@ -87,7 +65,36 @@ impl StorybookFrameRenderer {
             );
             return;
         }
-        let area = preview_area(request);
+        let area = FrameRenderRequest::preview_area(request);
+        Self::draw_preview_area(canvas, request, palette, area);
+    }
+
+    pub(crate) fn render_preview_content_direct(
+        canvas: &mut Canvas,
+        scene: &PreviewScene,
+        area: SurfaceArea,
+        hovered_node_id: Option<&str>,
+        hovered_action_node_id: Option<&UiNodeId>,
+        animation_phase: u16,
+    ) {
+        let scroll_y = Self::slideshow_scroll_y(scene, area.scroll_y);
+        Self::render_preview_tree(
+            canvas,
+            scene,
+            area,
+            hovered_node_id,
+            hovered_action_node_id,
+            animation_phase,
+            scroll_y,
+        );
+    }
+
+    fn draw_preview_area(
+        canvas: &mut Canvas,
+        request: &FrameRenderRequest<'_>,
+        palette: StorybookPalette,
+        area: SurfaceArea,
+    ) {
         canvas.fill_rect(
             area.x,
             area.y,
@@ -108,22 +115,22 @@ impl StorybookFrameRenderer {
                 canvas,
                 scene,
                 area.x,
-                preview_status_y(request.height),
+                FrameLayout::preview_status_y(request.height),
                 palette,
                 request.last_command_label,
             );
         }
     }
 
-    pub(crate) fn render_preview_content_direct(
+    fn render_preview_tree(
         canvas: &mut Canvas,
         scene: &PreviewScene,
         area: SurfaceArea,
         hovered_node_id: Option<&str>,
         hovered_action_node_id: Option<&UiNodeId>,
         animation_phase: u16,
+        slideshow_scroll_y: u32,
     ) {
-        let slideshow_scroll_y = Self::slideshow_scroll_y(scene, area.scroll_y);
         let hovered_node_id = hovered_node_id.map(UiNodeId::from);
         let staged_tree = if hovered_node_id.is_some()
             || hovered_action_node_id.is_some()
@@ -146,7 +153,16 @@ impl StorybookFrameRenderer {
         let render_root = staged_tree
             .as_ref()
             .map_or_else(|| scene.tree.root(), |tree| tree.root());
-        crate::frame_ui_surface::render_document_ui_tree_with_theme(
+        Self::render_preview_surface(canvas, scene, area, render_root);
+    }
+
+    fn render_preview_surface(
+        canvas: &mut Canvas,
+        scene: &PreviewScene,
+        area: SurfaceArea,
+        render_root: &UiNode,
+    ) {
+        crate::frame_ui_surface::FrameUiSurface::render_document_ui_tree_with_theme(
             canvas,
             render_root,
             SurfaceArea {

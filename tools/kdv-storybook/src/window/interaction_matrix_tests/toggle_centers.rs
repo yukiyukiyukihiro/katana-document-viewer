@@ -105,21 +105,24 @@ fn storybook_window_interaction_toggles_click_use_kuc_action_target_center()
     ];
 
     for (field, is_enabled) in cases {
-        let mut storybook = storybook_with_catalog()?;
-        storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-        let (x, y) = settings_field_point(&storybook, field)?;
-        let pointer = StorybookPointer::new(x, y, StorybookMouseButton::Left);
-
-        assert_eq!(
-            UiCursor::Pointer,
-            storybook.cursor_for_canvas_point(pointer.x, pointer.y, WINDOW_WIDTH, WINDOW_HEIGHT),
-            "rendered KUC settings row center must be clickable: {field:?}"
-        );
-        assert!(storybook.apply_canvas_click(pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
-        assert!(
-            !is_enabled(&storybook),
-            "clicking rendered KUC settings row center must toggle off: {field:?}"
-        );
+        assert_interaction_toggle_center(field, is_enabled)?;
     }
+    Ok(())
+}
+
+fn assert_interaction_toggle_center(
+    field: StorybookSettingsField,
+    is_enabled: fn(&super::super::StorybookWindow) -> bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut storybook = storybook_with_catalog()?;
+    storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    let (x, y) = settings_field_point(&storybook, field)?;
+    let pointer = StorybookPointer::new(x, y, StorybookMouseButton::Left);
+    assert_eq!(
+        UiCursor::Pointer,
+        storybook.cursor_for_canvas_point(pointer.x, pointer.y, WINDOW_WIDTH, WINDOW_HEIGHT)
+    );
+    assert!(storybook.apply_canvas_click(pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
+    assert!(!is_enabled(&storybook));
     Ok(())
 }

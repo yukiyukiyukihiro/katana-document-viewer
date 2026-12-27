@@ -3,6 +3,8 @@ use super::{PreviewBounds, TextBand};
 use crate::canvas::Canvas;
 use std::collections::BTreeMap;
 
+const BACKGROUND_TOLERANCE: u32 = 8;
+
 const DARK_BACKGROUND_COLOR: u32 = 0x151515;
 const DARK_HEADING_RULE_COLOR: u32 = 0x264f78;
 const TEXT_BAND_GAP: usize = 2;
@@ -93,6 +95,6 @@ impl<'a> TextBandCollector<'a> {
 
     fn is_text_pixel(pixel: u32, background: u32) -> bool {
         !matches!(pixel, DARK_BACKGROUND_COLOR | DARK_HEADING_RULE_COLOR)
-            && color_distance(pixel, background) > 8
+            && color_distance(pixel, background) > BACKGROUND_TOLERANCE
     }
 }

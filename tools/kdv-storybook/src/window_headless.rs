@@ -1,7 +1,10 @@
 use super::{StorybookError, StorybookWindow};
 use crate::frame_pixel_guard::StorybookFramePixelGuard;
-use crate::layout::preview_viewport_height;
+use crate::layout::FrameLayout;
+
 use crate::smoke_assertions::StorybookSmokeAssertions;
+
+const SCROLL_TO_END: f32 = 10_000.0;
 
 const BOTTOM_SCROLL_FIXTURE: &str = "katana/sample_basic.md";
 const LAZY_ASSET_SCROLL_FIXTURE: &str = "katana/sample_diagrams.md";
@@ -46,11 +49,11 @@ impl StorybookWindow {
             .as_ref()
             .ok_or("storybook bottom scroll scene missing")?
             .content_height;
-        let viewport_height = preview_viewport_height(self.args.height) as f32;
+        let viewport_height = FrameLayout::preview_viewport_height(self.args.height) as f32;
         if content_height <= viewport_height {
             return Err(format!("bottom scroll fixture is not scrollable: {label}").into());
         }
-        if !self.apply_preview_scroll(-10_000.0, self.args.height) {
+        if !self.apply_preview_scroll(-SCROLL_TO_END, self.args.height) {
             return Err(format!("bottom scroll did not move fixture: {label}").into());
         }
         let canvas = self.render_canvas(self.args.width, self.args.height);
@@ -58,12 +61,7 @@ impl StorybookWindow {
     }
 
     fn assert_lazy_asset_scroll_scope(&mut self, label: &str) -> Result<(), StorybookError> {
-        self.scroll_y = 0.0;
-        self.loaded_asset_job_keys.clear();
-        self.loaded_asset_scenes.clear();
-        self.asset_job = None;
-        self.scene = None;
-        self.update_scene(self.args.width, self.args.height)?;
+        self.reset_asset_scope()?;
         let scene = self.scene.as_ref().ok_or("lazy asset scene missing")?;
         let asset_request_key = scene.asset_request_key.clone();
         let asset_job_key = self
@@ -72,7 +70,7 @@ impl StorybookWindow {
             .ok_or_else(|| format!("lazy asset job missing: {label}"))?
             .key()
             .clone();
-        if !self.apply_preview_scroll(-10_000.0, self.args.height) {
+        if !self.apply_preview_scroll(-SCROLL_TO_END, self.args.height) {
             return Err(format!("lazy asset scroll did not move fixture: {label}").into());
         }
         let _canvas = self.render_canvas(self.args.width, self.args.height);
@@ -91,6 +89,16 @@ impl StorybookWindow {
         if &asset_job_key != scrolled_asset_job_key {
             return Err(format!("lazy asset job key changed after scroll: {label}").into());
         }
+        Ok(())
+    }
+
+    fn reset_asset_scope(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        self.scroll_y = 0.0;
+        self.loaded_asset_job_keys.clear();
+        self.loaded_asset_scenes.clear();
+        self.asset_job = None;
+        self.scene = None;
+        self.update_scene(self.args.width, self.args.height)?;
         Ok(())
     }
 }

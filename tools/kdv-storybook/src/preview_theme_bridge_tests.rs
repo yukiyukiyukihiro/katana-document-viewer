@@ -22,7 +22,11 @@ fn failed_viewer_metrics_measurement_is_not_cached_before_retry() -> Result<(), 
     let cache = Mutex::new(HashMap::new());
     let failed = Err("transient measurement failure".to_string());
 
-    KucThemeBridge::cache_successful_measurement(&cache, 14, &failed)?;
+    let result = KucThemeBridge::cache_successful_measurement(&cache, 14, failed);
+    assert_eq!(
+        result.err().as_deref(),
+        Some("transient measurement failure")
+    );
     assert!(cache.lock().map_err(|error| error.to_string())?.is_empty());
 
     let successful = Ok(MeasuredViewerTypography {
@@ -30,7 +34,7 @@ fn failed_viewer_metrics_measurement_is_not_cached_before_retry() -> Result<(), 
         body_baseline: 12.0,
         heading_baselines: [13.0; 6],
     });
-    KucThemeBridge::cache_successful_measurement(&cache, 14, &successful)?;
+    KucThemeBridge::cache_successful_measurement(&cache, 14, successful)?;
 
     let cached = cache
         .lock()
@@ -46,34 +50,13 @@ fn failed_viewer_metrics_measurement_is_not_cached_before_retry() -> Result<(), 
 fn bridge_passes_kdv_table_theme_tokens_to_kuc() -> Result<(), Box<dyn std::error::Error>> {
     let snapshot = KucThemeBridge::from_kdv(&KdvThemeSnapshot::katana_light())?;
 
-    assert_eq!(
-        Some([243, 243, 243, 255]),
-        snapshot.color("table-header-background")
-    );
-    assert_eq!(
-        Some([255, 255, 255, 255]),
-        snapshot.color("table-even-row-background")
-    );
-    assert_eq!(Some([220, 220, 220, 255]), snapshot.color("border"));
-    assert_eq!(
-        Some([220, 220, 220, 255]),
-        snapshot.color("document-rule-border")
-    );
+    assert_table_tokens(&snapshot);
     assert_eq!(
         Some([255, 255, 195, 255]),
         snapshot.color("text-highlight-background")
     );
     assert_eq!(Some([0, 155, 255, 255]), snapshot.color("link"));
-    assert_eq!(Some([36, 36, 36, 255]), snapshot.color("preview-text"));
-    assert_eq!(
-        Some([246, 248, 250, 255]),
-        snapshot.color("inline-code-background")
-    );
-    assert_eq!(Some([0, 120, 212, 255]), snapshot.color("alert-note"));
-    assert_eq!(Some([64, 160, 43, 255]), snapshot.color("alert-tip"));
-    assert_eq!(Some([130, 80, 223, 255]), snapshot.color("alert-important"));
-    assert_eq!(Some([223, 142, 29, 255]), snapshot.color("alert-warning"));
-    assert_eq!(Some([210, 15, 57, 255]), snapshot.color("alert-caution"));
+    assert_annotation_tokens(&snapshot);
     assert_eq!(
         Some([243, 243, 243, 255]),
         snapshot.color("quote-background")
@@ -85,6 +68,9 @@ fn bridge_passes_kdv_table_theme_tokens_to_kuc() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
+#[path = "preview_theme_tokens.rs"]
+mod tokens;
+use tokens::{assert_annotation_tokens, assert_table_tokens};
 #[test]
 fn bridge_blends_mark_background_over_custom_kdv_background()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -188,4 +174,17 @@ fn bridge_preserves_katana_platform_font_resolution_contract() {
         PlatformTextFaceSelection::FirstCandidate,
         KucThemeBridge::katana_text_face_selection()
     );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_heading_ink_tracks_independent_anchor_to_text_distances() {
+    for (height, offset) in [(30.4375, 2.46875), (28.75, 2.0), (27.03125, 1.640625)] {
+        let inset = KucThemeBridge::heading_text_inset(20.5, height);
+        assert!(
+            (inset - offset).abs() <= 0.0625,
+            "height={height} inset={inset}"
+        );
+    }
+    assert_eq!(KucThemeBridge::heading_text_inset(21.0, 21.0), 0.0);
 }

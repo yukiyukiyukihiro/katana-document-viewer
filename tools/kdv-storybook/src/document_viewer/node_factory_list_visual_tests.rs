@@ -6,6 +6,13 @@ use katana_ui_core::render_model::UiCursor;
 use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::{Canvas, UiTreeCanvasRenderer, UiTreeRenderArea};
 
+const CANVAS_WIDTH: usize = 240;
+const CANVAS_HEIGHT: usize = 60;
+const LIST_WIDTH: u32 = 120;
+const RENDER_X: usize = 16;
+const RENDER_WIDTH: usize = 200;
+const MARKER_ALIGNMENT_TOLERANCE: usize = 4;
+
 #[test]
 fn unordered_list_marker_uses_bullet_canvas_marker_without_dash_label() {
     let factory = KucNodeFactory::new(&[], 120);
@@ -27,11 +34,26 @@ fn unordered_list_marker_uses_bullet_canvas_marker_without_dash_label() {
 
 #[test]
 fn list_node_renders_marker_center_aligned_with_body_text() {
+    let (canvas, text_color) = rendered_list_canvas();
+    let marker_bounds = vertical_bounds_for_color_in_x_range(&canvas, text_color, 24, 38)
+        .kuc_expect("KDV list marker should render through KUC canvas primitive");
+    let body_bounds = vertical_bounds_for_color_in_x_range(&canvas, text_color, 52, 160)
+        .kuc_expect("KDV list body should render through KUC text node");
+    assert!(
+        marker_bounds
+            .center_twice()
+            .abs_diff(body_bounds.center_twice())
+            <= MARKER_ALIGNMENT_TOLERANCE,
+        "KDV list marker must align with body text ink center: marker={marker_bounds:?}, body={body_bounds:?}"
+    );
+}
+
+fn rendered_list_canvas() -> (Canvas, u32) {
     let theme = ThemeSnapshot::light();
     let text_color = theme_rgb(&theme, "text");
     let background = theme_rgb(&theme, "background");
-    let mut canvas = Canvas::new(240, 60, background);
-    let factory = KucNodeFactory::new(&[], 120);
+    let mut canvas = Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT, background);
+    let factory = KucNodeFactory::new(&[], LIST_WIDTH);
     let node = viewer_node("- item");
     let ui_node = factory.viewer_node(&node);
 
@@ -39,26 +61,15 @@ fn list_node_renders_marker_center_aligned_with_body_text() {
         &mut canvas,
         &ui_node,
         UiTreeRenderArea {
-            x: 16,
+            x: RENDER_X,
             y: 0,
-            width: 200,
-            height: 60,
+            width: RENDER_WIDTH,
+            height: CANVAS_HEIGHT,
             scroll_y: 0.0,
         },
     );
 
-    let marker_bounds = vertical_bounds_for_color_in_x_range(&canvas, text_color, 24, 38)
-        .kuc_expect("KDV list marker should render through KUC canvas primitive");
-    let body_bounds = vertical_bounds_for_color_in_x_range(&canvas, text_color, 52, 160)
-        .kuc_expect("KDV list body should render through KUC text node");
-
-    assert!(
-        marker_bounds
-            .center_twice()
-            .abs_diff(body_bounds.center_twice())
-            <= 4,
-        "KDV list marker must align with body text ink center: marker={marker_bounds:?}, body={body_bounds:?}"
-    );
+    (canvas, text_color)
 }
 
 #[test]

@@ -2,6 +2,8 @@ use crate::canvas::{Canvas, SurfaceArea};
 use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH};
 use crate::palette::StorybookPalette;
 
+const BOTH_PREVIEW_INSETS: usize = crate::layout::PREVIEW_CONTENT_INSET * 2;
+
 const CONTENT_BOTTOM_RESERVED: usize = 40;
 const MIN_CONTENT_PIXELS: usize = 32;
 const MIN_CONTENT_WIDTH: usize = 8;
@@ -43,13 +45,13 @@ impl StorybookFramePixelGuard {
     }
 
     fn preview_content_area(width: usize, height: usize) -> SurfaceArea {
-        let x = SIDEBAR_WIDTH + 16;
-        let y = HEADER_HEIGHT + 16;
+        let x = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+        let y = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
         let bottom = height.saturating_sub(CONTENT_BOTTOM_RESERVED);
         SurfaceArea {
             x,
             y,
-            width: width.saturating_sub(SIDEBAR_WIDTH + 32),
+            width: width.saturating_sub(SIDEBAR_WIDTH + BOTH_PREVIEW_INSETS),
             height: bottom.saturating_sub(y),
             scroll_y: 0.0,
         }

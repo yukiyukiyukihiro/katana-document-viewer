@@ -1,5 +1,7 @@
 use super::*;
 
+const MAX_DIAGNOSTIC_CHARS: usize = 80;
+
 impl SurfaceParitySupport {
     pub(super) fn target_at(
         scene: &crate::preview::PreviewScene,
@@ -16,7 +18,13 @@ impl SurfaceParitySupport {
                 y: target.rect.y.round() as i32,
                 height: target.rect.height.round() as i32,
                 line: target.source.line_column_range.start.line,
-                raw: target.source.raw.text.chars().take(80).collect(),
+                raw: target
+                    .source
+                    .raw
+                    .text
+                    .chars()
+                    .take(MAX_DIAGNOSTIC_CHARS)
+                    .collect(),
             })
         })
     }
@@ -34,7 +42,13 @@ impl SurfaceParitySupport {
                 y: target.rect.y.round() as i32,
                 height: target.rect.height.round() as i32,
                 line: target.source.line_column_range.start.line,
-                raw: target.source.raw.text.chars().take(80).collect(),
+                raw: target
+                    .source
+                    .raw
+                    .text
+                    .chars()
+                    .take(MAX_DIAGNOSTIC_CHARS)
+                    .collect(),
             })
     }
 
@@ -45,7 +59,12 @@ impl SurfaceParitySupport {
         Self::find_ui_node(scene.tree.root(), node_id).map(|node| UiNodeSample {
             id: node.id().as_str().to_string(),
             kind: format!("{:?}", node.kind()),
-            label: node.props().label.chars().take(80).collect(),
+            label: node
+                .props()
+                .label
+                .chars()
+                .take(MAX_DIAGNOSTIC_CHARS)
+                .collect(),
             role: node.props().text.role.clone(),
             height: format!("{:?}", node.props().common.height),
         })
@@ -84,7 +103,12 @@ impl SurfaceParitySupport {
             nodes.push(UiNodeSample {
                 id: node.id().as_str().to_string(),
                 kind: format!("{:?}", node.kind()),
-                label: node.props().label.chars().take(80).collect(),
+                label: node
+                    .props()
+                    .label
+                    .chars()
+                    .take(MAX_DIAGNOSTIC_CHARS)
+                    .collect(),
                 role: node.props().text.role.clone(),
                 height: format!("{:?}", node.props().common.height),
             });

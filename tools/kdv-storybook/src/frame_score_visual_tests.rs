@@ -13,11 +13,7 @@ const VISUAL_SCORE_THRESHOLD: u8 = 95;
 const SURFACE_WIDTH: usize = 1280;
 const PREVIEW_HEIGHT: f32 = 20_000.0;
 const KATANA_REFERENCE_PREVIEW_FONT_SIZE: u16 = 24;
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const KATANA_EXPORT_PNG_REFERENCE: &str =
-    "assets/reference/katana/export_png/sample-linux-x86_64.png";
-#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-const KATANA_EXPORT_PNG_REFERENCE: &str = "assets/reference/katana/export_png/sample.png";
+const KATANA_EXPORT_PNG_REFERENCE: &str = super::reference_platform::REFERENCES.export;
 
 #[test]
 fn storybook_score_visual_uses_katana_export_png_reference()
@@ -25,30 +21,12 @@ fn storybook_score_visual_uses_katana_export_png_reference()
     let reference = ReferenceSurface::load(KATANA_EXPORT_PNG_REFERENCE)?;
     reference.assert_readable_foreground();
     let candidate = StorybookSurface::render_native_export("katana/sample.md")?;
-    let report = SurfaceParityScorer::report_with_dimensions(
-        &reference.rgba,
-        &candidate.rgba,
-        reference.width as usize,
-        reference.height as usize,
-        candidate.width as usize,
-        candidate.height as usize,
+    let report = compare_export(&reference, &candidate);
+    println!(
+        "export score={} reference={}x{} candidate={}x{}",
+        report.score, reference.width, reference.height, candidate.width, candidate.height
     );
-    if let Ok(directory) = std::env::var("KDV_STORYBOOK_SCORE_DUMP_DIR") {
-        SurfaceDump::write_pair(
-            Path::new(&directory),
-            "katana/sample.md",
-            SurfaceDumpImage::new(
-                &reference.rgba,
-                reference.width as usize,
-                reference.height as usize,
-            ),
-            SurfaceDumpImage::new(
-                &candidate.rgba,
-                candidate.width as usize,
-                candidate.height as usize,
-            ),
-        )?;
-    }
+    save_export_pair(&reference, &candidate)?;
 
     assert!(
         report.score >= VISUAL_SCORE_THRESHOLD,
@@ -67,6 +45,43 @@ fn storybook_score_visual_uses_katana_export_png_reference()
         candidate.width,
         candidate.height
     );
+    Ok(())
+}
+
+fn compare_export(
+    reference: &ReferenceSurface,
+    candidate: &StorybookSurface,
+) -> super::frame_surface_similarity::SurfaceParityReport {
+    SurfaceParityScorer::report_with_dimensions(
+        &reference.rgba,
+        &candidate.rgba,
+        reference.width as usize,
+        reference.height as usize,
+        candidate.width as usize,
+        candidate.height as usize,
+    )
+}
+
+fn save_export_pair(
+    reference: &ReferenceSurface,
+    candidate: &StorybookSurface,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(directory) = std::env::var_os("KDV_STORYBOOK_SCORE_DUMP_DIR") {
+        SurfaceDump::write_pair(
+            Path::new(&directory),
+            "katana/sample.md",
+            SurfaceDumpImage::new(
+                &reference.rgba,
+                reference.width as usize,
+                reference.height as usize,
+            ),
+            SurfaceDumpImage::new(
+                &candidate.rgba,
+                candidate.width as usize,
+                candidate.height as usize,
+            ),
+        )?;
+    }
     Ok(())
 }
 

@@ -1,7 +1,8 @@
 use super::{
     MAX_LOADED_ASSET_SCENES, StorybookAssetJobKey, StorybookFrameRenderer, StorybookHostActionHits,
-    StorybookLoadedAssetScene, StorybookWindow, preview_content_width,
+    StorybookLoadedAssetScene, StorybookWindow,
 };
+use crate::layout::FrameLayout;
 
 impl StorybookWindow {
     pub(super) fn replace_scene(&mut self, scene: crate::preview::PreviewScene) {
@@ -96,7 +97,7 @@ impl StorybookWindow {
         let (width, _) = self
             .frame_size
             .unwrap_or((self.args.width, self.args.height));
-        let preview_width = preview_content_width(width);
+        let preview_width = FrameLayout::preview_content_width(width);
         let _ = StorybookHostActionHits::hits_arc_for_preview_width(scene, preview_width);
         let _ = StorybookHostActionHits::node_hits_arc_for_preview_width(scene, preview_width);
     }

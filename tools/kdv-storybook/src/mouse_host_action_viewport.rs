@@ -31,15 +31,7 @@ impl StorybookHostActionHits {
     ) -> (Arc<Vec<UiTreeHostActionHit>>, Vec<UiTreeNodeHit>) {
         let slideshow = scene.mode == katana_document_viewer::ViewerMode::Slideshow;
         let effective_scroll_y = DocumentPoint::effective_scroll_y(scene, scroll_y);
-        let tree = if slideshow {
-            Some(
-                scene
-                    .tree
-                    .with_scroll_area_offset_y(effective_scroll_y.round().max(0.0) as u32),
-            )
-        } else {
-            None
-        };
+        let tree = Self::slideshow_tree(scene, effective_scroll_y);
         let root = tree
             .as_ref()
             .map_or_else(|| scene.tree.root(), |tree| tree.root());
@@ -54,7 +46,40 @@ impl StorybookHostActionHits {
                 effective_scroll_y,
             );
         }
-        let (hits, node_hits) = KucThemeBridge::document_host_with_typography(
+        let (hits, node_hits) = Self::rendered_hits(
+            scene,
+            root,
+            preview_width,
+            preview_height,
+            scroll_y,
+            slideshow,
+        );
+        if slideshow {
+            return (Arc::new(hits), node_hits);
+        }
+        Self::document_hits(hits, node_hits, effective_scroll_y)
+    }
+
+    fn slideshow_tree(
+        scene: &PreviewScene,
+        effective_scroll_y: f32,
+    ) -> Option<katana_ui_core::render_model::UiTree> {
+        (scene.mode == katana_document_viewer::ViewerMode::Slideshow).then(|| {
+            scene
+                .tree
+                .with_scroll_area_offset_y(effective_scroll_y.round().max(0.0) as u32)
+        })
+    }
+
+    fn rendered_hits(
+        scene: &PreviewScene,
+        root: &katana_ui_core::render_model::UiNode,
+        preview_width: usize,
+        preview_height: usize,
+        scroll_y: f32,
+        slideshow: bool,
+    ) -> (Vec<UiTreeHostActionHit>, Vec<UiTreeNodeHit>) {
+        KucThemeBridge::document_host_with_typography(
             scene.theme.clone(),
             scene.document_typography,
         )
@@ -71,10 +96,14 @@ impl StorybookHostActionHits {
                     Self::render_scroll_delta(scene, scroll_y)
                 },
             },
-        );
-        if slideshow {
-            return (Arc::new(hits), node_hits);
-        }
+        )
+    }
+
+    fn document_hits(
+        hits: Vec<UiTreeHostActionHit>,
+        node_hits: Vec<UiTreeNodeHit>,
+        effective_scroll_y: f32,
+    ) -> (Arc<Vec<UiTreeHostActionHit>>, Vec<UiTreeNodeHit>) {
         let hits = Arc::new(
             hits.into_iter()
                 .map(|mut hit| {

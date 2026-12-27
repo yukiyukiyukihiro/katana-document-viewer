@@ -11,6 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
+const MIN_FONT_SIZE: u16 = 10;
+const NORMAL_WEIGHT: u16 = 400;
+
 const STORYBOOK_WINDOW_ID: &str = "kdv-storybook";
 const DOCUMENT_LINE_HEIGHT_RATIO: f32 = 23.0 / 14.0;
 
@@ -130,30 +133,15 @@ impl PreviewBuildSupport {
         mut theme: ThemeSnapshot,
         typography: ViewerTypographyConfig,
     ) -> ThemeSnapshot {
-        set_font_size(
-            &mut theme,
-            "document-body",
-            f32::from(typography.preview_font_size),
-            katana_ui_core::theme::FontFamily::Proportional,
-        );
-        set_font_size(
-            &mut theme,
-            "document-export-body",
-            f32::from(typography.preview_font_size),
-            katana_ui_core::theme::FontFamily::Proportional,
-        );
-        set_font_size(
-            &mut theme,
-            "document-code",
-            f32::from(typography.preview_font_size.saturating_sub(2).max(10)),
-            katana_ui_core::theme::FontFamily::Monospace,
-        );
-        set_font_size(
-            &mut theme,
-            "code",
-            f32::from(typography.preview_font_size.saturating_sub(2).max(10)),
-            katana_ui_core::theme::FontFamily::Monospace,
-        );
+        use katana_ui_core::theme::FontFamily;
+        let font = typography.preview_font_size;
+        for key in ["document-body", "document-export-body"] {
+            set_font_size(&mut theme, key, f32::from(font), FontFamily::Proportional);
+        }
+        let code_size = font.saturating_sub(2).max(MIN_FONT_SIZE);
+        for key in ["document-code", "code"] {
+            set_font_size(&mut theme, key, f32::from(code_size), FontFamily::Monospace);
+        }
         theme
     }
 }
@@ -172,7 +160,7 @@ fn set_font_size(
         name: name.to_string(),
         family,
         size,
-        weight: 400,
+        weight: NORMAL_WEIGHT,
     });
 }
 

@@ -112,7 +112,7 @@ impl KucViewerAdapter {
                 "interactive viewer metrics were not provided".to_string(),
             )
         })?;
-        // 表の計測時に同一 viewport の計画に存在する表だけを選んでいる。
+        /* WHY: 表の計測時に同一 viewport の計画に存在する表だけを選んでいる。 */
         let rows = table_row_metrics.ok_or_else(|| {
             KucViewerError::ViewerMetrics(
                 "interactive table row metrics were not provided".to_string(),

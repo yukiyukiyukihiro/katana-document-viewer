@@ -29,6 +29,18 @@ impl StorybookWindow {
         )?;
         write_stage_canvas_png(&output, "mode", &mode)?;
 
+        let previous = self.check_slide_navigation(width, height, &output, &mode)?;
+
+        self.close_smoke_slideshow(width, height, &output, &previous)
+    }
+
+    fn check_slide_navigation(
+        &mut self,
+        width: usize,
+        height: usize,
+        output: &std::path::Path,
+        mode: &crate::canvas::Canvas,
+    ) -> Result<crate::canvas::Canvas, StorybookError> {
         self.apply_slideshow_control_for_smoke(
             ViewerSlideshowControlAction::NextPage,
             width,
@@ -36,11 +48,11 @@ impl StorybookWindow {
         )?;
         let next = self.render_canvas(width, height);
         require_frame_diff(
-            &mode,
+            mode,
             &next,
             "slideshow screenshot smoke next frame did not change",
         )?;
-        write_stage_canvas_png(&output, "next", &next)?;
+        write_stage_canvas_png(output, "next", &next)?;
 
         self.apply_slideshow_control_for_smoke(
             ViewerSlideshowControlAction::PreviousPage,
@@ -53,18 +65,27 @@ impl StorybookWindow {
             &previous,
             "slideshow screenshot smoke previous frame did not change",
         )?;
-        write_stage_canvas_png(&output, "previous", &previous)?;
+        write_stage_canvas_png(output, "previous", &previous)?;
+        Ok(previous)
+    }
 
+    fn close_smoke_slideshow(
+        &mut self,
+        width: usize,
+        height: usize,
+        output: &std::path::Path,
+        previous: &crate::canvas::Canvas,
+    ) -> Result<(), StorybookError> {
         self.apply_slideshow_control_for_smoke(ViewerSlideshowControlAction::Close, width, height)?;
         self.update_scene(width, height)?;
         let closed = self.render_canvas(width, height);
         require_frame_diff(
-            &previous,
+            previous,
             &closed,
             "slideshow screenshot smoke close frame did not change",
         )?;
-        write_stage_canvas_png(&output, "close", &closed)?;
-        write_canvas_png(&output, &closed)?;
+        write_stage_canvas_png(output, "close", &closed)?;
+        write_canvas_png(output, &closed)?;
         println!(
             "storybook-slideshow-screenshot-smoke: ok path={} stages=mode,next,previous,close",
             output.display()

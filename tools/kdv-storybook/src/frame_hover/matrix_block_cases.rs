@@ -5,12 +5,14 @@ use super::canvas_support::{
 use super::scene_support::{HoverHitIndex, render, visible_node_hit_containing_with_index};
 use crate::preview::PreviewScene;
 
+const HOVER_CASE_COUNT: usize = 7;
+
 pub(super) struct HoverMatrixCase {
     label: &'static str,
     needle: &'static str,
 }
 
-pub(super) fn hover_cases() -> [HoverMatrixCase; 7] {
+pub(super) fn hover_cases() -> [HoverMatrixCase; HOVER_CASE_COUNT] {
     [
         case(
             "paragraph",
@@ -45,40 +47,59 @@ pub(super) fn assert_hover_case(
     let (inside, outside) = preview_hover_diff_by_expected_rect(&normal, &hovered, target_bounds);
     let diff_bounds = preview_diff_bounds(&normal, &hovered);
     if inside == 0 && case.label == "blockquote" {
-        let retention = foreground_ink_retention_ratio(&normal, &hovered, target_bounds);
-        assert!(
-            retention >= 90,
-            "blockquote hover must not obscure content when its quote background already matches hover surface: retention={} node_id={} hit={:?} bounds={:?} diff={:?}",
-            retention,
-            hit.node_id.as_str(),
-            hit.rect,
-            target_bounds,
-            diff_bounds
-        );
+        assert_blockquote_retention(&normal, &hovered, target_bounds, &hit, diff_bounds);
         return Ok(());
     }
+    assert_hover_diff(
+        case.label,
+        (inside, outside),
+        target_bounds,
+        &hit,
+        diff_bounds,
+        scroll_y,
+        scene,
+    );
+    Ok(())
+}
+
+fn assert_blockquote_retention(
+    normal: &crate::canvas::Canvas,
+    hovered: &crate::canvas::Canvas,
+    target_bounds: (usize, usize, usize, usize),
+    hit: &katana_ui_core_storybook::UiTreeNodeHit,
+    diff_bounds: Option<(usize, usize, usize, usize)>,
+) {
+    let retention = foreground_ink_retention_ratio(normal, hovered, target_bounds);
+    assert!(
+        retention >= 90,
+        "blockquote hover obscured content: retention={retention} node_id={} hit={:?} bounds={target_bounds:?} diff={diff_bounds:?}",
+        hit.node_id.as_str(),
+        hit.rect
+    );
+}
+
+fn assert_hover_diff(
+    label: &str,
+    (inside, outside): (usize, usize),
+    target_bounds: (usize, usize, usize, usize),
+    hit: &katana_ui_core_storybook::UiTreeNodeHit,
+    diff_bounds: Option<(usize, usize, usize, usize)>,
+    scroll_y: f32,
+    scene: &PreviewScene,
+) {
     assert!(
         inside > 0,
-        "hover case={} produced no diff inside target row node_id={} hit={:?} bounds={:?} diff={:?}",
-        case.label,
+        "hover case={label} produced no diff inside target row node_id={} hit={:?} bounds={target_bounds:?} diff={diff_bounds:?}",
         hit.node_id.as_str(),
-        hit.rect,
-        target_bounds,
-        diff_bounds
+        hit.rect
     );
     assert_eq!(
         0,
         outside,
-        "hover case={} changed pixels outside target row outside={} bounds={:?} hit={:?} diff={:?} scroll={} scene_target={:?}",
-        case.label,
-        outside,
-        target_bounds,
+        "hover case={label} changed pixels outside target row outside={outside} bounds={target_bounds:?} hit={:?} diff={diff_bounds:?} scroll={scroll_y} scene_target={:?}",
         hit.rect,
-        diff_bounds,
-        scroll_y,
         scene
             .target_for_node_id(hit.node_id.as_str())
             .map(|target| target.rect)
     );
-    Ok(())
 }

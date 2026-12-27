@@ -5,6 +5,9 @@ use katana_document_viewer::{ViewerInteractionConfig, ViewerViewport};
 use katana_ui_core::render_model::UiNodeKind;
 use std::path::PathBuf;
 
+const SCENE_WIDTH: f32 = 800.0;
+const DOCUMENT_HEIGHT: f32 = 20_000.0;
+
 #[test]
 fn katana_required_features_reach_kuc_storybook_scene() -> Result<(), Box<dyn std::error::Error>> {
     let sample = build_scene("katana/sample_basic.md", ViewerInteractionConfig::default())?;
@@ -79,8 +82,8 @@ fn build_scene(
             path: fixture_path(&format!("assets/fixtures/{path}")),
         },
         ViewerViewport {
-            width: 800.0,
-            height: 20_000.0,
+            width: SCENE_WIDTH,
+            height: DOCUMENT_HEIGHT,
         },
         true,
         interaction,

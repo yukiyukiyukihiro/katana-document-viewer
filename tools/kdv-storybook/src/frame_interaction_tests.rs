@@ -2,7 +2,7 @@ use super::{FrameRenderRequest, StorybookFrameRenderer};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
 use crate::frame_pixel_guard::StorybookFramePixelGuard;
-use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH, StorybookPreviewArea, preview_content_width};
+use crate::layout::{HEADER_HEIGHT, SIDEBAR_WIDTH, StorybookPreviewArea};
 use crate::media_host_action::StorybookMediaHostAction;
 use crate::mouse::StorybookHostActionHits;
 use crate::palette::StorybookPalette;
@@ -34,10 +34,14 @@ fn node_hit_block_row_preview_bounds(
     scroll_y: f32,
     canvas: &Canvas,
 ) -> (usize, usize, usize, usize) {
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = canvas.width().saturating_sub(16);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_left = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_top = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_right = canvas
+        .width()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let left = preview_left;
     let target_y = target.rect.y as f32;
     let top = preview_top + ((target_y - scroll_y).round().max(0.0) as usize);
@@ -82,10 +86,14 @@ fn viewer_rect_block_row_preview_bounds(
     scroll_y: f32,
     canvas: &Canvas,
 ) -> (usize, usize, usize, usize) {
-    let preview_left = SIDEBAR_WIDTH + 16;
-    let preview_top = HEADER_HEIGHT + 16;
-    let preview_right = canvas.width().saturating_sub(16);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_left = SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_top = HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET;
+    let preview_right = canvas
+        .width()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let left = preview_left;
     let top = preview_top + ((rect.y - scroll_y).round().max(0.0) as usize);
     let width = preview_right.saturating_sub(preview_left);
@@ -104,7 +112,9 @@ fn clipped_viewer_rect_block_row_preview_bounds(
     canvas: &Canvas,
 ) -> (usize, usize, usize, usize) {
     let (left, top, width, _) = viewer_rect_block_row_preview_bounds(rect, scroll_y, canvas);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let clipped_top = (scroll_y - rect.y).max(0.0);
     let visible_height = (rect.height - clipped_top).round().max(1.0) as usize;
     (
@@ -121,7 +131,9 @@ fn clipped_node_hit_block_row_preview_bounds(
     canvas: &Canvas,
 ) -> (usize, usize, usize, usize) {
     let (left, top, width, _) = node_hit_block_row_preview_bounds(target, scroll_y, canvas);
-    let preview_bottom = canvas.height().saturating_sub(16);
+    let preview_bottom = canvas
+        .height()
+        .saturating_sub(crate::layout::PREVIEW_CONTENT_INSET);
     let clipped_top = (scroll_y - target.rect.y as f32).max(0.0);
     let visible_height = (target.rect.height as f32 - clipped_top).round().max(1.0) as usize;
     (
@@ -135,7 +147,8 @@ fn clipped_node_hit_block_row_preview_bounds(
 fn inside_preview(index: usize, width: usize) -> bool {
     let x = index % width;
     let y = index / width;
-    x >= SIDEBAR_WIDTH + 16 && y >= HEADER_HEIGHT + 16
+    x >= SIDEBAR_WIDTH + crate::layout::PREVIEW_CONTENT_INSET
+        && y >= HEADER_HEIGHT + crate::layout::PREVIEW_CONTENT_INSET
 }
 
 #[path = "frame_interaction_tests/controls_tests.rs"]

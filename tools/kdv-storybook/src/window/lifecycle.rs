@@ -5,13 +5,12 @@ use super::{
     ViewerInteractionConfig, ViewerMode, ViewerSearchState, ViewerTypographyConfig,
 };
 
-impl StorybookWindow {
-    pub fn new(args: StorybookArgs, catalog: FixtureCatalog, preview: PreviewBuilder) -> Self {
-        StorybookFrameRenderer::prewarm();
-        Self {
-            args,
-            catalog,
-            preview,
+macro_rules! new_storybook_window {
+    ($args:expr, $catalog:expr, $preview:expr) => {
+        StorybookWindow {
+            args: $args,
+            catalog: $catalog,
+            preview: $preview,
             selected_index: 0,
             scroll_y: 0.0,
             preview_scroll_pixel_residual: 0.0,
@@ -59,6 +58,13 @@ impl StorybookWindow {
             host_events: Vec::new(),
             task_context_menu: None,
         }
+    };
+}
+
+impl StorybookWindow {
+    pub fn new(args: StorybookArgs, catalog: FixtureCatalog, preview: PreviewBuilder) -> Self {
+        StorybookFrameRenderer::prewarm();
+        new_storybook_window!(args, catalog, preview)
     }
 
     pub(super) fn reset_fixture_state(&mut self) {

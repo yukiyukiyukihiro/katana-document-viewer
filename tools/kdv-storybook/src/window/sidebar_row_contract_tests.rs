@@ -1,39 +1,24 @@
 use super::super::StorybookWindow;
 use super::interaction_matrix_support::storybook_with_catalog;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, sidebar_content_height, sidebar_content_width, sidebar_content_x,
-};
+use crate::layout::SIDEBAR_CONTENT_INSET;
 use crate::mouse::mouse_test_support::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::mouse::{StorybookMouseButton, StorybookPointer};
 use crate::sidebar::{StorybookSidebar, StorybookSidebarRequest};
 use crate::sidebar_test_support::StorybookFileTreeItemPointRequest;
 use katana_ui_core::molecule::TreeView;
-use katana_ui_core::render_model::{UiCursor, UiNode, UiNodeKind, UiTreeNodeKind};
+use katana_ui_core::render_model::{UiCursor, UiNode, UiNodeKind, UiTree, UiTreeNodeKind};
 use katana_ui_core_storybook::StorybookPresentation;
 
 const SIDEBAR_TREE_HOVER_BACKGROUND: u32 = 0x243041;
 const SIDEBAR_TREE_SELECTION: u32 = 0x264f78;
+const TREE_ROW_X_INSET: f32 = 24.0;
 
 fn visible_tree_row(
     storybook: &StorybookWindow,
     kind: UiTreeNodeKind,
     excluded_id: Option<&str>,
 ) -> Result<RenderedTreeRow, Box<dyn std::error::Error>> {
-    let sidebar = StorybookSidebar::render(StorybookSidebarRequest {
-        fixtures: &storybook.catalog.fixtures,
-        selected_index: storybook.selected_index,
-        scene: storybook.scene.as_ref(),
-        dark: storybook.dark,
-        interaction: &storybook.interaction,
-        typography: storybook.typography,
-        file_tree_state: storybook.file_tree_state.clone(),
-        settings_state: &storybook.settings_state,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(WINDOW_HEIGHT),
-        preview_width: WINDOW_WIDTH,
-        preview_height: WINDOW_HEIGHT,
-        scroll: storybook.sidebar_scroll,
-    });
+    let sidebar = render_sidebar(storybook);
     let tree = find_tree_view(sidebar.root()).ok_or("KUC TreeView missing")?;
     let label_rows = usize::from(!tree.props().label.trim().is_empty());
     for (index, node) in tree.props().tree.nodes.iter().enumerate() {
@@ -42,7 +27,10 @@ fn visible_tree_row(
         }
         let center_y = row_center_y(index + label_rows, storybook.sidebar_scroll.tree_y);
         if center_y >= SIDEBAR_CONTENT_INSET as f32
-            && center_y < (SIDEBAR_CONTENT_INSET + sidebar_content_height(WINDOW_HEIGHT) / 2) as f32
+            && center_y
+                < (SIDEBAR_CONTENT_INSET
+                    + crate::layout::FrameLayout::sidebar_content_height(WINDOW_HEIGHT) / 2)
+                    as f32
         {
             return Ok(RenderedTreeRow {
                 id: node.id.clone(),
@@ -51,6 +39,24 @@ fn visible_tree_row(
         }
     }
     Err("visible KUC tree row missing".into())
+}
+
+fn render_sidebar(storybook: &StorybookWindow) -> UiTree {
+    StorybookSidebar::render(StorybookSidebarRequest {
+        fixtures: &storybook.catalog.fixtures,
+        selected_index: storybook.selected_index,
+        scene: storybook.scene.as_ref(),
+        dark: storybook.dark,
+        interaction: &storybook.interaction,
+        typography: storybook.typography,
+        file_tree_state: storybook.file_tree_state.clone(),
+        settings_state: &storybook.settings_state,
+        width: crate::layout::FrameLayout::sidebar_content_width(),
+        height: crate::layout::FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
+        preview_width: WINDOW_WIDTH,
+        preview_height: WINDOW_HEIGHT,
+        scroll: storybook.sidebar_scroll,
+    })
 }
 
 fn visible_tree_node_count(
@@ -65,8 +71,8 @@ fn visible_tree_node_count(
         typography: storybook.typography,
         file_tree_state: storybook.file_tree_state.clone(),
         settings_state: &storybook.settings_state,
-        width: sidebar_content_width(),
-        height: sidebar_content_height(WINDOW_HEIGHT),
+        width: crate::layout::FrameLayout::sidebar_content_width(),
+        height: crate::layout::FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
         preview_width: WINDOW_WIDTH,
         preview_height: WINDOW_HEIGHT,
         scroll: storybook.sidebar_scroll,
@@ -107,7 +113,7 @@ fn file_tree_item_canvas_point(
             selected_index: storybook.selected_index,
             state: &storybook.file_tree_state,
             item_id,
-            height: sidebar_content_height(WINDOW_HEIGHT),
+            height: crate::layout::FrameLayout::sidebar_content_height(WINDOW_HEIGHT),
             scroll: storybook.sidebar_scroll,
         })
         .ok_or_else(|| format!("visible FileTree action missing: {item_id}"))?;
@@ -121,7 +127,7 @@ fn row_center_y(row_index: usize, scroll_y: u32) -> f32 {
 }
 
 fn tree_row_x() -> f32 {
-    sidebar_content_x() as f32 + 24.0
+    crate::layout::FrameLayout::sidebar_content_x() as f32 + TREE_ROW_X_INSET
 }
 
 fn find_tree_view(node: &UiNode) -> Option<&UiNode> {

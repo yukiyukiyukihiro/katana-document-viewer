@@ -56,10 +56,10 @@ mod macos {
     const SET_SELECTOR: &[u8] = b"set\0";
 
     pub(super) fn set_pointing_hand_cursor() {
-        let class = window_macos_objc::get_class(NS_CURSOR_CLASS);
-        let selector = window_macos_objc::selector(POINTING_HAND_CURSOR_SELECTOR);
-        let cursor = window_macos_objc::msg_send_id(class, selector);
-        let set_selector = window_macos_objc::selector(SET_SELECTOR);
-        let _ = window_macos_objc::msg_send_id(cursor, set_selector);
+        let class = window_macos_objc::ObjcRuntime::get_class(NS_CURSOR_CLASS);
+        let selector = window_macos_objc::ObjcRuntime::selector(POINTING_HAND_CURSOR_SELECTOR);
+        let cursor = window_macos_objc::ObjcRuntime::msg_send_id(class, selector);
+        let set_selector = window_macos_objc::ObjcRuntime::selector(SET_SELECTOR);
+        let _ = window_macos_objc::ObjcRuntime::msg_send_id(cursor, set_selector);
     }
 }

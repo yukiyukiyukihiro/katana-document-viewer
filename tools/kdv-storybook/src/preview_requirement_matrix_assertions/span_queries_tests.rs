@@ -1,11 +1,13 @@
 use super::*;
 
+const FALLBACK_WIDTH: usize = 800;
+
 impl<'a> PreviewRequirementAssertions<'a> {
     pub(super) fn surface_width(&self) -> usize {
         self.scene
             .surface
             .as_ref()
-            .map_or(800, |surface| surface.width.max(1) as usize)
+            .map_or(FALLBACK_WIDTH, |surface| surface.width.max(1) as usize)
     }
 
     pub(super) fn has_link_span(&self, node: &UiNode) -> bool {

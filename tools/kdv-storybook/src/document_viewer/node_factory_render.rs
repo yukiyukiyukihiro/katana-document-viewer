@@ -3,10 +3,18 @@ use super::{
     KucNodeFactory, Row, Text, UiBorder, UiDimension, UiEdgeInsets, UiNode, ViewerHtmlRole,
     ViewerNode, ViewerNodeKind,
 };
+use katana_ui_core::render_model::UiTextSpan;
+
+const NATURAL_HEIGHT_MULTIPLIER: f32 = 1.5;
 
 impl<'a> KucNodeFactory<'a> {
     pub(crate) fn viewer_node(&self, node: &ViewerNode) -> UiNode {
-        let rendered = match &node.kind {
+        let rendered = self.rendered_node(node);
+        self.hover_node_if_needed(self.node_with_viewer_height(rendered, node), node)
+    }
+
+    fn rendered_node(&self, node: &ViewerNode) -> UiNode {
+        match &node.kind {
             ViewerNodeKind::Diagram { .. } | ViewerNodeKind::Image | ViewerNodeKind::Math => {
                 self.media_node(node)
             }
@@ -15,30 +23,30 @@ impl<'a> KucNodeFactory<'a> {
                 role: ViewerHtmlRole::Accordion,
             } => self.accordion_node(node),
             ViewerNodeKind::Html { .. } => self.html_node(node),
-            ViewerNodeKind::Rule => {
-                let rule_line_offset_px = node.rule_line_offset_px;
-                let divider: UiNode = Divider::new("horizontal rule").into();
-                let common = divider.props().common.clone().padding(UiEdgeInsets {
-                    top: UiDimension::Px(rule_line_offset_px),
-                    ..UiEdgeInsets::default()
-                });
-                divider
-                    .width(UiDimension::Px(Self::rule_width(self.content_width)))
-                    .common(common)
-                    .border(UiBorder::solid(
-                        if self.export_surface { 2 } else { 1 },
-                        0,
-                        "document.rule.border",
-                    ))
-            }
+            ViewerNodeKind::Rule => self.rule_node(node),
             ViewerNodeKind::Alert { .. } => self.alert_node(node),
             ViewerNodeKind::Table => self.table_node(node),
             ViewerNodeKind::List => self.list_node(node),
             ViewerNodeKind::BlockQuote => self.blockquote_node(node),
             ViewerNodeKind::FootnoteDefinition { .. } => self.footnote_node(node),
             _ => self.text_node(node),
-        };
-        self.hover_node_if_needed(self.node_with_viewer_height(rendered, node), node)
+        }
+    }
+
+    fn rule_node(&self, node: &ViewerNode) -> UiNode {
+        let divider: UiNode = Divider::new("horizontal rule").into();
+        let common = divider.props().common.clone().padding(UiEdgeInsets {
+            top: UiDimension::Px(node.rule_line_offset_px),
+            ..UiEdgeInsets::default()
+        });
+        divider
+            .width(UiDimension::Px(Self::rule_width(self.content_width)))
+            .common(common)
+            .border(UiBorder::solid(
+                if self.export_surface { 2 } else { 1 },
+                0,
+                "document.rule.border",
+            ))
     }
 
     pub(super) fn html_node(&self, node: &ViewerNode) -> UiNode {
@@ -48,25 +56,29 @@ impl<'a> KucNodeFactory<'a> {
     }
 
     pub(super) fn text_node(&self, node: &ViewerNode) -> UiNode {
+        let text = self.text_content(node);
+        let rendered = self.html_margin_node(text, node);
+        let rendered = self.markdown_content_origin_node(rendered, node);
+        let rendered = self.centered_link_row_node(rendered, node);
+        if node.spans.iter().any(|span| !span.link_target.is_empty()) {
+            return rendered
+                .stable_node_id(node.node_id.0.clone())
+                .stable_state_id(node.node_id.0.clone());
+        }
+        rendered
+    }
+
+    fn text_content(&self, node: &ViewerNode) -> UiNode {
         let recovery_spans = Self::normalizable_html_data_image_source_spans(node);
         let export_wrapped_spans = self.export_wrapped_paragraph_spans(node);
         let export_wrapped_label = self.export_wrapped_centered_html_label(node);
-        let mut text = Text::new(
-            export_wrapped_spans
-                .as_ref()
-                .map(|spans| {
-                    spans
-                        .iter()
-                        .map(|span| span.text.as_str())
-                        .collect::<String>()
-                })
-                .or_else(|| export_wrapped_label.clone())
-                .unwrap_or_else(|| Self::text_label(node)),
-        )
-        .font_role(self.font_role_for_node(node))
-        .text_role(self.text_role_for_node(node))
-        .wrap(Self::text_wrap_for_node(node))
-        .selectable(self.interaction.selection_enabled);
+        let label =
+            self.export_text_label(node, export_wrapped_spans.as_ref(), &export_wrapped_label);
+        let mut text = Text::new(label)
+            .font_role(self.font_role_for_node(node))
+            .text_role(self.text_role_for_node(node))
+            .wrap(Self::text_wrap_for_node(node))
+            .selectable(self.interaction.selection_enabled);
         if let Some(spans) = recovery_spans {
             text = text.text_spans(spans);
         } else if let Some(spans) = export_wrapped_spans {
@@ -80,16 +92,24 @@ impl<'a> KucNodeFactory<'a> {
         if self.plain_single_row_fit(node) {
             text = text.wrap(katana_ui_core::render_model::UiTextWrapMode::NoWrap);
         }
-        let rendered: UiNode = text.into();
-        let rendered = self.html_margin_node(rendered, node);
-        let rendered = self.markdown_content_origin_node(rendered, node);
-        let rendered = self.centered_link_row_node(rendered, node);
-        if node.spans.iter().any(|span| !span.link_target.is_empty()) {
-            return rendered
-                .stable_node_id(node.node_id.0.clone())
-                .stable_state_id(node.node_id.0.clone());
-        }
-        rendered
+        text.into()
+    }
+
+    fn export_text_label(
+        &self,
+        node: &ViewerNode,
+        wrapped_spans: Option<&Vec<UiTextSpan>>,
+        wrapped_label: &Option<String>,
+    ) -> String {
+        wrapped_spans
+            .map(|spans| {
+                spans
+                    .iter()
+                    .map(|span| span.text.as_str())
+                    .collect::<String>()
+            })
+            .or_else(|| wrapped_label.clone())
+            .unwrap_or_else(|| Self::text_label(node))
     }
 
     pub(super) fn markdown_content_origin_node(
@@ -128,7 +148,7 @@ impl<'a> KucNodeFactory<'a> {
     }
 
     pub(super) fn interactive_html_parent_row_height(&self) -> u16 {
-        // 計画と異なる固定行高を使うとリンク行ごとに後続の見出しがずれる。
+        /* WHY: 計画と異なる固定行高を使うとリンク行ごとに後続の見出しがずれる。 */
         if cfg!(any(target_os = "linux", target_os = "windows"))
             && let Some(metrics) = self.viewer_node_plan_metrics
         {
@@ -141,7 +161,7 @@ impl<'a> KucNodeFactory<'a> {
                 height.round() as u16
             };
         }
-        (f32::from(self.typography.preview_font_size) * 1.5
+        (f32::from(self.typography.preview_font_size) * NATURAL_HEIGHT_MULTIPLIER
             + f32::from(KATANA_HTML_TOP_ADJUSTMENT_PX)
             + KATANA_HTML_PARENT_ROW_EXTRA_PX)
             .ceil()

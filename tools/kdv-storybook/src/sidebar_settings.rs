@@ -1,192 +1,188 @@
 use crate::preview::PreviewScene;
 use crate::sidebar_settings_state::StorybookSettingsState;
-use crate::sidebar_settings_stats::{mode_label, scene_stats, slide_label};
+use crate::sidebar_settings_stats::SidebarSceneStats;
+
 use katana_document_viewer::{ViewerInteractionConfig, ViewerTypographyConfig};
 use katana_ui_core::molecule::{
     SettingsControl, SettingsControlOption, SettingsField, SettingsList, SettingsListDensity,
     SettingsSection,
 };
 
-pub(crate) fn settings_list(
-    scene: Option<&PreviewScene>,
-    dark: bool,
-    interaction: &ViewerInteractionConfig,
-    typography: ViewerTypographyConfig,
-    settings_state: &StorybookSettingsState,
-    width: usize,
-    height: usize,
-) -> SettingsList {
-    let stats = scene_stats(scene);
-    let mut list = SettingsList::new("KDV settings")
-        .density(SettingsListDensity::Compact)
-        .section(
-            SettingsSection::new("display", "Display")
-                .collapsible(true)
-                .field(toggle_field("dark", "Dark", dark))
-                .field(SettingsField::new(
-                    "theme",
-                    "Theme",
-                    SettingsControl::Select {
-                        options: theme_options(),
-                        selected: theme_label(dark).to_string(),
-                    },
-                ))
-                .field(SettingsField::new(
-                    "mode",
-                    "Mode",
-                    SettingsControl::Select {
-                        options: mode_options(),
-                        selected: mode_label(&stats.mode).to_string(),
-                    },
-                ))
-                .field(SettingsField::new(
-                    "preview-font-size",
-                    "Preview font",
-                    SettingsControl::Select {
-                        options: preview_font_options(),
-                        selected: typography.preview_font_size.to_string(),
-                    },
-                ))
-                .field(readonly_text(
-                    "viewport",
-                    "Viewport",
-                    format!("{width}x{height}"),
-                )),
+pub(crate) struct SettingsPanel;
+
+impl SettingsPanel {
+    pub(crate) fn settings_list(
+        scene: Option<&PreviewScene>,
+        dark: bool,
+        interaction: &ViewerInteractionConfig,
+        typography: ViewerTypographyConfig,
+        settings_state: &StorybookSettingsState,
+        width: usize,
+        height: usize,
+    ) -> SettingsList {
+        let stats = SidebarSceneStats::scene_stats(scene);
+        let mut list = SettingsList::new("KDV settings")
+            .density(SettingsListDensity::Compact)
+            .section(Self::display(&stats, dark, typography, width, height))
+            .section(Self::interaction(interaction))
+            .section(Self::state(stats, settings_state));
+        settings_state.apply_to_list(&mut list);
+        list
+    }
+    fn selection(
+        id: &str,
+        label: &str,
+        options: Vec<SettingsControlOption>,
+        selected: String,
+    ) -> SettingsField {
+        SettingsField::new(id, label, SettingsControl::Select { options, selected })
+    }
+    fn display(
+        stats: &SidebarSceneStats,
+        dark: bool,
+        typography: ViewerTypographyConfig,
+        width: usize,
+        height: usize,
+    ) -> SettingsSection {
+        SettingsSection::new("display", "Display")
+            .collapsible(true)
+            .field(toggle_field("dark", "Dark", dark))
+            .field(Self::selection(
+                "theme",
+                "Theme",
+                theme_options(),
+                theme_label(dark).to_string(),
+            ))
+            .field(Self::selection(
+                "mode",
+                "Mode",
+                mode_options(),
+                SidebarSceneStats::mode_label(&stats.mode).to_string(),
+            ))
+            .field(Self::selection(
+                "preview-font-size",
+                "Preview font",
+                preview_font_options(),
+                typography.preview_font_size.to_string(),
+            ))
+            .field(readonly_text(
+                "viewport",
+                "Viewport",
+                format!("{width}x{height}"),
+            ))
+    }
+    fn interaction(interaction: &ViewerInteractionConfig) -> SettingsSection {
+        let entries = [
+            (
+                "hover",
+                "Hover highlight",
+                interaction.hover_highlight_enabled,
+            ),
+            ("selection", "Selection", interaction.selection_enabled),
+            (
+                "image-controls",
+                "Image controls",
+                interaction.image_controls_enabled,
+            ),
+            (
+                "diagram-controls",
+                "Diagram controls",
+                interaction.diagram_controls_enabled,
+            ),
+            (
+                "code-controls",
+                "Code controls",
+                interaction.code_controls_enabled,
+            ),
+        ];
+        entries.into_iter().fold(
+            SettingsSection::new("interaction", "Interaction").collapsible(true),
+            |section, (id, label, checked)| section.field(toggle_field(id, label, checked)),
         )
-        .section(
-            SettingsSection::new("interaction", "Interaction")
-                .collapsible(true)
-                .field(toggle_field(
-                    "hover",
-                    "Hover highlight",
-                    interaction.hover_highlight_enabled,
-                ))
-                .field(toggle_field(
-                    "selection",
-                    "Selection",
-                    interaction.selection_enabled,
-                ))
-                .field(toggle_field(
-                    "image-controls",
-                    "Image controls",
-                    interaction.image_controls_enabled,
-                ))
-                .field(toggle_field(
-                    "diagram-controls",
-                    "Diagram controls",
-                    interaction.diagram_controls_enabled,
-                ))
-                .field(toggle_field(
-                    "code-controls",
-                    "Code controls",
-                    interaction.code_controls_enabled,
-                )),
-        )
-        .section(
-            SettingsSection::new("state", "State")
-                .collapsible(true)
-                .field(readonly_text("slide", "Slide", slide_label(&stats)))
-                .field(readonly_number(
-                    "scene-font",
-                    "Scene font",
-                    stats.scene_font,
-                ))
-                .field(readonly_number("nodes", "Nodes", stats.nodes))
-                .field(readonly_number("loaded", "Loaded assets", stats.loaded))
-                .field(readonly_number("failed", "Failed assets", stats.failed))
-                .field(readonly_number("images", "Image surfaces", stats.images))
-                .field(readonly_number(
-                    "task-changes",
-                    "Task changes",
-                    settings_state.task_change_count() as i64,
-                ))
-                .field(readonly_text(
-                    "last-task-change",
-                    "Last task",
-                    settings_state.last_task_change_label(),
-                ))
-                .field(readonly_text(
-                    "last-task-target",
-                    "Changed target",
-                    settings_state.last_task_target_label(),
-                ))
-                .field(readonly_text(
-                    "last-task-span",
-                    "Changed span",
-                    settings_state.last_task_span_label(),
-                ))
-                .field(readonly_text(
-                    "last-task-location",
-                    "Changed location",
-                    settings_state.last_task_location_label(),
-                ))
-                .field(readonly_text(
-                    "task-location-history",
-                    "Changed history",
-                    settings_state.recent_task_location_history_label(),
-                ))
-                .field(readonly_text(
-                    "last-task-source",
-                    "Task source",
-                    settings_state.last_task_source_label(),
-                ))
-                .field(readonly_text("surface", "Surface", stats.surface_label)),
-        );
-    settings_state.apply_to_list(&mut list);
-    list
+    }
+    fn state(stats: SidebarSceneStats, settings_state: &StorybookSettingsState) -> SettingsSection {
+        let section = SettingsSection::new("state", "State")
+            .collapsible(true)
+            .field(readonly_text(
+                "slide",
+                "Slide",
+                SidebarSceneStats::slide_label(&stats),
+            ))
+            .field(readonly_number(
+                "scene-font",
+                "Scene font",
+                stats.scene_font,
+            ))
+            .field(readonly_number("nodes", "Nodes", stats.nodes))
+            .field(readonly_number("loaded", "Loaded assets", stats.loaded))
+            .field(readonly_number("failed", "Failed assets", stats.failed))
+            .field(readonly_number("images", "Image surfaces", stats.images))
+            .field(readonly_number(
+                "task-changes",
+                "Task changes",
+                settings_state.task_change_count() as i64,
+            ));
+        Self::task_fields(section, settings_state).field(readonly_text(
+            "surface",
+            "Surface",
+            stats.surface_label,
+        ))
+    }
+    fn task_fields(section: SettingsSection, state: &StorybookSettingsState) -> SettingsSection {
+        let rows = Self::last_task(state)
+            .into_iter()
+            .chain(Self::task_history(state));
+        rows.fold(section, |section, (id, label, value)| {
+            section.field(readonly_text(id, label, value))
+        })
+    }
 }
+#[path = "sidebar_settings_fields.rs"]
+mod fields;
+use fields::{
+    mode_options, preview_font_options, readonly_number, readonly_text, theme_label, theme_options,
+    toggle_field,
+};
 
-fn toggle_field(id: &str, label: &str, checked: bool) -> SettingsField {
-    SettingsField::new(id, label, SettingsControl::Toggle { checked })
+impl SettingsPanel {
+    fn last_task(state: &StorybookSettingsState) -> Vec<(&'static str, &'static str, String)> {
+        vec![
+            (
+                "last-task-change",
+                "Last task",
+                state.last_task_change_label(),
+            ),
+            (
+                "last-task-target",
+                "Changed target",
+                state.last_task_target_label(),
+            ),
+            (
+                "last-task-span",
+                "Changed span",
+                state.last_task_span_label(),
+            ),
+        ]
+    }
 }
-
-fn readonly_number(id: &str, label: &str, value: i64) -> SettingsField {
-    SettingsField::new(
-        id,
-        label,
-        SettingsControl::Number {
-            value,
-            min: 0,
-            max: i64::MAX,
-        },
-    )
-}
-
-fn readonly_text(id: &str, label: &str, value: impl Into<String>) -> SettingsField {
-    SettingsField::new(
-        id,
-        label,
-        SettingsControl::Input {
-            value: value.into(),
-        },
-    )
-}
-
-fn theme_options() -> Vec<SettingsControlOption> {
-    vec![
-        SettingsControlOption::new("dark", "Dark"),
-        SettingsControlOption::new("light", "Light"),
-    ]
-}
-
-fn mode_options() -> Vec<SettingsControlOption> {
-    vec![
-        SettingsControlOption::new("document", "Document"),
-        SettingsControlOption::new("slideshow", "Slideshow"),
-    ]
-}
-
-fn preview_font_options() -> Vec<SettingsControlOption> {
-    vec![
-        SettingsControlOption::new("14", "14"),
-        SettingsControlOption::new("16", "16"),
-        SettingsControlOption::new("18", "18"),
-        SettingsControlOption::new("20", "20"),
-        SettingsControlOption::new("22", "22"),
-        SettingsControlOption::new("24", "24"),
-    ]
-}
-
-fn theme_label(dark: bool) -> &'static str {
-    if dark { "dark" } else { "light" }
+impl SettingsPanel {
+    fn task_history(state: &StorybookSettingsState) -> Vec<(&'static str, &'static str, String)> {
+        vec![
+            (
+                "last-task-location",
+                "Changed location",
+                state.last_task_location_label(),
+            ),
+            (
+                "task-location-history",
+                "Changed history",
+                state.recent_task_location_history_label(),
+            ),
+            (
+                "last-task-source",
+                "Task source",
+                state.last_task_source_label(),
+            ),
+        ]
+    }
 }

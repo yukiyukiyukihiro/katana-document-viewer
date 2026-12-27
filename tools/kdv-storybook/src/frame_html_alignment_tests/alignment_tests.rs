@@ -9,44 +9,7 @@ fn html_alignment_uses_preview_area_positions() -> Result<(), Box<dyn std::error
     let narrow_preview = PreviewBounds::for_frame(NARROW_FRAME_WIDTH, narrow.canvas.height());
     let wide_preview = PreviewBounds::for_frame(WIDE_FRAME_WIDTH, wide.canvas.height());
 
-    narrow_bands
-        .centered_heading
-        .assert_centered(narrow_preview);
-    narrow_bands
-        .centered_subheading
-        .assert_centered(narrow_preview);
-    narrow_bands
-        .centered_paragraph
-        .assert_centered(narrow_preview);
-    narrow_bands.right_link.assert_right_aligned(narrow_preview);
-    narrow_bands
-        .right_uppercase_link
-        .assert_right_aligned(narrow_preview);
-    narrow_bands.left_text.assert_left_aligned(narrow_preview);
-    wide_bands.centered_heading.assert_centered(wide_preview);
-    wide_bands.right_link.assert_right_aligned(wide_preview);
-    let preview_center_delta = wide_preview.center_x() - narrow_preview.center_x();
-    assert!(
-        (wide_bands.centered_heading.center_x()
-            - narrow_bands.centered_heading.center_x()
-            - preview_center_delta)
-            .abs()
-            <= 4.0,
-        "centered HTML text did not follow viewport width: narrow={:?} wide={:?}",
-        narrow_bands.centered_heading,
-        wide_bands.centered_heading
-    );
-    let preview_right_delta = wide_preview.right() - narrow_preview.right();
-    assert!(
-        wide_bands
-            .right_link
-            .max_x
-            .abs_diff(narrow_bands.right_link.max_x + preview_right_delta)
-            <= 4,
-        "right HTML text did not follow viewport width: narrow={:?} wide={:?}",
-        narrow_bands.right_link,
-        wide_bands.right_link
-    );
+    assert_alignment_bands(&narrow_bands, &wide_bands, narrow_preview, wide_preview);
     Ok(())
 }
 
@@ -140,6 +103,64 @@ fn direct_html_margin_left_fixture_reaches_frame_pixels() -> Result<(), Box<dyn 
     let text_delta = indented_text.min_x().saturating_sub(baseline.min_x());
     let text_over_link_delta = indented_text.min_x().saturating_sub(indented_link.min_x());
 
+    assert_margin_offsets(
+        baseline,
+        indented_link,
+        indented_text,
+        link_delta,
+        text_delta,
+        text_over_link_delta,
+        count_link_blue_pixels(&rendered.canvas, indented_link),
+    );
+    Ok(())
+}
+
+fn assert_alignment_bands(
+    narrow: &HtmlAlignmentBands,
+    wide: &HtmlAlignmentBands,
+    narrow_preview: PreviewBounds,
+    wide_preview: PreviewBounds,
+) {
+    narrow.centered_heading.assert_centered(narrow_preview);
+    narrow.centered_subheading.assert_centered(narrow_preview);
+    narrow.centered_paragraph.assert_centered(narrow_preview);
+    narrow.right_link.assert_right_aligned(narrow_preview);
+    narrow
+        .right_uppercase_link
+        .assert_right_aligned(narrow_preview);
+    narrow.left_text.assert_left_aligned(narrow_preview);
+    wide.centered_heading.assert_centered(wide_preview);
+    wide.right_link.assert_right_aligned(wide_preview);
+    let center_delta = wide_preview.center_x() - narrow_preview.center_x();
+    assert!(
+        (wide.centered_heading.center_x() - narrow.centered_heading.center_x() - center_delta)
+            .abs()
+            <= 4.0,
+        "centered HTML text did not follow viewport width: narrow={:?} wide={:?}",
+        narrow.centered_heading,
+        wide.centered_heading
+    );
+    let right_delta = wide_preview.right() - narrow_preview.right();
+    assert!(
+        wide.right_link
+            .max_x
+            .abs_diff(narrow.right_link.max_x + right_delta)
+            <= 4,
+        "right HTML text did not follow viewport width: narrow={:?} wide={:?}",
+        narrow.right_link,
+        wide.right_link
+    );
+}
+
+fn assert_margin_offsets(
+    baseline: TextBand,
+    indented_link: TextBand,
+    indented_text: TextBand,
+    link_delta: usize,
+    text_delta: usize,
+    text_over_link_delta: usize,
+    blue_pixels: usize,
+) {
     assert!(
         (75..=85).contains(&link_delta),
         "margin-left:80px link must render at the logical CSS offset: baseline={baseline:?} link={indented_link:?} delta={link_delta}"
@@ -153,8 +174,7 @@ fn direct_html_margin_left_fixture_reaches_frame_pixels() -> Result<(), Box<dyn 
         "margin-left:120px should be 40px beyond margin-left:80px: link={indented_link:?} text={indented_text:?} delta={text_over_link_delta}"
     );
     assert!(
-        count_link_blue_pixels(&rendered.canvas, indented_link) >= 80,
+        blue_pixels >= 80,
         "margin-left link underline/text must reach frame as link-blue pixels: link={indented_link:?}"
     );
-    Ok(())
 }

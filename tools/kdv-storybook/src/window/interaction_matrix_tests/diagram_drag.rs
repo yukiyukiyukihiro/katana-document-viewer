@@ -1,11 +1,15 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
+use crate::window::StorybookWindow;
+
+type DiagramDragSetup = (StorybookWindow, (f32, f32));
 
 #[test]
 fn storybook_window_diagram_fullscreen_gestures_update_viewport_state()
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
 
     storybook.scene = Some(scene);
     storybook.scroll_y = hit.scroll_y;
@@ -30,14 +34,7 @@ fn storybook_window_diagram_fullscreen_gestures_update_viewport_state()
 #[test]
 fn storybook_window_fullscreen_diagram_held_drag_pans_after_initial_press()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
-
-    storybook.scene = Some(scene);
-    storybook.scroll_y = hit.scroll_y;
-    assert!(storybook.apply_canvas_click(hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
-    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    let mut storybook = opened_fullscreen_diagram()?;
     let initial = only_diagram_viewport(&storybook)?;
     assert!(initial.fullscreen_open);
 
@@ -66,13 +63,7 @@ fn storybook_window_fullscreen_diagram_held_drag_pans_after_initial_press()
 #[test]
 fn storybook_window_document_diagram_held_drag_pans_from_kuc_media_hit()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_first_diagram_body(&scene)?;
-
-    storybook.scene = Some(scene);
-    storybook.scroll_y = hit.scroll_y;
-    let start = (hit.pointer.x, hit.pointer.y);
+    let (mut storybook, start) = document_diagram_drag_storybook()?;
     assert!(storybook.update_document_diagram_drag(
         true,
         Some(start),
@@ -102,16 +93,7 @@ fn storybook_window_document_diagram_held_drag_pans_from_kuc_media_hit()
 #[test]
 fn storybook_window_document_diagram_drag_uses_scroll_aware_kuc_surface_with_root_offset()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
-    let mut scene = sample_diagram_controls_scene()?;
-    let base_hit = pointer_for_first_diagram_body(&scene)?;
-    let root_offset = base_hit.scroll_y.round().max(1.0) as u32;
-    scene.tree = scene.tree.with_scroll_area_offset_y(root_offset);
-    let hit = pointer_for_first_visible_diagram_body(&scene, root_offset as f32)?;
-
-    storybook.scene = Some(scene);
-    storybook.scroll_y = root_offset as f32;
-    let start = (hit.pointer.x, hit.pointer.y);
+    let (mut storybook, start) = rooted_document_diagram_drag_storybook()?;
     assert!(storybook.update_document_diagram_drag(
         true,
         Some(start),
@@ -132,4 +114,37 @@ fn storybook_window_document_diagram_drag_uses_scroll_aware_kuc_surface_with_roo
     assert_eq!(14.0, dragged.pan.y);
     assert!(!dragged.fullscreen_open);
     Ok(())
+}
+
+fn opened_fullscreen_diagram() -> Result<StorybookWindow, Box<dyn std::error::Error>> {
+    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
+    storybook.scene = Some(scene);
+    storybook.scroll_y = hit.scroll_y;
+    assert!(storybook.apply_canvas_click(hit.pointer, WINDOW_WIDTH, WINDOW_HEIGHT)?);
+    storybook.update_scene_for_refresh(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    Ok(storybook)
+}
+
+fn document_diagram_drag_storybook() -> Result<DiagramDragSetup, Box<dyn std::error::Error>> {
+    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = pointer_for_first_diagram_body(&scene)?;
+    storybook.scene = Some(scene);
+    storybook.scroll_y = hit.scroll_y;
+    Ok((storybook, (hit.pointer.x, hit.pointer.y)))
+}
+
+fn rooted_document_diagram_drag_storybook() -> Result<DiagramDragSetup, Box<dyn std::error::Error>>
+{
+    let mut storybook = storybook_with_label("katana/sample_diagrams.md")?;
+    let mut scene = MouseFixture::sample_diagram_controls_scene()?;
+    let base_hit = pointer_for_first_diagram_body(&scene)?;
+    let root_offset = base_hit.scroll_y.round().max(1.0) as u32;
+    scene.tree = scene.tree.with_scroll_area_offset_y(root_offset);
+    let hit = pointer_for_first_visible_diagram_body(&scene, root_offset as f32)?;
+    storybook.scene = Some(scene);
+    storybook.scroll_y = root_offset as f32;
+    Ok((storybook, (hit.pointer.x, hit.pointer.y)))
 }

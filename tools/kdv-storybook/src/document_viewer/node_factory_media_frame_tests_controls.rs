@@ -83,21 +83,16 @@ fn fullscreen_diagram_controls_pass_viewport_height_to_centered_image_surface() 
         return;
     };
 
-    assert_eq!(
-        UiDimension::Px(640),
-        framed.props().common.width,
-        "fullscreen media frame must use the full viewer width so controls and backdrop share the same KatanA fullscreen rect"
-    );
-    assert_eq!(
-        UiDimension::Px(600),
-        framed.props().common.height,
-        "fullscreen media frame must use the viewport height so controls and body share one KatanA fullscreen rect"
-    );
-    assert_eq!(
-        UiDimension::Px(600),
-        image.props().common.height,
-        "fullscreen diagram image must be centered inside the same viewport-height media frame"
-    );
+    assert_fullscreen_dimensions(&framed, image);
+}
+
+fn assert_fullscreen_dimensions(
+    framed: &katana_ui_core::render_model::UiNode,
+    image: &katana_ui_core::render_model::UiNode,
+) {
+    assert_eq!(UiDimension::Px(640), framed.props().common.width);
+    assert_eq!(UiDimension::Px(600), framed.props().common.height);
+    assert_eq!(UiDimension::Px(600), image.props().common.height);
 }
 
 #[test]

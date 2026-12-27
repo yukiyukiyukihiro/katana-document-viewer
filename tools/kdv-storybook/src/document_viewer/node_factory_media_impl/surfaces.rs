@@ -75,12 +75,7 @@ impl<'a> KucNodeFactory<'a> {
                     .display_size_exact(display_width, display_height)
                     .fit(UiImageSurfaceFit::Contain)
                     .accessibility_label(label);
-                if self.interaction.selection_enabled
-                    && let Some(text) =
-                        artifact.and_then(ViewerArtifactSearchResolver::artifact_text)
-                {
-                    image = image.selection_text(text);
-                }
+                image = self.apply_image_selection(image, artifact);
                 let media_node: UiNode = self.image_surface_transform(node, image).into();
                 self.export_surface_media_node(media_node)
             }
@@ -92,6 +87,19 @@ impl<'a> KucNodeFactory<'a> {
                 self.media_error_node()
             }
         }
+    }
+
+    fn apply_image_selection(
+        &self,
+        image: ImageSurface,
+        artifact: Option<&Artifact>,
+    ) -> ImageSurface {
+        if self.interaction.selection_enabled
+            && let Some(text) = artifact.and_then(ViewerArtifactSearchResolver::artifact_text)
+        {
+            return image.selection_text(text);
+        }
+        image
     }
 
     pub(super) fn image_surface_transform(

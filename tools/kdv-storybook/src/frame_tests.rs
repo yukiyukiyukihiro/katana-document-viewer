@@ -10,6 +10,10 @@ use katana_document_viewer::{ViewerInteractionConfig, ViewerViewport};
 use katana_ui_core::render_model::{UiNode, UiNodeKind};
 use std::path::PathBuf;
 
+const FRAME_GUTTER: usize = 96;
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 const FRAME_WIDTH: usize = 1280;
 const FRAME_HEIGHT: usize = 12000;
 const PREVIEW_WIDTH: f32 = 900.0;
@@ -32,12 +36,17 @@ impl FrameFeatureTestSupport {
             ViewerInteractionConfig::default(),
         )?;
         let height = Self::frame_height(&scene);
-        let canvas = StorybookFrameRenderer::render(FrameRenderRequest {
+        let canvas = Self::render_scene(&fixture, &scene, height);
+        Ok(RenderedFixture { canvas, scene })
+    }
+
+    fn render_scene(fixture: &StorybookFixture, scene: &PreviewScene, height: usize) -> Canvas {
+        StorybookFrameRenderer::render(FrameRenderRequest {
             width: FRAME_WIDTH,
             height,
-            fixtures: &[fixture],
+            fixtures: std::slice::from_ref(fixture),
             selected_index: 0,
-            scene: Some(&scene),
+            scene: Some(scene),
             scroll_y: 0.0,
             sidebar_scroll: Default::default(),
             file_tree_state: Default::default(),
@@ -50,8 +59,7 @@ impl FrameFeatureTestSupport {
             hovered_node_id: None,
             hovered_action_node_id: None,
             animation_phase: 0,
-        });
-        Ok(RenderedFixture { canvas, scene })
+        })
     }
 
     fn preview_content_pixel_count(canvas: &Canvas) -> usize {
@@ -69,7 +77,7 @@ impl FrameFeatureTestSupport {
         scene
             .surface
             .as_ref()
-            .map(|surface| surface.height as usize + crate::layout::HEADER_HEIGHT + 96)
+            .map(|surface| surface.height as usize + crate::layout::HEADER_HEIGHT + FRAME_GUTTER)
             .unwrap_or(FRAME_HEIGHT)
             .max(FRAME_HEIGHT)
     }
@@ -100,43 +108,37 @@ impl FrameFeatureTestSupport {
         footnote_background_color: u32,
     ) -> Vec<FrameFeaturePixelCase> {
         vec![
-            FrameFeaturePixelCase {
-                fixture: "katana/sample_basic.md",
-                required_colors: vec![
+            Self::feature_case(
+                "katana/sample_basic.md",
+                vec![
                     border_color,
                     table_row_color,
                     alert_warning_color,
                     quote_background_color,
                     footnote_background_color,
                 ],
-                minimum_preview_pixels: 1024,
-                minimum_image_surfaces: 0,
-            },
-            FrameFeaturePixelCase {
-                fixture: "direct/html-alignment.html",
-                required_colors: vec![table_row_color],
-                minimum_preview_pixels: 256,
-                minimum_image_surfaces: 0,
-            },
-            FrameFeaturePixelCase {
-                fixture: "katana/sample_diagrams.md",
-                required_colors: vec![],
-                minimum_preview_pixels: 1024,
-                minimum_image_surfaces: 3,
-            },
-            FrameFeaturePixelCase {
-                fixture: "direct/sample.md",
-                required_colors: vec![],
-                minimum_preview_pixels: 512,
-                minimum_image_surfaces: 1,
-            },
-            FrameFeaturePixelCase {
-                fixture: "direct/kdv-icon.png",
-                required_colors: vec![],
-                minimum_preview_pixels: 256,
-                minimum_image_surfaces: 1,
-            },
+                1024,
+                0,
+            ),
+            Self::feature_case("direct/html-alignment.html", vec![table_row_color], 256, 0),
+            Self::feature_case("katana/sample_diagrams.md", vec![], 1024, 3),
+            Self::feature_case("direct/sample.md", vec![], 512, 1),
+            Self::feature_case("direct/kdv-icon.png", vec![], 256, 1),
         ]
+    }
+
+    fn feature_case(
+        fixture: &'static str,
+        required_colors: Vec<u32>,
+        minimum_preview_pixels: usize,
+        minimum_image_surfaces: usize,
+    ) -> FrameFeaturePixelCase {
+        FrameFeaturePixelCase {
+            fixture,
+            required_colors,
+            minimum_preview_pixels,
+            minimum_image_surfaces,
+        }
     }
 
     fn dark_theme_rgb(name: &str) -> Result<u32, Box<dyn std::error::Error>> {
@@ -144,7 +146,7 @@ impl FrameFeatureTestSupport {
         let rgba = theme
             .color(name)
             .ok_or_else(|| format!("missing KUC theme color token: {name}"))?;
-        Ok(((rgba[0] as u32) << 16) | ((rgba[1] as u32) << 8) | rgba[2] as u32)
+        Ok(((rgba[0] as u32) << RED_SHIFT) | ((rgba[1] as u32) << GREEN_SHIFT) | rgba[2] as u32)
     }
 
     fn fixture(path: &str) -> StorybookFixture {

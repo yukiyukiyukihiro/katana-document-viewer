@@ -1,12 +1,18 @@
 use super::PreviewCrop;
 
+const RIGHT_EDGE_WIDTH: usize = 16;
+const RGBA_BYTES: usize = 4;
+const SCROLLBAR_GREY: u8 = 142;
+
 pub(super) fn right_edge_scrollbar_pixels(crop: &PreviewCrop) -> usize {
-    let left = crop.width.saturating_sub(16);
+    let left = crop.width.saturating_sub(RIGHT_EDGE_WIDTH);
     let mut count = 0;
     for y in 0..crop.height {
         for x in left..crop.width {
-            let index = (y * crop.width + x) * 4;
-            if crop.rgba[index] == 142 && crop.rgba[index + 1] == 142 && crop.rgba[index + 2] == 142
+            let index = (y * crop.width + x) * RGBA_BYTES;
+            if crop.rgba[index] == SCROLLBAR_GREY
+                && crop.rgba[index + 1] == SCROLLBAR_GREY
+                && crop.rgba[index + 2] == SCROLLBAR_GREY
             {
                 count += 1;
             }

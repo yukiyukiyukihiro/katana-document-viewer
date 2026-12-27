@@ -5,15 +5,30 @@ fn storybook_window_settings_section_header_hover_and_click_use_kuc_action_targe
 -> Result<(), Box<dyn std::error::Error>> {
     let mut storybook = storybook_with_catalog()?;
     storybook.update_scene(WINDOW_WIDTH, WINDOW_HEIGHT)?;
-    assert!(!storybook.settings_state.is_collapsed("display"));
+    assert_display_section_target(&storybook)?;
+    let (x, y) = settings_section_point(&storybook, "display")?;
+    let hovered = assert_display_section_hover(&mut storybook, x, y);
+    assert_display_section_collapses(&mut storybook, x, y, &hovered)?;
+    Ok(())
+}
 
-    let target = settings_section_target(&storybook, "display")?;
+fn assert_display_section_target(
+    storybook: &super::super::super::StorybookWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert!(!storybook.settings_state.is_collapsed("display"));
+    let target = settings_section_target(storybook, "display")?;
     let Some(SettingsListAction::ToggleSection { section_id }) = target.action.as_ref() else {
         return Err(std::io::Error::other("expected display section toggle action").into());
     };
     assert_eq!("display", section_id);
-    let (x, y) = settings_section_point(&storybook, "display")?;
+    Ok(())
+}
 
+fn assert_display_section_hover(
+    storybook: &mut super::super::super::StorybookWindow,
+    x: f32,
+    y: f32,
+) -> crate::canvas::Canvas {
     let normal = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
     assert!(storybook.update_sidebar_settings_hover_for_canvas_point(
         x,
@@ -27,15 +42,19 @@ fn storybook_window_settings_section_header_hover_and_click_use_kuc_action_targe
     );
     assert_eq!(
         UiCursor::Pointer,
-        storybook.cursor_for_canvas_point(x, y, WINDOW_WIDTH, WINDOW_HEIGHT),
-        "rendered KUC settings section header must expose pointer cursor"
+        storybook.cursor_for_canvas_point(x, y, WINDOW_WIDTH, WINDOW_HEIGHT)
     );
     let hovered = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert!(
-        pixel_diff_count(&normal, &hovered) > 0,
-        "settings section header hover must change rendered sidebar pixels"
-    );
+    assert!(pixel_diff_count(&normal, &hovered) > 0);
+    hovered
+}
 
+fn assert_display_section_collapses(
+    storybook: &mut super::super::super::StorybookWindow,
+    x: f32,
+    y: f32,
+    hovered: &crate::canvas::Canvas,
+) -> Result<(), Box<dyn std::error::Error>> {
     assert!(storybook.apply_canvas_click(
         StorybookPointer::new(x, y, StorybookMouseButton::Left),
         WINDOW_WIDTH,
@@ -44,12 +63,8 @@ fn storybook_window_settings_section_header_hover_and_click_use_kuc_action_targe
     assert!(storybook.settings_state.is_collapsed("display"));
     assert_eq!("toggle-settings-section", storybook.last_command_label);
     let collapsed = storybook.render_canvas(WINDOW_WIDTH, WINDOW_HEIGHT);
-    assert!(
-        pixel_diff_count(&hovered, &collapsed) > 0,
-        "settings section click must collapse visible fields"
-    );
-
-    let (open_x, open_y) = settings_section_point(&storybook, "display")?;
+    assert!(pixel_diff_count(hovered, &collapsed) > 0);
+    let (open_x, open_y) = settings_section_point(storybook, "display")?;
     assert_eq!(
         UiCursor::Pointer,
         storybook.cursor_for_canvas_point(open_x, open_y, WINDOW_WIDTH, WINDOW_HEIGHT),

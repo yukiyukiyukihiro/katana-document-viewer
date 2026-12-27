@@ -1,5 +1,6 @@
 use crate::canvas::{Canvas, SurfaceArea};
-use crate::frame_ui_surface::render_ui_tree_with_theme;
+use crate::frame_ui_surface::FrameUiSurface;
+
 use crate::preview::PreviewScene;
 use katana_document_viewer::{ViewerRect, ViewerTarget};
 use katana_ui_core::layout::Column;
@@ -27,7 +28,7 @@ impl StorybookFrameHover {
             height: area.height,
             scroll_y: 0.0,
         };
-        render_ui_tree_with_theme(canvas, &node, surface, &scene.theme);
+        FrameUiSurface::render_ui_tree_with_theme(canvas, &node, surface, &scene.theme);
     }
 
     fn target<'a>(

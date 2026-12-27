@@ -1,10 +1,14 @@
 use super::*;
+use crate::mouse::mouse_test_support::MouseFixture;
+
+const CONTROL_COUNT: usize = 9;
+const MIN_CONTROL_WIDTH: usize = 80;
 
 #[test]
 fn mouse_left_click_on_image_control_returns_image_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = direct_image_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "open")?;
+    let scene = MouseFixture::direct_image_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "open")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -26,8 +30,8 @@ fn mouse_left_click_on_image_control_returns_image_command()
 #[test]
 fn mouse_left_click_on_diagram_control_returns_diagram_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_diagram_controls_scene()?;
-    let hit = pointer_for_media_action(&scene, "fullscreen")?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
+    let hit = MouseFixture::pointer_for_media_action(&scene, "fullscreen")?;
 
     let command = StorybookMouse::command_for_click(
         &scene,
@@ -48,10 +52,10 @@ fn mouse_left_click_on_diagram_control_returns_diagram_command()
 #[test]
 fn mouse_left_click_on_every_diagram_control_returns_command()
 -> Result<(), Box<dyn std::error::Error>> {
-    let scene = sample_diagram_controls_scene()?;
+    let scene = MouseFixture::sample_diagram_controls_scene()?;
 
     for action in diagram_control_actions() {
-        let hit = pointer_for_media_action(&scene, action)?;
+        let hit = MouseFixture::pointer_for_media_action(&scene, action)?;
         let command = StorybookMouse::command_for_click(
             &scene,
             hit.scroll_y,
@@ -88,7 +92,7 @@ fn mouse_left_click_on_slideshow_next_control_returns_slideshow_command()
     Ok(())
 }
 
-pub(super) fn diagram_control_actions() -> [&'static str; 9] {
+pub(super) fn diagram_control_actions() -> [&'static str; CONTROL_COUNT] {
     [
         "fullscreen",
         "pan-up",
@@ -111,7 +115,7 @@ pub(super) fn task_row_body_hit(
     StorybookHostActionHits::hits(scene, WINDOW_WIDTH)
         .into_iter()
         .find(|hit| {
-            hit.rect.width >= 80
+            hit.rect.width >= MIN_CONTROL_WIDTH
                 && hit
                     .action
                     .task_control_action_from_root(scene.tree.root())

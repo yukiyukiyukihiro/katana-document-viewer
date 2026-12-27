@@ -1,5 +1,9 @@
 use super::*;
 
+const DEFAULT_TARGET_LINE: usize = 7;
+const TARGET_SIZE: f32 = 24.0;
+const DEFAULT_COLUMN: usize = 3;
+
 pub(super) fn contains_input_value(node: &UiNode, value: &str) -> bool {
     if node.kind() == UiNodeKind::Input && node.props().interaction.value == value {
         return true;
@@ -39,7 +43,7 @@ pub(super) fn fixture(label: &str) -> StorybookFixture {
 }
 
 pub(super) fn target(state_id: &str, source_text: &str) -> ViewerTarget {
-    target_at(state_id, source_text, 7, "list-node")
+    target_at(state_id, source_text, DEFAULT_TARGET_LINE, "list-node")
 }
 
 pub(super) fn target_at(
@@ -55,8 +59,8 @@ pub(super) fn target_at(
         rect: ViewerRect {
             x: 0.0,
             y: 0.0,
-            width: 24.0,
-            height: 24.0,
+            width: TARGET_SIZE,
+            height: TARGET_SIZE,
         },
     }
 }
@@ -68,10 +72,13 @@ pub(super) fn source_span_at(text: &str, line: usize) -> SourceSpan {
             end: text.len(),
         },
         line_column_range: LineColumnRange {
-            start: LineColumn { line, column: 3 },
+            start: LineColumn {
+                line,
+                column: DEFAULT_COLUMN,
+            },
             end: LineColumn {
                 line,
-                column: text.len() + 3,
+                column: text.len() + DEFAULT_COLUMN,
             },
         },
         raw: RawSnippet {

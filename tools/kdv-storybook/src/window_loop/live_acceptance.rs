@@ -2,9 +2,12 @@ use super::{
     Canvas, KUC_DARK_ACCENT, SIDEBAR_CONTENT_INSET, SettingsListAction, SettingsValue,
     SidebarHitResult, StorybookError, StorybookMouseButton, StorybookPointer,
     StorybookSettingsField, StorybookSidebar, StorybookSidebarRequest, StorybookWindow,
-    SurfaceArea, interactive_window_size, render_ui_tree_for_theme_flag, sidebar_content_height,
-    sidebar_content_width, sidebar_content_x,
+    SurfaceArea, interactive_window_size,
 };
+use crate::frame_ui_surface::FrameUiSurface;
+use crate::layout::FrameLayout;
+
+const SIDEBAR_SCAN_DIVISOR: usize = 3;
 
 impl StorybookWindow {
     pub fn print_live_dark_toggle_point(mut self) -> Result<(), StorybookError> {
@@ -27,21 +30,12 @@ impl StorybookWindow {
         self.dark = true;
         self.update_frame_size(width, height);
         self.update_scene_loaded(width, height)?;
-        let dark = self.render_canvas_scaled(width, height, ACCEPTANCE_SCALE);
-        crate::window::window_clipboard_smoke::write_canvas_png(&dark_output, &dark)?;
+        self.write_acceptance_canvas(&dark_output, width, height, ACCEPTANCE_SCALE)?;
 
-        let (x, y) = self.live_dark_toggle_point_for_acceptance(width, height)?;
-        let pointer = StorybookPointer::new(x, y, StorybookMouseButton::Left);
-        if !self.apply_canvas_click(pointer, width, height)? {
-            return Err("live acceptance headless click did not dispatch".into());
-        }
-        if self.dark {
-            return Err("live acceptance headless click did not switch dark off".into());
-        }
+        let (x, y) = self.click_dark_toggle(width, height)?;
 
         self.update_scene_loaded(width, height)?;
-        let light = self.render_canvas_scaled(width, height, ACCEPTANCE_SCALE);
-        crate::window::window_clipboard_smoke::write_canvas_png(&light_output, &light)?;
+        self.write_acceptance_canvas(&light_output, width, height, ACCEPTANCE_SCALE)?;
 
         println!(
             "storybook live acceptance headless artifact ready width={width} height={height} scale={ACCEPTANCE_SCALE:.1} dark={} light={}",
@@ -52,6 +46,35 @@ impl StorybookWindow {
             "storybook live acceptance clicked dark toggle at x={x:.1} y={y:.1} source=headless-kuc-action"
         );
         Ok(())
+    }
+
+    fn click_dark_toggle(
+        &mut self,
+        width: usize,
+        height: usize,
+    ) -> Result<(f32, f32), StorybookError> {
+        let (x, y) = self.live_dark_toggle_point_for_acceptance(width, height)?;
+        let pointer = StorybookPointer::new(x, y, StorybookMouseButton::Left);
+        if !self.apply_canvas_click(pointer, width, height)? {
+            return Err("live acceptance headless click did not dispatch".into());
+        }
+        if self.dark {
+            return Err("live acceptance headless click did not switch dark off".into());
+        }
+        Ok((x, y))
+    }
+
+    fn write_acceptance_canvas(
+        &mut self,
+        output: &std::path::Path,
+        width: usize,
+        height: usize,
+        scale: f32,
+    ) -> Result<(), StorybookError> {
+        let canvas = self.render_canvas_scaled(width, height, scale);
+        Ok(crate::window::window_clipboard_smoke::write_canvas_png(
+            output, &canvas,
+        )?)
     }
 
     pub(crate) fn live_dark_toggle_point_for_acceptance(
@@ -75,8 +98,8 @@ impl StorybookWindow {
     }
 
     fn render_sidebar_canvas_for_live_acceptance(&self, width: usize, height: usize) -> Canvas {
-        let content_width = sidebar_content_width();
-        let content_height = sidebar_content_height(height);
+        let content_width = FrameLayout::sidebar_content_width();
+        let content_height = FrameLayout::sidebar_content_height(height);
         let tree = StorybookSidebar::render(StorybookSidebarRequest {
             fixtures: &self.catalog.fixtures,
             selected_index: self.selected_index,
@@ -93,54 +116,73 @@ impl StorybookWindow {
             scroll: self.sidebar_scroll,
         });
         let mut canvas = Canvas::new(content_width, content_height, 0);
-        render_ui_tree_for_theme_flag(
+        render_sidebar_tree(
             &mut canvas,
             tree.root(),
-            SurfaceArea {
-                x: 0,
-                y: 0,
-                width: content_width,
-                height: content_height,
-                scroll_y: 0.0,
-            },
+            content_width,
+            content_height,
             self.dark,
         );
         canvas
     }
 }
+
+fn render_sidebar_tree(
+    canvas: &mut Canvas,
+    tree: &katana_ui_core::render_model::UiNode,
+    width: usize,
+    height: usize,
+    dark: bool,
+) {
+    FrameUiSurface::render_ui_tree_for_theme_flag(
+        canvas,
+        tree,
+        SurfaceArea {
+            x: 0,
+            y: 0,
+            width,
+            height,
+            scroll_y: 0.0,
+        },
+        dark,
+    );
+}
 fn dark_toggle_track_center_from_sidebar_canvas(
     canvas: &Canvas,
 ) -> Result<(f32, f32), StorybookError> {
-    let min_y = canvas.height() / 3;
+    let (min_x, min_track_y, max_x, max_track_y) = dark_toggle_accent_bounds(canvas)?;
+    let scale = canvas.scale_factor();
+    let local_x = ((min_x + max_x) as f32 + 1.0) / (2.0 * scale);
+    let local_y = ((min_track_y + max_track_y) as f32 + 1.0) / (2.0 * scale);
+    Ok((
+        FrameLayout::sidebar_content_x() as f32 + local_x,
+        SIDEBAR_CONTENT_INSET as f32 + local_y,
+    ))
+}
+
+fn dark_toggle_accent_bounds(
+    canvas: &Canvas,
+) -> Result<(usize, usize, usize, usize), StorybookError> {
+    let min_y = canvas.height() / SIDEBAR_SCAN_DIVISOR;
+    let mut bounds = (usize::MAX, usize::MAX, 0, 0);
     let mut found = false;
-    let mut min_x = usize::MAX;
-    let mut min_track_y = usize::MAX;
-    let mut max_x = 0usize;
-    let mut max_track_y = 0usize;
     for y in min_y..canvas.height() {
         let mut row_has_accent = false;
         for x in 0..canvas.width() {
             if canvas.pixels()[y * canvas.width() + x] == KUC_DARK_ACCENT {
                 found = true;
                 row_has_accent = true;
-                min_x = min_x.min(x);
-                max_x = max_x.max(x);
-                min_track_y = min_track_y.min(y);
-                max_track_y = max_track_y.max(y);
+                bounds.0 = bounds.0.min(x);
+                bounds.2 = bounds.2.max(x);
+                bounds.1 = bounds.1.min(y);
+                bounds.3 = bounds.3.max(y);
             }
         }
-        if found && !row_has_accent && y.saturating_sub(max_track_y) > 2 {
+        if found && !row_has_accent && y.saturating_sub(bounds.3) > 2 {
             break;
         }
     }
-    if !found {
-        return Err("live dark toggle track was not found in rendered KUC sidebar".into());
-    }
-    let scale = canvas.scale_factor();
-    let local_x = ((min_x + max_x) as f32 + 1.0) / (2.0 * scale);
-    let local_y = ((min_track_y + max_track_y) as f32 + 1.0) / (2.0 * scale);
-    Ok((
-        sidebar_content_x() as f32 + local_x,
-        SIDEBAR_CONTENT_INSET as f32 + local_y,
-    ))
+    found
+        .then_some(bounds)
+        .ok_or_else(|| "live dark toggle track was not found in rendered KUC sidebar".into())
 }

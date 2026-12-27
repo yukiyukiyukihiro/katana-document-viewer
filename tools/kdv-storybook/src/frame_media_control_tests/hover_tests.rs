@@ -1,9 +1,14 @@
 use super::support::{MediaControlFrameSupport, color, frame_rect_for_hit};
 use crate::KucDiagramControlResolver;
 use crate::canvas::Canvas;
-use crate::layout::preview_content_width;
+use crate::layout::FrameLayout;
+
 use crate::preview_theme_bridge::KucThemeBridge;
 use katana_ui_core_storybook::UiTreeRenderArea;
+
+#[path = "hover_internal_support.rs"]
+mod internal_support;
+use internal_support::{assert_internal_control_commands, assert_internal_hover_borders};
 
 #[test]
 fn every_diagram_control_hover_draws_kuc_preset_border() -> Result<(), Box<dyn std::error::Error>> {
@@ -57,45 +62,16 @@ fn assert_every_internal_control_hover(dark: bool) -> Result<(), Box<dyn std::er
     let normal_count = color_count(&normal, hover_border);
     let hits = internal_diagram_control_hits(&scene);
 
-    assert_eq!(
-        [
-            "pan-up",
-            "zoom-in",
-            "pan-left",
-            "reset-view",
-            "pan-right",
-            "trackpad-help",
-            "pan-down",
-            "zoom-out"
-        ],
-        hits.iter()
-            .map(|hit| hit.command.as_str())
-            .collect::<Vec<_>>()
-            .as_slice(),
-        "diagram internal controls must keep the full KatanA control set"
-    );
-
-    for action_hit in hits {
-        let hovered = MediaControlFrameSupport::render_scene_with_action_hover_and_sidebar(
-            &scene,
-            dark,
-            Some(&action_hit.node_id),
-            &sidebar,
-        );
-        assert_hover_border_within_hit(
-            &normal,
-            &hovered,
-            (
-                super::support::FRAME_PREVIEW_LEFT + action_hit.host_x,
-                super::support::FRAME_PREVIEW_TOP + action_hit.host_y,
-                super::support::FRAME_PREVIEW_LEFT + action_hit.host_x + action_hit.host_width,
-                super::support::FRAME_PREVIEW_TOP + action_hit.host_y + action_hit.host_height,
-            ),
-            hover_border,
-            normal_count,
-            action_hit.command.as_str(),
-        )?;
-    }
+    assert_internal_control_commands(&hits);
+    assert_internal_hover_borders(
+        &scene,
+        dark,
+        &sidebar,
+        &normal,
+        hover_border,
+        normal_count,
+        hits,
+    )?;
     Ok(())
 }
 
@@ -160,7 +136,7 @@ fn internal_diagram_control_hits(scene: &crate::preview::PreviewScene) -> Vec<In
         UiTreeRenderArea {
             x: 0,
             y: 0,
-            width: preview_content_width(super::support::FRAME_WIDTH),
+            width: FrameLayout::preview_content_width(super::support::FRAME_WIDTH),
             height: scene.content_height.ceil().max(1.0) as usize,
             scroll_y: 0.0,
         },

@@ -2,7 +2,8 @@ use super::{FRAME_HEIGHT, FRAME_WIDTH, PREVIEW_HEIGHT};
 use crate::canvas::Canvas;
 use crate::catalog::StorybookFixture;
 use crate::frame::{FrameRenderRequest, StorybookFrameRenderer};
-use crate::layout::preview_content_width;
+use crate::layout::FrameLayout;
+
 use crate::preview::{PreviewBuilder, PreviewScene};
 use crate::preview_theme_bridge::KucThemeBridge;
 use crate::sidebar_settings_state::StorybookSettingsState;
@@ -11,11 +12,13 @@ use katana_ui_core::render_model::UiNode;
 use katana_ui_core_storybook::{UiTreeNodeHit, UiTreeRenderArea};
 use std::{collections::BTreeSet, io, path::PathBuf};
 
+const HIT_SCROLL_MARGIN: usize = 120;
+
 pub(super) fn build_scene(path: &str) -> Result<PreviewScene, Box<dyn std::error::Error>> {
     PreviewBuilder::default().build(
         &fixture(path),
         ViewerViewport {
-            width: preview_content_width(FRAME_WIDTH) as f32,
+            width: FrameLayout::preview_content_width(FRAME_WIDTH) as f32,
             height: PREVIEW_HEIGHT,
         },
         true,
@@ -59,7 +62,7 @@ pub(super) fn visible_node_hit_containing_with_index(
     let node_ids = text_node_ids_containing(scene.tree.root(), needle);
     let document_hits = hit_index.document_node_hits_for_ids(&node_ids);
     if let Some(hit) = document_hits.iter().max_by_key(|hit| hit.rect.area()) {
-        let refined_scroll_y = hit.rect.y.saturating_sub(120) as f32;
+        let refined_scroll_y = hit.rect.y.saturating_sub(HIT_SCROLL_MARGIN) as f32;
         if let Some(refined_hit) = viewport_node_hit_containing(scene, &node_ids, refined_scroll_y)
         {
             return Ok((refined_hit, refined_scroll_y));
@@ -87,7 +90,7 @@ impl HoverHitIndex {
                 UiTreeRenderArea {
                     x: 0,
                     y: 0,
-                    width: preview_content_width(FRAME_WIDTH),
+                    width: FrameLayout::preview_content_width(FRAME_WIDTH),
                     height: scene.content_height.ceil().max(1.0) as usize,
                     scroll_y: 0.0,
                 },
@@ -150,7 +153,7 @@ fn viewport_node_hit_containing(
         UiTreeRenderArea {
             x: 0,
             y: 0,
-            width: preview_content_width(FRAME_WIDTH),
+            width: FrameLayout::preview_content_width(FRAME_WIDTH),
             height: PREVIEW_HEIGHT as usize,
             scroll_y,
         },

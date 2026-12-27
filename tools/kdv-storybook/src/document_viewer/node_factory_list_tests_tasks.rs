@@ -3,12 +3,15 @@ use super::support::{assert_margin_left_px, assert_no_kdv_list_class, viewer_nod
 use crate::test_assert::KucTestExpect;
 use katana_document_viewer::ViewerTaskState;
 use katana_ui_core::render_model::{
-    UI_TASK_SET_STATE_ACTION_ID, UI_TASK_TOGGLE_ACTION_ID, UiDimension, UiHostActionPayload,
-    UiHostActionPlan, UiNodeKind,
+    UI_TASK_TOGGLE_ACTION_ID, UiDimension, UiHostActionPlan, UiNodeKind,
 };
 use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::{UiTreeRenderArea, UiTreeSurfaceHost};
 use std::collections::BTreeMap;
+
+#[path = "node_factory_list_tests_task_action.rs"]
+mod task_action;
+use task_action::assert_task_done_action;
 
 #[test]
 fn list_node_preserves_katana_task_states_and_context_menu() {
@@ -49,35 +52,7 @@ fn list_task_context_menu_items_carry_typed_requested_state_actions() {
     let factory = KucNodeFactory::new(&[], 120);
     let node = viewer_node("[/] doing");
     let ui_node = factory.viewer_node(&node);
-    let checkbox = &ui_node.children()[0].children()[0];
-    let done = checkbox
-        .props()
-        .context_menu
-        .items
-        .iter()
-        .find(|item| item.label == "完了")
-        .kuc_expect("done context menu item");
-    let action = done
-        .host_action
-        .as_ref()
-        .kuc_expect("context menu item must carry typed action");
-    assert_eq!(UI_TASK_SET_STATE_ACTION_ID, action.action_id);
-    assert!(action.payload.is_empty());
-    let UiHostActionPayload::TaskControlState(payload) = &action.typed_payload else {
-        assert!(
-            matches!(
-                action.typed_payload,
-                UiHostActionPayload::TaskControlState(_)
-            ),
-            "expected typed task state payload: {:?}",
-            action.typed_payload
-        );
-        return;
-    };
-    assert_eq!("list", payload.node_id);
-    assert_eq!(0, payload.row_index);
-    assert_eq!("ui-task-state:list:0", payload.state_id);
-    assert_eq!("[x]", payload.marker);
+    assert_task_done_action(&ui_node);
 }
 
 #[test]

@@ -1,11 +1,8 @@
 use super::{SidebarHit, SidebarHitRequest, SidebarHitResult};
 use crate::canvas::{Canvas, SurfaceArea};
 use crate::catalog::StorybookFixture;
-use crate::frame_ui_surface::render_ui_tree_for_theme_flag;
-use crate::layout::{
-    SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH, sidebar_content_height, sidebar_content_width,
-    sidebar_content_x,
-};
+
+use crate::layout::{SIDEBAR_CONTENT_INSET, SIDEBAR_WIDTH};
 use crate::sidebar::{StorybookSidebar, StorybookSidebarRequest, StorybookSidebarScroll};
 use crate::sidebar_test_support::{
     StorybookFileTreeItemPointRequest, StorybookSettingsFieldHitRequest,
@@ -20,6 +17,8 @@ use katana_ui_core::theme::ThemeSnapshot;
 use katana_ui_core_storybook::UiTreeStorybookHost;
 use std::collections::HashSet;
 use std::path::PathBuf;
+
+const WINDOW_WIDTH: usize = 1000;
 
 const DARK_ACCENT: u32 = 0x569cd6;
 const DARK_SELECTION: u32 = 0x264f78;
@@ -55,7 +54,7 @@ fn file_tree_item_canvas_point_with_scroll(
             selected_index: 0,
             state: &FileTreeState::default(),
             item_id,
-            height: sidebar_content_height(height),
+            height: crate::layout::FrameLayout::sidebar_content_height(height),
             scroll,
         })
     else {
@@ -111,7 +110,7 @@ fn request_with_scroll<'a>(
         settings_state: Default::default(),
         file_tree_state: Default::default(),
         scroll,
-        width: 1000,
+        width: WINDOW_WIDTH,
         height,
     }
 }

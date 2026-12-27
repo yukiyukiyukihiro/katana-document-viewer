@@ -1,5 +1,7 @@
 use super::*;
 
+const FALLBACK_WIDTH: usize = 800;
+
 pub(super) fn count_role(node: &UiNode, role: &str) -> usize {
     usize::from(node.props().text.role == role)
         + node
@@ -67,7 +69,7 @@ pub(super) fn surface_width(scene: &super::super::PreviewScene) -> usize {
     scene
         .surface
         .as_ref()
-        .map_or(800, |surface| surface.width.max(1) as usize)
+        .map_or(FALLBACK_WIDTH, |surface| surface.width.max(1) as usize)
 }
 
 pub(super) fn count_indented_list_nodes(node: &UiNode) -> usize {

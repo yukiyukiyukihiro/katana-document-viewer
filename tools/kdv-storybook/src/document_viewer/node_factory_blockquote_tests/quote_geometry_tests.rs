@@ -29,6 +29,11 @@ pub(super) fn assert_quoted_code_node(node: &UiNode) {
 }
 
 pub(super) fn assert_blockquote_styles(children: &[UiNode]) {
+    assert_blockquote_margins(children);
+    assert_blockquote_surface(children);
+}
+
+fn assert_blockquote_margins(children: &[UiNode]) {
     assert_margin_left_px(
         &children[OUTER_QUOTE_CHILD_INDEX],
         OUTER_QUOTE_MARGIN_LEFT_PX,
@@ -41,6 +46,9 @@ pub(super) fn assert_blockquote_styles(children: &[UiNode]) {
         &children[LIST_QUOTE_CHILD_INDEX],
         LIST_QUOTE_PADDING_LEFT_PX,
     );
+}
+
+fn assert_blockquote_surface(children: &[UiNode]) {
     assert_quote_background_theme_slot(children);
     assert_no_quote_style_classes(children);
     assert!(!has_style_class(

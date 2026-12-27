@@ -14,6 +14,8 @@ mod interaction_tests;
 mod media_control_tests;
 #[path = "frame_performance_tests.rs"]
 mod performance_tests;
+#[path = "frame_score_reference_platform.rs"]
+mod reference_platform;
 #[path = "frame_role_pixel_tests.rs"]
 mod role_pixel_tests;
 #[path = "frame_score_preview_crop_tests.rs"]
