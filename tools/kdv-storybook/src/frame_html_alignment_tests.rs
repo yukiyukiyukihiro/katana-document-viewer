@@ -49,7 +49,7 @@ impl HtmlAlignmentFrameSupport {
             ViewerInteractionConfig::default(),
         )?;
         let canvas = Self::render_scene(frame_width, &fixture, &scene);
-        Ok(RenderedHtmlFixture { canvas })
+        Ok(RenderedHtmlFixture { canvas, scene })
     }
 
     fn render_scene(
@@ -136,6 +136,7 @@ impl HtmlAlignmentBands {
 
 struct RenderedHtmlFixture {
     canvas: Canvas,
+    scene: PreviewScene,
 }
 
 #[path = "frame_html_alignment_tests/alignment_tests.rs"]
@@ -144,4 +145,4 @@ mod alignment;
 #[path = "frame_html_alignment_tests/link_bounds_tests.rs"]
 mod link_bounds;
 
-use link_bounds::{count_link_blue_pixels, link_blue_bounds};
+use link_bounds::count_link_blue_pixels;

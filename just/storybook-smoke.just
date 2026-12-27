@@ -147,6 +147,7 @@ storybook-acceptance-artifact:
     {{RTK_CMD}}{{CARGO}} run --release --locked -p kdv-storybook -- --window-hover-screenshot-smoke --window-smoke-fixture direct/html-margin-left.html --screenshot-output target/kdv-storybook-window-html-margin-smoke.png && test -s target/kdv-storybook-window-html-margin-smoke.png && test -s target/kdv-storybook-window-html-margin-smoke-hover.png
     {{RTK_CMD}}just storybook-window-footnote-screenshot-smoke
     {{RTK_CMD}}just storybook-window-table-screenshot-smoke
+    {{RTK_CMD}}bash scripts/release/verify-storybook-spacing.sh
     {{RTK_CMD}}just storybook-window-code-copy-screenshot-smoke
     {{RTK_CMD}}just storybook-window-selection-screenshot-smoke
     {{RTK_CMD}}just storybook-window-diagram-screenshot-smoke

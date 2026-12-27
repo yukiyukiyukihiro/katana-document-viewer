@@ -37,13 +37,7 @@ fn katana_language_link_underline_reaches_frame_pixels() -> Result<(), Box<dyn s
     let sample = HtmlAlignmentFrameSupport::render_fixture(WIDE_FRAME_WIDTH, "katana/sample.md")?;
     let bands = HtmlAlignmentFrameSupport::text_bands(&sample.canvas);
     let preview = PreviewBounds::for_frame(WIDE_FRAME_WIDTH, sample.canvas.height());
-    let link_band = bands
-        .iter()
-        .copied()
-        .find_map(|band| link_blue_bounds(&sample.canvas, band).map(|bounds| (band, bounds)))
-        .ok_or_else(|| format!("expected language link underline/text blue pixels: {bands:?}"))?;
-
-    let (band, blue) = link_band;
+    let (band, blue) = link_bounds::language_link(&sample, preview, &bands)?;
     assert!(
         band.is_centered(preview),
         "language selector row must stay centered in preview: band={band:?} preview={preview:?}"

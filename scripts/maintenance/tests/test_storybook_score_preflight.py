@@ -57,6 +57,15 @@ sys.exit(int(sys.argv[2]))
         self.assertIn("storybook_sample_diagrams_local_svg_metrics_match_katana_reference", grouped[0])
         self.assertIn("linux_origins::", grouped[0])
 
+    def test_spacing_is_checked_after_both_captures_before_reference_build(self):
+        dry = just("--dry-run", "storybook-acceptance-artifact")
+        steps = dry.stdout + dry.stderr
+        check = "bash scripts/release/verify-storybook-spacing.sh"
+        self.assertEqual(steps.count(check), 1)
+        for capture in ("hover", "table"):
+            self.assertLess(steps.index(f"just storybook-window-{capture}-screenshot-smoke"), steps.index(check))
+        self.assertLess(steps.index(check), steps.index("just storybook-reference-score-artifact"))
+
     def test_arm64_diagnoses_missing_and_conflicting_fonts(self):
         check = runpy.run_path(str(RUNNER))["check_arm64_fonts"]
         with tempfile.TemporaryDirectory() as directory:

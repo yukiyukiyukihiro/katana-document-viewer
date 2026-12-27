@@ -55,7 +55,7 @@ Error: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 
 前回の画像が混入する余地をなくすため、標準・狭幅・大型とも毎回空のディレクトリに撮影する。全5枚の存在、先頭と終端を確認してから、同じファイルシステムで1枚ずつ所定のパスへ移す。欠落・途中終了の場合は前回の組を置き換えず、今回の部分出力とハッシュを調査用に残す。公開先での更新判定と、元のアプリが失敗したときの終了値は維持した。
 
-変更後に3種類を1回ずつ実行すると、15枚すべてでファイルが入れ替わった。さらに同じ2種類の通常試験で、大型の各保存先に40回ずつ移動完了の通知があり、全200枚について寸法、更新時刻と SHA-256 を照合した。下記の40回の集計はこの変更後の試行を指す。途中の失敗を含めて無失敗という意味ではない。
+変更後に3種類を1回ずつ実行すると、15枚すべてでファイルが入れ替わった。さらに同じ2種類の通常試験で、大型の各保存先に40回ずつ移動完了の通知があり、全200枚について寸法、更新時刻と SHA-256 を照合した。本文と表の配置を調整した後にも改めて40回実行し、全200枚の寸法、更新時刻と SHA-256 を照合した。下記のハッシュはこの最後の試行のもの。途中の失敗を含めて無失敗という意味ではない。
 
 ### 繰り返しの条件
 
@@ -69,13 +69,14 @@ xvfb-run -a just storybook-window-sidebar-large-screenshot-smoke
 ### 公開候補の識別
 
 - Cargo.lock の SHA-256 は `adb6c095fd5b0d8ba11058a4418f3d67920a276add490be080c9a5635e7fe4be`。
-- 実行ファイルの SHA-256 は `4af852d563d3317cf6a8f33225bb40441e6bab358e1870b715c7aed4bd2d43ff`。
+- 実行ファイルの SHA-256 は `3e9f4aa8fa4e5ca402bfc3405c1ceea6951a6e5e09de00060e38b067dc09ad4e`。
+- Xvfb での反復時の入力一覧の SHA-256 は `19268f52f8286958c7d8bd927642a584da399a6355e1a4909f69e2a70d0ca8e9`。言語リンク検査のみを変更した後でも同じ実行ファイルであることを確認した。
 - 最後の画像は設定クリック時の画像の別名なので、内容は同じになる。
 
 | 大型の出力 | サイズ（バイト） | SHA-256 |
 | --- | ---: | --- |
-| `kdv-storybook-window-sidebar-large-smoke-file-hover.png` | 426815 | `ede111d242d74166a22903cc3e97dec77fcc36c9435734e3e365876c5144faeb` |
-| `kdv-storybook-window-sidebar-large-smoke-file-click.png` | 299342 | `13489fee6715b0179c9984c21707b51172ec3166f18c949cd476a687e783f01e` |
-| `kdv-storybook-window-sidebar-large-smoke-settings-hover.png` | 299365 | `d1b502bf4939eb97e91b5c0f5eef3d6554fba1de17ac477ad0527843c0b25077` |
-| `kdv-storybook-window-sidebar-large-smoke-settings-click.png` | 299297 | `c51cf894b1dfd8e4f94ef5ad2cff54687f0dbe59a55c8f17f7f44765d4dbe9bf` |
-| `kdv-storybook-window-sidebar-large-smoke.png` | 299297 | `c51cf894b1dfd8e4f94ef5ad2cff54687f0dbe59a55c8f17f7f44765d4dbe9bf` |
+| `kdv-storybook-window-sidebar-large-smoke-file-hover.png` | 426701 | `47620a53ef66f5c9bf454bf09efdb2939ba9495eded6898a7fe5ca35442ced8b` |
+| `kdv-storybook-window-sidebar-large-smoke-file-click.png` | 299370 | `ad36bda9b2e8710c3bdded45edbaecac841f12e8bf1d1bc062b7386630369549` |
+| `kdv-storybook-window-sidebar-large-smoke-settings-hover.png` | 299380 | `d4704d09a4cc18048f3e0b9f639b178d7bf718f452d58e0e6d971f4d3a06ec76` |
+| `kdv-storybook-window-sidebar-large-smoke-settings-click.png` | 299312 | `5fc230cfe931f017459775b39471e0f3b3cc2128901385dd49817d9252ea4f28` |
+| `kdv-storybook-window-sidebar-large-smoke.png` | 299312 | `5fc230cfe931f017459775b39471e0f3b3cc2128901385dd49817d9252ea4f28` |

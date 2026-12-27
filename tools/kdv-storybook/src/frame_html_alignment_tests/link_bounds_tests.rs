@@ -1,4 +1,6 @@
 use super::*;
+use crate::mouse::StorybookHostActionHits;
+use katana_ui_core::render_model::UiTextSpanAction;
 
 const RED_SHIFT: u32 = 16;
 const CHANNEL_MASK: u32 = 0xff;
@@ -13,7 +15,40 @@ pub(super) fn count_link_blue_pixels(canvas: &Canvas, band: TextBand) -> usize {
         .unwrap_or(0)
 }
 
-pub(super) fn link_blue_bounds(canvas: &Canvas, band: TextBand) -> Option<LinkBlueBounds> {
+pub(super) fn language_link(
+    sample: &RenderedHtmlFixture,
+    preview: PreviewBounds,
+    bands: &[TextBand],
+) -> Result<(TextBand, LinkBlueBounds), String> {
+    /* WHY: 先頭の青い画素はタイトルの絵文字にも含まれる。画面上のリンクの
+     * 操作位置から行を決定し、中央揃えと青い画素の量はその行全体で検査する。 */
+    let hit = StorybookHostActionHits::hits(&sample.scene, sample.canvas.width())
+        .into_iter()
+        .find(|hit| {
+            matches!(
+                hit.action.text_span_action(),
+                Some(UiTextSpanAction::OpenLink { target }) if target == "sample.ja.md"
+            )
+        })
+        .ok_or("language link action missing")?;
+    let (x, y) = hit.center_point();
+    let x = preview.x + x as usize;
+    let y = preview.y + y as usize;
+    let band = bands
+        .iter()
+        .copied()
+        .find(|band| (band.min_y()..=band.max_y).contains(&y))
+        .ok_or_else(|| format!("language link at ({x}, {y}) outside text bands: {bands:?}"))?;
+    let blue = link_blue_bounds(&sample.canvas, band)
+        .ok_or_else(|| format!("missing blue pixels on language link row: {band:?}"))?;
+    assert!(
+        (blue.min_x..=blue.max_x).contains(&x),
+        "link center {x} outside {blue:?}"
+    );
+    Ok((band, blue))
+}
+
+fn link_blue_bounds(canvas: &Canvas, band: TextBand) -> Option<LinkBlueBounds> {
     let mut bounds: Option<LinkBlueBounds> = None;
     let mut count = 0usize;
     for y in band.min_y()..=band.max_y {

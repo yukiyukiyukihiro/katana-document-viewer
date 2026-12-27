@@ -32,6 +32,8 @@ CAPTURE_SCRIPTS = (
     ROOT / "scripts/release/storybook-acceptance-validators.sh",
     ROOT / "scripts/release/storybook-acceptance-generate.sh",
     ROOT / "scripts/release/storybook-acceptance-crops.sh",
+    ROOT / "scripts/release/storybook-acceptance-spacing.sh",
+    ROOT / "scripts/release/verify-storybook-spacing.sh",
     ROOT / "scripts/release/storybook-acceptance-manifest.sh",
     ROOT / "scripts/release/generate-storybook-live-acceptance-artifact.sh",
     ROOT / "scripts/release/verify-live-acceptance-png.py",
