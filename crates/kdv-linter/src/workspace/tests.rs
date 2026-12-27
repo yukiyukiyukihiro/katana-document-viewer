@@ -2,10 +2,6 @@
 use super::*;
 
 const WORKSPACE_FIXTURE_NAME: &str = "kdv-linter-workspace";
-#[cfg(unix)]
-const READ_PERMISSION: u32 = 0o755;
-#[cfg(unix)]
-const NO_PERMISSION: u32 = 0o000;
 
 #[test]
 fn load_uses_expected_target_roots() -> Result<(), KdvLintError> {
@@ -33,9 +29,10 @@ fn load_uses_expected_target_roots() -> Result<(), KdvLintError> {
 }
 
 #[test]
-fn is_rust_file_only_accepts_rs_extension() {
-    assert!(WorkspaceModel::is_rust_file(Path::new("src/lib.rs")));
-    assert!(!WorkspaceModel::is_rust_file(Path::new("src/main.txt")));
+fn is_rust_file_only_accepts_rs_extension() -> Result<(), KdvLintError> {
+    assert!(WorkspaceModel::is_rust_file(Path::new("src/lib.rs"))?);
+    assert!(!WorkspaceModel::is_rust_file(Path::new("src/main.txt"))?);
+    Ok(())
 }
 
 #[test]
@@ -106,38 +103,8 @@ fn workspace_target_roots_is_stable() {
     let _ = std::fs::remove_dir_all(root);
 }
 
-#[cfg(unix)]
-#[test]
-fn collect_rs_files_ignores_unreadable_entries() -> Result<(), KdvLintError> {
-    use std::os::unix::fs::PermissionsExt;
-    let root = workspace_fixture("collect-errors");
-    let inaccessible = root.join("inaccessible");
-    std::fs::create_dir_all(&inaccessible).map_err(|source| KdvLintError::Read {
-        path: inaccessible.clone(),
-        source,
-    })?;
-    std::fs::set_permissions(&inaccessible, PermissionsExt::from_mode(NO_PERMISSION)).map_err(
-        |source| KdvLintError::Read {
-            path: root.clone(),
-            source,
-        },
-    )?;
-
-    let files = WorkspaceModel::collect_rs_files(&root)?;
-    assert!(files.is_empty());
-
-    std::fs::set_permissions(&inaccessible, PermissionsExt::from_mode(READ_PERMISSION)).map_err(
-        |source| KdvLintError::Read {
-            path: root.clone(),
-            source,
-        },
-    )?;
-    std::fs::remove_dir_all(&root).map_err(|source| KdvLintError::Read {
-        path: root.clone(),
-        source,
-    })?;
-    Ok(())
-}
+#[path = "scan_tests.rs"]
+mod scan_tests;
 
 fn workspace_fixture(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("{WORKSPACE_FIXTURE_NAME}-{name}"))

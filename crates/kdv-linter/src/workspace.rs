@@ -1,7 +1,8 @@
 use crate::diagnostics::KdvLintError;
 use crate::span::SpanOps;
-use ignore::WalkBuilder;
 use std::path::{Path, PathBuf};
+
+mod source_paths;
 
 pub struct SourceFile {
     path: PathBuf,
@@ -81,9 +82,12 @@ impl WorkspaceModel {
     pub fn load(root: &Path) -> Result<Self, KdvLintError> {
         let mut rust_files = Vec::new();
         for target in Self::target_roots(root) {
+            Self::validate_parents(root, &target)?;
             rust_files.extend(Self::collect_rs_files(&target)?);
         }
-        let storybook_files = Self::collect_rs_files(&root.join("tools/kdv-storybook/src"))?;
+        let storybook = root.join("tools/kdv-storybook/src");
+        Self::validate_parents(root, &storybook)?;
+        let storybook_files = Self::collect_rs_files(&storybook)?;
         Ok(Self {
             root: root.to_path_buf(),
             rust_files,
@@ -112,25 +116,10 @@ impl WorkspaceModel {
     }
 
     fn collect_rs_files(root: &Path) -> Result<Vec<SourceFile>, KdvLintError> {
-        let mut files = Vec::new();
-        if !root.exists() {
-            return Ok(files);
-        }
-        for entry in WalkBuilder::new(root).standard_filters(true).build() {
-            let Ok(entry) = entry else {
-                continue;
-            };
-            let path = entry.path();
-            if Self::is_rust_file(path) {
-                files.push(Self::parse_file(path)?);
-            }
-        }
-        files.sort_by(|left, right| left.path.cmp(&right.path));
-        Ok(files)
-    }
-
-    fn is_rust_file(path: &Path) -> bool {
-        path.is_file() && path.extension().is_some_and(|extension| extension == "rs")
+        Self::rust_sources(root)?
+            .iter()
+            .map(|path| Self::parse_file(path))
+            .collect()
     }
 
     fn parse_file(path: &Path) -> Result<SourceFile, KdvLintError> {

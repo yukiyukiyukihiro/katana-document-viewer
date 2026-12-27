@@ -1,4 +1,5 @@
 use crate::diagnostics::{KdvLintError, Violation};
+use crate::workspace::WorkspaceModel;
 use std::path::Path;
 
 use super::vendor_boundary::{VendorScope, is_allowed_ref, is_vendor_ref};
@@ -10,7 +11,7 @@ impl VendorBoundaryManifestRule {
         let mut violations = Vec::new();
         for scope in &MANIFEST_SCOPES {
             let path = root.join(scope.path).join("Cargo.toml");
-            if !path.exists() {
+            if !WorkspaceModel::entry_exists(&path)? {
                 continue;
             }
             let manifest = ManifestReader::read(&path)?;

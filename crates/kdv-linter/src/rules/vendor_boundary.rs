@@ -10,7 +10,7 @@ impl VendorBoundaryRule {
     pub fn check(workspace: &WorkspaceModel) -> Result<Vec<Violation>, KdvLintError> {
         let mut violations = Vec::new();
         violations.extend(VendorBoundaryManifestRule::check(workspace.root())?);
-        violations.extend(VendorBoundarySourceRule::check(workspace.root())?);
+        violations.extend(VendorBoundarySourceRule::check(workspace));
         Ok(violations)
     }
 }

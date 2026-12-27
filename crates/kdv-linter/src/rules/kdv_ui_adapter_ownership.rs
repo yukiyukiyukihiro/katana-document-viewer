@@ -11,9 +11,9 @@ pub struct KdvUiAdapterOwnershipRule;
 impl KdvUiAdapterOwnershipRule {
     pub fn check(workspace: &WorkspaceModel) -> Result<Vec<Violation>, KdvLintError> {
         let mut violations = Vec::new();
-        violations.extend(ForbiddenCrossLayerCrateChecker::new(workspace.root()).violations());
+        violations.extend(ForbiddenCrossLayerCrateChecker::new(workspace.root()).violations()?);
         violations.extend(KdvCoreAdapterDependencyChecker::new(workspace).violations()?);
-        violations.extend(StorybookOwnedBridgeChecker::new(workspace.root()).violations());
+        violations.extend(StorybookOwnedBridgeChecker::new(workspace.root()).violations()?);
         for file in workspace.storybook_files() {
             violations.extend(StorybookAdapterChecker::new(file).violations());
         }
@@ -30,18 +30,18 @@ impl<'a> ForbiddenCrossLayerCrateChecker<'a> {
         Self { root }
     }
 
-    fn violations(&self) -> Vec<Violation> {
+    fn violations(&self) -> Result<Vec<Violation>, KdvLintError> {
         let path = self.root.join("crates").join("katana-document-viewer-kuc");
-        if !path.exists() {
-            return Vec::new();
+        if !WorkspaceModel::entry_exists(&path)? {
+            return Ok(Vec::new());
         }
-        vec![Violation::new(
+        Ok(vec![Violation::new(
             path,
             1,
             1,
             "no_cross_layer_document_viewer_crate",
             "KDV must own its document surface; a mixed KDV-KUC crate is forbidden.",
-        )]
+        )])
     }
 }
 
@@ -62,7 +62,7 @@ impl<'a> KdvCoreAdapterDependencyChecker<'a> {
             .join("katana-document-viewer");
         let mut violations = Vec::new();
         let manifest = core_root.join("Cargo.toml");
-        if manifest.exists() {
+        if WorkspaceModel::entry_exists(&manifest)? {
             let source =
                 std::fs::read_to_string(&manifest).map_err(|source| KdvLintError::Read {
                     path: manifest.clone(),
@@ -113,18 +113,18 @@ impl<'a> StorybookOwnedBridgeChecker<'a> {
         Self { root }
     }
 
-    fn violations(&self) -> Vec<Violation> {
+    fn violations(&self) -> Result<Vec<Violation>, KdvLintError> {
         let module_path = self.module_path();
-        if !module_path.exists() {
-            return Vec::new();
+        if !WorkspaceModel::entry_exists(&module_path)? {
+            return Ok(Vec::new());
         }
-        vec![Violation::new(
+        Ok(vec![Violation::new(
             module_path,
             1,
             1,
             "no_kdv_ui_adapter_ownership",
             "KDV Storybook must not own a KUC viewer bridge module; move viewer projection/host contract to KUC.",
-        )]
+        )])
     }
 
     fn module_path(&self) -> PathBuf {

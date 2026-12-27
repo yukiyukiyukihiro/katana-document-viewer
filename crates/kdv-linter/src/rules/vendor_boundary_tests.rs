@@ -74,6 +74,19 @@ impl Adapter {
     Ok(())
 }
 
+#[test]
+fn vendor_boundary_checks_the_loaded_syntax() -> Result<(), KdvLintError> {
+    let fixture = FixtureWorkspace::new().with_default_manifests()?;
+    let path = "tools/kdv-storybook/src/preview.rs";
+    fixture.write_rust_file(path, "use egui::Color32;")?;
+    let workspace = fixture.workspace()?;
+    fixture.write_rust_file(path, "pub struct Preview;")?;
+
+    let violations = VendorBoundaryRule::check(&workspace)?;
+    assert!(has_rule(&violations, "vendor-boundary-source"));
+    Ok(())
+}
+
 fn has_rule(violations: &[crate::diagnostics::Violation], rule: &str) -> bool {
     violations.iter().any(|violation| violation.rule == rule)
 }
