@@ -1,4 +1,4 @@
-use super::{ViewerNodeKind, ViewerNodePlan};
+use super::{InteractiveRows, ViewerNodeKind, ViewerNodePlan};
 use katana_document_viewer::ViewerNodePlanMetrics;
 
 const HALF_LINE_HEIGHT: f32 = 0.5;
@@ -8,7 +8,7 @@ pub(super) fn heading_run_offset(
     index: usize,
     run_end: &mut usize,
     current: f32,
-    font_size: f32,
+    rows: &InteractiveRows<'_>,
 ) -> f32 {
     if index < *run_end {
         return current;
@@ -28,9 +28,14 @@ pub(super) fn heading_run_offset(
     else {
         return 0.0;
     };
-    let last = &nodes[*run_end - 1].rect;
-    let available = (table.rect.y - last.y - last.height).max(0.0);
-    available.min(font_size * HALF_LINE_HEIGHT)
+    let last = &nodes[*run_end - 1];
+    let ViewerNodeKind::Heading { level } = last.kind else {
+        return 0.0;
+    };
+    let available = (table.rect.y - last.rect.y - last.rect.height).max(0.0);
+    /* WHY: 表の手前では、見出し文字を下げた分を半行の移動量から引き、表の位置を保つ。 */
+    let remaining = rows.font_size * HALF_LINE_HEIGHT - rows.metrics.heading_shift(level);
+    available.min(remaining.max(0.0))
 }
 
 #[derive(Default)]

@@ -16,10 +16,18 @@ const KATANA_MARKDOWN_ITEM_SPACING_Y: f32 = 4.0;
 pub(crate) struct KucThemeBridge;
 
 #[derive(Clone)]
-struct MeasuredViewerTypography {
-    plan: ViewerNodePlanMetrics,
+pub(crate) struct MeasuredViewerTypography {
+    pub(crate) plan: ViewerNodePlanMetrics,
     body_baseline: f32,
     heading_baselines: [f32; HEADING_LEVELS],
+    heading_shifts: [f32; HEADING_LEVELS],
+}
+
+impl MeasuredViewerTypography {
+    pub(crate) fn heading_shift(&self, level: u8) -> f32 {
+        let index = usize::from(level.saturating_sub(1)).min(HEADING_LEVELS - 1);
+        self.heading_shifts[index]
+    }
 }
 
 type ViewerMetricsCache = Mutex<HashMap<u16, MeasuredViewerTypography>>;
@@ -33,6 +41,9 @@ mod fonts;
 #[path = "preview_measurement_hosts.rs"]
 mod measurement_hosts;
 pub(crate) use measurement_hosts::MeasurementHosts;
+#[cfg(test)]
+#[path = "preview_theme_bridge_baseline_tests.rs"]
+mod baseline_tests;
 #[path = "preview_theme_bridge_metrics.rs"]
 mod metrics;
 #[cfg(test)]

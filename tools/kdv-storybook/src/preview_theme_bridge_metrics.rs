@@ -56,10 +56,12 @@ impl KucThemeBridge {
         let body = Self::measure_line(&mut rasterizer, body_size)?;
         let mut heading_row_heights = [0.0; HEADING_LEVELS];
         let mut heading_baselines = [0.0; HEADING_LEVELS];
+        let mut heading_shifts = [0.0; HEADING_LEVELS];
         for (index, size) in heading_sizes.into_iter().enumerate() {
             let metrics = Self::measure_line(&mut rasterizer, size)?;
             heading_row_heights[index] = metrics.line_height_px;
-            heading_baselines[index] = Self::text_baseline(&body, &metrics);
+            heading_baselines[index] = Self::heading_baseline(&body, &metrics);
+            heading_shifts[index] = heading_baselines[index] - metrics.baseline_px;
         }
         Ok(MeasuredViewerTypography {
             plan: ViewerNodePlanMetrics::new_with_layout(
@@ -68,12 +70,14 @@ impl KucThemeBridge {
                 body.line_height_px - KATANA_MARKDOWN_ITEM_SPACING_Y,
                 KATANA_MARKDOWN_ITEM_SPACING_Y,
             ),
-            body_baseline: Self::text_baseline(&body, &body),
+            /* WHY: 折り返す本文は各行の描画時に KUC が行送りを反映する。 */
+            body_baseline: body.baseline_px,
             heading_baselines,
+            heading_shifts,
         })
     }
 
-    fn text_baseline(
+    fn heading_baseline(
         body: &katana_ui_core::text_raster::PlatformTextMetrics,
         line: &katana_ui_core::text_raster::PlatformTextMetrics,
     ) -> f32 {
@@ -118,7 +122,7 @@ impl KucThemeBridge {
             .map_err(|error| format!("KUC viewer line-height measurement failed: {error:?}"))
     }
 
-    pub(super) fn measured_viewer_typography(
+    pub(crate) fn measured_viewer_typography(
         typography: ViewerTypographyConfig,
     ) -> Result<MeasuredViewerTypography, String> {
         let cache = VIEWER_METRICS_CACHE.get_or_init(|| Mutex::new(HashMap::new()));

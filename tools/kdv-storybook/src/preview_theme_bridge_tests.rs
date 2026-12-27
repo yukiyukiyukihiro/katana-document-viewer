@@ -33,6 +33,7 @@ fn failed_viewer_metrics_measurement_is_not_cached_before_retry() -> Result<(), 
         plan: ViewerNodePlanMetrics::new_with_layout(20.0, [21.0; 6], 20.0, 4.0),
         body_baseline: 12.0,
         heading_baselines: [13.0; 6],
+        heading_shifts: [0.0; 6],
     });
     KucThemeBridge::cache_successful_measurement(&cache, 14, successful)?;
 

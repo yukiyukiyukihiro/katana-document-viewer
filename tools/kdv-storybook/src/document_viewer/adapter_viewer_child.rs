@@ -44,7 +44,6 @@ struct DocumentRows<'a> {
     factory: KucNodeFactory<'a>,
     interactive: Option<InteractiveRows<'a>>,
     display_height: f32,
-    font_size: f32,
 }
 
 impl<'a> DocumentRows<'a> {
@@ -59,7 +58,7 @@ impl<'a> DocumentRows<'a> {
         let width = KucViewerAdapter::content_width(config.viewport.width, config);
         let media_width = KucViewerAdapter::media_content_width(config.viewport.width, config);
         let interactive = InteractiveRows::measure(typography, config, width, hosts)?;
-        let metrics = interactive.as_ref().map(|row| row.metrics);
+        let metrics = interactive.as_ref().map(|row| row.metrics.plan);
         let factory = KucViewerAdapter::node_factory(output, config, width, media_width)
             .viewer_node_plan_metrics(metrics)
             .table_row_metrics(tables.cloned().unwrap_or_default())
@@ -69,7 +68,6 @@ impl<'a> DocumentRows<'a> {
             factory,
             interactive,
             display_height,
-            font_size: f32::from(typography.preview_font_size),
         })
     }
 
@@ -98,7 +96,7 @@ impl<'a> DocumentRows<'a> {
     fn is_one_line(&self, height: f32) -> bool {
         self.interactive
             .as_ref()
-            .is_some_and(|row| (height - row.metrics.body_row_height()).abs() < HEIGHT_EPSILON)
+            .is_some_and(|row| (height - row.metrics.plan.body_row_height()).abs() < HEIGHT_EPSILON)
     }
 
     fn displays_as_body(node: &ViewerNode, child: &UiNode) -> bool {
@@ -140,11 +138,11 @@ impl RowCursor {
                 index,
                 &mut self.heading_run_end,
                 self.heading_offset,
-                rows.font_size,
+                measurement,
             );
             gap += self
                 .origins
-                .adjustment(plan, index, measurement.metrics, gap);
+                .adjustment(plan, index, measurement.metrics.plan, gap);
             gap += offset - self.heading_offset;
             self.heading_offset = offset;
         }

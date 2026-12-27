@@ -2,15 +2,16 @@ use super::{
     KucThemeBridge, KucViewerAdapter, KucViewerConfig, KucViewerError, UiDimension, UiNode,
     UiNodeKind, UiTreeRenderArea, ViewerNode,
 };
-use crate::preview_theme_bridge::MeasurementHosts;
-use katana_document_viewer::{ViewerNodePlanMetrics, ViewerTypographyConfig};
+use crate::preview_theme_bridge::{MeasuredViewerTypography, MeasurementHosts};
+use katana_document_viewer::ViewerTypographyConfig;
 use katana_ui_core_storybook::UiTreeSurfaceHost;
 
 const NATURAL_HEIGHT_MULTIPLIER: f32 = 1.5;
 
 pub(super) struct InteractiveRows<'a> {
     pub(super) host: &'a UiTreeSurfaceHost,
-    pub(super) metrics: ViewerNodePlanMetrics,
+    pub(super) metrics: MeasuredViewerTypography,
+    pub(super) font_size: f32,
     width: usize,
 }
 
@@ -24,13 +25,14 @@ impl<'a> InteractiveRows<'a> {
         if config.export_surface {
             return Ok(None);
         }
-        let metrics = KucThemeBridge::viewer_node_plan_metrics(typography)
+        let metrics = KucThemeBridge::measured_viewer_typography(typography)
             .map_err(KucViewerError::ViewerMetrics)?;
         let document = KucThemeBridge::try_document_typography(typography)
             .map_err(KucViewerError::ViewerMetrics)?;
         Ok(Some(Self {
             host: hosts.get(&config.theme, document),
             metrics,
+            font_size: f32::from(typography.preview_font_size),
             width: width as usize,
         }))
     }
@@ -43,7 +45,7 @@ impl<'a> InteractiveRows<'a> {
         added_height: &mut f32,
     ) -> Result<UiNode, KucViewerError> {
         let natural = self.natural_height(&child, &node.node_id.0)?;
-        if natural <= self.metrics.heading_row_height(level) * NATURAL_HEIGHT_MULTIPLIER {
+        if natural <= self.metrics.plan.heading_row_height(level) * NATURAL_HEIGHT_MULTIPLIER {
             return Ok(child);
         }
         /* WHY: 折り返しで計画高を超えた分だけ後続ブロックを下げる。 */
