@@ -25,13 +25,27 @@ else:
     from verify_registry_consumer_link_selftest import self_test as _self_test
 
 
-def run(command: list[str], *, cwd: Path, environment: dict[str, str]) -> str:
-    merged_environment = os.environ.copy(); merged_environment.update(environment)
-    completed = subprocess.run(command, cwd=cwd, env=merged_environment, check=False,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def run(command: list[str], *, cwd: Path, environment: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(
+        command, cwd=cwd, env={**os.environ, **environment}, capture_output=True, text=True,
+    )
     if completed.returncode != 0:
-        raise RuntimeError(f"{' '.join(command)} failed:\n{completed.stdout}")
-    return completed.stdout
+        raise RuntimeError(
+            f"{' '.join(command)} failed ({completed.returncode}):\n"
+            f"{completed.stdout}\n{completed.stderr}"
+        )
+    return completed
+
+
+def metadata_document(result: subprocess.CompletedProcess[str]) -> dict:
+    # Cargo のダウンロード進捗や警告が JSON に混ざらないようにする。
+    if result.stderr:
+        sys.stderr.write(result.stderr)
+    return json.loads(result.stdout)
+
+
+def conversion_errors(result: subprocess.CompletedProcess[str], mode: str) -> list[str]:
+    return office_conversion_marker_errors(f"{result.stdout}\n{result.stderr}", mode)
 
 
 def prepare_consumer(destination: Path, version: str) -> Path:
@@ -56,17 +70,18 @@ def validate(version: str) -> list[str]:
             return errors
         environment = {"CARGO_TARGET_DIR": str(temporary / "target")}
         run(["cargo", "generate-lockfile", "--manifest-path", str(manifest_path)], cwd=consumer, environment=environment)
-        metadata = json.loads(run(["cargo", "metadata", "--manifest-path", str(manifest_path), "--locked", "--format-version=1"], cwd=consumer, environment=environment))
-        errors.extend(package_errors(metadata, version))
+        metadata = run(
+            ["cargo", "metadata", "--manifest-path", str(manifest_path), "--locked", "--format-version=1"],
+            cwd=consumer, environment=environment,
+        )
+        errors.extend(package_errors(metadata_document(metadata), version))
         if errors:
             return errors
         run(["cargo", "build", "--manifest-path", str(manifest_path), "--locked"], cwd=consumer, environment=environment)
         for mode in ("cold", "restart"):
             output = run(["cargo", "run", "--manifest-path", str(manifest_path), "--locked", "--", mode], cwd=consumer, environment={**environment, "DEBUG": "true"})
-            errors.extend(office_conversion_marker_errors(output, mode))
-        if errors:
-            return errors
-        return []
+            errors.extend(conversion_errors(output, mode))
+        return errors
 
 
 def self_test() -> None:
