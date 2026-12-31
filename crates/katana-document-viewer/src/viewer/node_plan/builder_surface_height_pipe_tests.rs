@@ -1,14 +1,14 @@
-use super::super::html_height_test_support::table_row;
+use super::super::test_support::text_node;
 use super::SurfaceHeightCase;
 use crate::{ViewerNodeKind, ViewerNodePlan};
-use katana_markdown_model::{KmmNodeKind, TableNode};
+use katana_markdown_model::KmmNodeKind;
 
 const SENTENCE: &str = "↑ \"English | 日本語\" should appear on the same line, centered.";
 const LINE_HEIGHT: f32 = 23.0;
 
 pub(super) fn layouts() -> Result<[SurfaceHeightCase; 2], Box<dyn std::error::Error>> {
     let mut input = SurfaceHeightCase::sample_input()?;
-    let paragraph = SurfaceHeightCase::from_input(input.clone());
+    let table_fallback = SurfaceHeightCase::from_input(input.clone());
     let node = input
         .snapshot
         .document
@@ -16,16 +16,12 @@ pub(super) fn layouts() -> Result<[SurfaceHeightCase; 2], Box<dyn std::error::Er
         .iter_mut()
         .find(|node| node.source.raw.text == SENTENCE)
         .ok_or("pipe sentence must be present")?;
-    assert_eq!(KmmNodeKind::Paragraph, node.kind);
+    assert!(matches!(&node.kind, KmmNodeKind::Table(table) if table.rows.len() == 1));
 
-    /* WHY: KMM 0.2.8 は区切り行のない文を段落とする。表として渡された場合の従来の配置も固定する。 */
-    let cells: Vec<_> = SENTENCE.split('|').map(str::trim).collect();
-    node.kind = KmmNodeKind::Table(TableNode {
-        alignments: Vec::new(),
-        rows: vec![table_row(&cells)],
-    });
-    node.children.clear();
-    Ok([paragraph, SurfaceHeightCase::from_input(input)])
+    /* WHY: 同じ文が段落として渡された場合の高さと後続の配置差も検出する。 */
+    node.kind = KmmNodeKind::Paragraph;
+    node.children = vec![text_node(SENTENCE)];
+    Ok([SurfaceHeightCase::from_input(input), table_fallback])
 }
 
 #[test]

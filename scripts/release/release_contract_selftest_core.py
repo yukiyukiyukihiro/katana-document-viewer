@@ -93,6 +93,7 @@ def self_test_multi_format() -> str:
                 'hayro = "=0.10.0"',
                 'office2pdf = { package = "office2pdf", version = "=0.7.0" }',
                 'ironcalc = "=0.9.1"',
+                'katana-markdown-model = "=0.2.7"',
                 'libc = "=0.2.192"',
                 'seccompiler = "=0.5.0"',
                 'skarn-sandbox = "=1.0.1"',
@@ -113,6 +114,11 @@ def self_test_multi_format() -> str:
         assert not multi_format_manifest_errors(root, "v0.5.2")
         workspace_manifest = workspace_manifest_path.read_text(encoding="utf-8")
         core_manifest = core_manifest_path.read_text(encoding="utf-8")
+        for unverified in ("0.2.7", "=0.2.8"):
+            workspace_manifest_path.write_text(
+                workspace_manifest.replace("=0.2.7", unverified), encoding="utf-8"
+            )
+            assert multi_format_manifest_errors(root, "v0.5.2")
         workspace_manifest_path.write_text(
             workspace_manifest.replace(KUC_DECLARED_VERSION, KUC_VERSION, 1),
             encoding="utf-8",

@@ -2923,9 +2923,9 @@ dependencies = [
 
 [[package]]
 name = "katana-markdown-model"
-version = "0.2.8"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "721d625d809de9aceeb4ee8cf9e78b619fb4bdcad5081019d2a209f3765fb7d4"
+checksum = "8acbc7f81857da244c1a941428ebfeb2e8cc2035da25390604ee46bc20270e08"
 dependencies = [
  "serde",
  "serde_json",

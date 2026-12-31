@@ -37,6 +37,8 @@ FORBIDDEN_ADAPTER_MARKERS = (
 FIXED_SELECTED_ENGINES = {
     "hayro": ("hayro", "0.10.0"),
     "ironcalc": ("ironcalc", "0.9.1"),
+    # 0.2.8 で PNG の行配置が変わるため、利用側の新規解決でも採点済みの版を用いる。
+    "katana-markdown-model": ("katana-markdown-model", "0.2.7"),
 }
 FIXED_ENGINE_TRANSITIVES = {"ironcalc_base": "0.9.1"}
 LINUX_SANDBOX_DEPENDENCIES = {
