@@ -3,7 +3,8 @@ use crate::export_surface_helpers::SurfaceHelpers;
 use crate::export_surface_line::SurfaceTypographyConfig;
 use crate::{
     BuildGraph, BuildProfile, BuildRequest, KdvThemeSnapshot, MarkdownSource, PreviewConfig,
-    PreviewOutputFactory, ViewerNode, ViewerNodePlan, ViewerNodePlanner, ViewerViewport,
+    PreviewOutputFactory, ViewerInput, ViewerNode, ViewerNodePlan, ViewerNodePlanner,
+    ViewerViewport,
 };
 
 #[path = "builder_surface_height_test_debug.rs"]
@@ -23,20 +24,25 @@ pub(super) struct SurfaceHeightCase {
 
 impl SurfaceHeightCase {
     pub(super) fn load() -> Result<Self, Box<dyn std::error::Error>> {
-        Self::from_source(
+        Self::sample_input().map(Self::from_input)
+    }
+
+    pub(super) fn sample_input() -> Result<ViewerInput, Box<dyn std::error::Error>> {
+        Self::input(
             include_str!("../../../../../assets/fixtures/katana/sample.md"),
             "assets/fixtures/katana/sample.md",
         )
     }
 
     pub(super) fn load_direct_sample() -> Result<Self, Box<dyn std::error::Error>> {
-        Self::from_source(
+        Self::input(
             include_str!("../../../../../assets/fixtures/direct/sample.md"),
             "assets/fixtures/direct/sample.md",
         )
+        .map(Self::from_input)
     }
 
-    fn from_source(content: &str, document_id: &str) -> Result<Self, Box<dyn std::error::Error>> {
+    fn input(content: &str, document_id: &str) -> Result<ViewerInput, Box<dyn std::error::Error>> {
         let output = PreviewOutputFactory::from_source(
             &MarkdownSource {
                 content: content.to_string(),
@@ -45,22 +51,26 @@ impl SurfaceHeightCase {
             &Self::config(),
             CONTENT_HEIGHT,
         )?;
-        let plan = ViewerNodePlanner::create_export_surface(&output.input, 0.0);
-        let theme = output.input.theme.clone();
+        Ok(output.input)
+    }
+
+    pub(super) fn from_input(input: ViewerInput) -> Self {
+        let plan = ViewerNodePlanner::create_export_surface(&input, 0.0);
+        let theme = input.theme;
         let graph = BuildGraph::from_request(&BuildRequest {
-            snapshot: output.input.snapshot.clone(),
+            snapshot: input.snapshot,
             profile: BuildProfile::markdown_export(),
             theme: theme.clone(),
         });
-        let preview_font_size = output.input.typography.preview_font_size;
+        let preview_font_size = input.typography.preview_font_size;
         let blocks = Self::blocks(&graph, &theme, preview_font_size);
-        Ok(Self {
+        Self {
             plan,
             graph,
             theme,
             blocks,
             preview_font_size,
-        })
+        }
     }
 
     pub(super) fn node_height_failures(&self) -> Vec<String> {
