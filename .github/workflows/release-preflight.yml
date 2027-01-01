@@ -15,12 +15,12 @@ on:
         default: full
         options: [full, linux, macos, windows]
       verify_package:
-        description: Package containing the focused test
+        description: Cargo test package, or independent KatanA export capture on Linux
         type: choice
         default: katana-document-viewer
         options: [katana-document-viewer, kdv-storybook, katana-export-reference]
       verify_filter:
-        description: Cargo test name filter (required for focused verification)
+        description: Cargo test name filter (required for focused tests)
         type: string
         default: ''
       verify_target:

@@ -2,6 +2,8 @@
 
 [KatanA 0.22.53](https://github.com/yukiyukiyukihiro/katana/tree/148c78d1d4b01ba3d5ebd0a90aaa919d2f782e2e) の独立した `katana-screenshot` で取得した。既存の画像を残し、Linux aarch64 のときだけこの組を使用する。KDV の描画結果を参照画像には使用していない。
 
+全文書 PNG の現行の撮影記録は [Linux ARM64 の全文書 PNG 参照](../export_png/sample-linux-aarch64.md) にある。このページの書き出し寸法と SHA-256 は初回撮影の記録。
+
 ## 原本の確定
 
 - Ubuntu 24.04.5、aarch64、Rust 1.100.0、Xvfb。KatanA のルートと `scripts/screenshot` の両方の Cargo.lock について crates.io の KRR 0.4.28 を確認した。KatanA 側の KUC は 0.9.0。独立した撮影バイナリの SHA-256 は `8b9d98ffbf0fe40342f267a799fc6da46c9060396a4e62b978971486ab5f81e5`。
