@@ -19,6 +19,15 @@ class FocusedWorkflowTests(unittest.TestCase):
         self.assertIn("No tests matched the requested filter.", child)
         self.assertIn("xvfb-run -a", child)
 
+    def test_independent_reference_requires_an_explicit_focused_dispatch(self):
+        caller = (WORKFLOWS / "release-preflight.yml").read_text(encoding="utf-8")
+        child = (WORKFLOWS / "release-focused-test.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.verify_platform != 'full'", caller)
+        self.assertIn("if: inputs.verify_package == 'katana-export-reference'", child)
+        self.assertIn("if: inputs.verify_package != 'katana-export-reference'", child)
+        self.assertIn("runner: [ubuntu-24.04, ubuntu-24.04-arm]", child)
+        self.assertIn("scripts/feasibility/produce_katana_export_reference.py", child)
+
 
 if __name__ == "__main__":
     unittest.main()

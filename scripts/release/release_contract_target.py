@@ -32,11 +32,9 @@ def manifest_errors(manifest: str) -> list[str]:
     workspace = toml_loads(manifest)
     dependencies = workspace.get("workspace", {}).get("dependencies", {})
     errors: list[str] = []
-    if dependency_version(dependencies.get("katana-render-runtime")) != KRR_DECLARED_VERSION:
-        errors.append(
-            "Cargo.toml must depend on "
-            f"katana-render-runtime = \"{KRR_DECLARED_VERSION}\"."
-        )
+    for package, (declared_version, _) in REGISTRY_PATCH_MINIMUMS.items():
+        if dependency_version(dependencies.get(package)) != declared_version:
+            errors.append(f'Cargo.toml must depend on {package} = "{declared_version}".')
     if "v8" in dependencies:
         errors.append("V8 must be supplied only by katana-render-runtime.")
     return errors
@@ -66,42 +64,42 @@ def selected_engines(dependencies: dict[str, object]) -> dict[str, tuple[str, st
     return {**FIXED_SELECTED_ENGINES, "office2pdf": ("office2pdf", version[1:])}
 
 
-def krr_lock_version_is_allowed(version: object) -> bool:
+def compatible_patch(version: object, minimum: tuple[int, int, int]) -> bool:
     if not isinstance(version, str):
         return False
-    match = KRR_LOCK_VERSION_RE.fullmatch(version)
+    match = REGISTRY_PATCH_VERSION_RE.fullmatch(version)
     if match is None:
         return False
     parsed = tuple(int(match.group(name)) for name in ("major", "minor", "patch"))
-    return (
-        parsed[0] == KRR_MIN_VERSION[0]
-        and parsed[1] == KRR_MIN_VERSION[1]
-        and parsed[2] >= KRR_MIN_VERSION[2]
-    )
+    return parsed[:2] == minimum[:2] and parsed[2] >= minimum[2]
+
+
+def registry_patch_errors(
+    name: str, packages: list[dict[str, object]], declared_version: str, minimum: tuple[int, int, int],
+) -> list[str]:
+    matches = [package for package in packages if package.get("name") == name]
+    if len(matches) != 1:
+        return [f"Cargo.lock must contain exactly one {name} package."]
+    package = matches[0]
+    errors: list[str] = []
+    if not compatible_patch(package.get("version"), minimum):
+        errors.append(f"{name} must resolve a ^{declared_version}-compatible version from crates.io.")
+    if package.get("source") != REGISTRY_SOURCE:
+        errors.append(f"{name} must resolve from crates.io, not a path or git override.")
+    checksum = package.get("checksum")
+    if not isinstance(checksum, str) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+        errors.append(f"{name} crates.io lock entry must include a SHA-256 checksum.")
+    return errors
 
 
 def lockfile_errors(lockfile: str) -> list[str]:
-    lock = toml_loads(lockfile)
-    packages = [
-        package
-        for package in lock.get("package", [])
-        if package.get("name") == "katana-render-runtime"
+    packages = toml_loads(lockfile).get("package", [])
+    errors = [
+        error
+        for name, (declared_version, minimum) in REGISTRY_PATCH_MINIMUMS.items()
+        for error in registry_patch_errors(name, packages, declared_version, minimum)
     ]
-    if len(packages) != 1:
-        return ["Cargo.lock must contain exactly one katana-render-runtime package."]
-    package = packages[0]
-    errors: list[str] = []
-    if not krr_lock_version_is_allowed(package.get("version")):
-        errors.append(
-            "katana-render-runtime must resolve a "
-            f"{KRR_VERSION_REQUIREMENT}-compatible version from crates.io."
-        )
-    if package.get("source") != REGISTRY_SOURCE:
-        errors.append("katana-render-runtime must resolve from crates.io, not a path or git override.")
-    checksum = package.get("checksum")
-    if not isinstance(checksum, str) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
-        errors.append("katana-render-runtime crates.io lock entry must include a SHA-256 checksum.")
-    viewers = [entry for entry in lock.get("package", [])
+    viewers = [entry for entry in packages
                if entry.get("name") == "katana-document-viewer"]
     if any(str(dep).split()[:1] == ["v8"] for viewer in viewers
            for dep in viewer.get("dependencies", [])):

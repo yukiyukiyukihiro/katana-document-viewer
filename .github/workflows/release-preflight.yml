@@ -18,7 +18,7 @@ on:
         description: Package containing the focused test
         type: choice
         default: katana-document-viewer
-        options: [katana-document-viewer, kdv-storybook]
+        options: [katana-document-viewer, kdv-storybook, katana-export-reference]
       verify_filter:
         description: Cargo test name filter (required for focused verification)
         type: string
