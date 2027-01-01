@@ -1,14 +1,14 @@
-use super::super::test_support::text_node;
+use super::super::html_height_test_support::table_row;
 use super::SurfaceHeightCase;
 use crate::{ViewerNodeKind, ViewerNodePlan};
-use katana_markdown_model::KmmNodeKind;
+use katana_markdown_model::{KmmNodeKind, TableNode};
 
 const SENTENCE: &str = "↑ \"English | 日本語\" should appear on the same line, centered.";
 const LINE_HEIGHT: f32 = 23.0;
 
 pub(super) fn layouts() -> Result<[SurfaceHeightCase; 2], Box<dyn std::error::Error>> {
     let mut input = SurfaceHeightCase::sample_input()?;
-    let table_fallback = SurfaceHeightCase::from_input(input.clone());
+    let paragraph = SurfaceHeightCase::from_input(input.clone());
     let node = input
         .snapshot
         .document
@@ -16,12 +16,16 @@ pub(super) fn layouts() -> Result<[SurfaceHeightCase; 2], Box<dyn std::error::Er
         .iter_mut()
         .find(|node| node.source.raw.text == SENTENCE)
         .ok_or("pipe sentence must be present")?;
-    assert!(matches!(&node.kind, KmmNodeKind::Table(table) if table.rows.len() == 1));
+    assert_eq!(KmmNodeKind::Paragraph, node.kind);
 
-    /* WHY: 同じ文が段落として渡された場合の高さと後続の配置差も検出する。 */
-    node.kind = KmmNodeKind::Paragraph;
-    node.children = vec![text_node(SENTENCE)];
-    Ok([SurfaceHeightCase::from_input(input), table_fallback])
+    /* WHY: 区切り行のない表が構造化入力で渡されても、本文が失われないことを検査する。 */
+    let cells: Vec<_> = SENTENCE.split('|').map(str::trim).collect();
+    node.kind = KmmNodeKind::Table(TableNode {
+        alignments: Vec::new(),
+        rows: vec![table_row(&cells)],
+    });
+    node.children.clear();
+    Ok([paragraph, SurfaceHeightCase::from_input(input)])
 }
 
 #[test]

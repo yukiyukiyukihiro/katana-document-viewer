@@ -57,7 +57,7 @@ pub(super) const REFERENCES: ReferenceSet =
     };
 
 #[test]
-fn independent_linux_arm64_inputs_are_pinned() -> Result<(), Box<dyn std::error::Error>> {
+fn independent_reference_inputs_are_pinned() -> Result<(), Box<dyn std::error::Error>> {
     use sha2::{Digest, Sha256};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for &(path, expected) in PINNED_CAPTURES {
@@ -83,6 +83,14 @@ fn independent_linux_arm64_inputs_are_pinned() -> Result<(), Box<dyn std::error:
 
 const PINNED_CAPTURES: &[(&str, &str)] = &[
     (
+        DEFAULT.export,
+        "1247941c95ed01975115c19bdcd2b3cf293dec6daef8503c0b2ea3c6c3e24a96",
+    ),
+    (
+        LINUX.export,
+        "f2282792d75fa3a97c0097d52ea8a2f8fde86e0e2d72a1c7c0ef8376632f6ad6",
+    ),
+    (
         LINUX_ARM64.preview,
         "328eeba7dd8ae6c6de5827e481b69e5e1ce4e145af6fca564c9ac03220be9f35",
     ),
@@ -96,6 +104,6 @@ const PINNED_CAPTURES: &[(&str, &str)] = &[
     ),
     (
         LINUX_ARM64.export,
-        "f863e526e16b26b80bc465c64253cee6bc4cc1d72581caea5e56d7ca43015caa",
+        "04a2e9e7aecdda196b0ecc2256bc3a9f80eca62c73d4b741dda3065182f5bf7b",
     ),
 ];

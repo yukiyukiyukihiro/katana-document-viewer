@@ -72,16 +72,21 @@ def self_test_foundation() -> None:
     valid_manifest = (
         "[workspace.dependencies]\n"
         f'katana-render-runtime = "{KRR_DECLARED_VERSION}"\n'
+        f'katana-markdown-model = "{KMM_DECLARED_VERSION}"\n'
     )
     assert not manifest_errors(valid_manifest)
     assert not manifest_errors(
-        "[workspace.dependencies]\n"
-        f'katana-render-runtime = {{ version = "{KRR_DECLARED_VERSION}" }}\n'
+        valid_manifest.replace(
+            f'katana-render-runtime = "{KRR_DECLARED_VERSION}"',
+            f'katana-render-runtime = {{ version = "{KRR_DECLARED_VERSION}" }}',
+        )
     )
     assert manifest_errors(valid_manifest + 'v8 = "152.2.0"\n')
     assert manifest_errors(
         '[workspace.dependencies]\nkatana-render-runtime = { path = "../krr" }\n'
     )
+    for disallowed in ("0.2.7", f"={KMM_DECLARED_VERSION}"):
+        assert manifest_errors(valid_manifest.replace(KMM_DECLARED_VERSION, disallowed))
 
 
 def self_test_multi_format() -> str:
@@ -93,7 +98,6 @@ def self_test_multi_format() -> str:
                 'hayro = "=0.10.0"',
                 'office2pdf = { package = "office2pdf", version = "=0.7.0" }',
                 'ironcalc = "=0.9.1"',
-                'katana-markdown-model = "=0.2.7"',
                 'libc = "=0.2.192"',
                 'seccompiler = "=0.5.0"',
                 'skarn-sandbox = "=1.0.1"',
@@ -114,11 +118,6 @@ def self_test_multi_format() -> str:
         assert not multi_format_manifest_errors(root, "v0.5.2")
         workspace_manifest = workspace_manifest_path.read_text(encoding="utf-8")
         core_manifest = core_manifest_path.read_text(encoding="utf-8")
-        for unverified in ("0.2.7", "=0.2.8"):
-            workspace_manifest_path.write_text(
-                workspace_manifest.replace("=0.2.7", unverified), encoding="utf-8"
-            )
-            assert multi_format_manifest_errors(root, "v0.5.2")
         workspace_manifest_path.write_text(
             workspace_manifest.replace(KUC_DECLARED_VERSION, KUC_VERSION, 1),
             encoding="utf-8",
@@ -146,6 +145,12 @@ version = "{KRR_DECLARED_VERSION}"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0000000000000000000000000000000000000000000000000000000000000000"
 
+[[package]]
+name = "katana-markdown-model"
+version = "{KMM_DECLARED_VERSION}"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1111111111111111111111111111111111111111111111111111111111111111"
+
 """
     assert not lockfile_errors(registry_lock)
     declared_krr = f'version = "{KRR_DECLARED_VERSION}"'
@@ -153,6 +158,10 @@ checksum = "0000000000000000000000000000000000000000000000000000000000000000"
     assert lockfile_errors(registry_lock.replace(declared_krr, 'version = "0.4.24"'))
     assert not lockfile_errors(registry_lock.replace(declared_krr, 'version = "0.4.99"'))
     assert lockfile_errors(registry_lock.replace(declared_krr, 'version = "0.5.0"'))
+    declared_kmm = f'version = "{KMM_DECLARED_VERSION}"'
+    assert not lockfile_errors(registry_lock.replace(declared_kmm, 'version = "0.2.99"'))
+    assert lockfile_errors(registry_lock.replace(declared_kmm, 'version = "0.2.7"'))
+    assert lockfile_errors(registry_lock.replace(declared_kmm, 'version = "0.3.0"'))
     duplicate_package = registry_lock.split("[[package]]", maxsplit=1)[1]
     assert lockfile_errors(registry_lock + "\n[[package]]" + duplicate_package)
     assert lockfile_errors(registry_lock.replace(REGISTRY_SOURCE, "path+file:///tmp/krr"))

@@ -7,11 +7,16 @@ from toml_compat import loads as toml_loads
 VERSION_RE = re.compile(r"^v(?P<major>0|[1-9][0-9]*)\.(?P<minor>0|[1-9][0-9]*)\.(?P<patch>0|[1-9][0-9]*)$")
 REGISTRY_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 RELEASE_CONTRACT = "multi-format-viewer"
-KRR_MIN_VERSION = (0, 4, 31)
-# Cargoの裸のバージョン指定はcaret互換のため、KRRを完全固定しない。
+KRR_MIN_VERSION = (0, 4, 32)
+KMM_MIN_VERSION = (0, 2, 8)
+# Cargoの裸のバージョン指定はcaret互換のため、利用側で互換パッチへ更新できる。
 KRR_DECLARED_VERSION = ".".join(map(str, KRR_MIN_VERSION))
-KRR_VERSION_REQUIREMENT = f"^{KRR_DECLARED_VERSION}"
-KRR_LOCK_VERSION_RE = re.compile(r"^(?P<major>[0-9]+)\.(?P<minor>[0-9]+)\.(?P<patch>[0-9]+)$")
+KMM_DECLARED_VERSION = ".".join(map(str, KMM_MIN_VERSION))
+REGISTRY_PATCH_MINIMUMS = {
+    "katana-markdown-model": (KMM_DECLARED_VERSION, KMM_MIN_VERSION),
+    "katana-render-runtime": (KRR_DECLARED_VERSION, KRR_MIN_VERSION),
+}
+REGISTRY_PATCH_VERSION_RE = re.compile(r"^(?P<major>[0-9]+)\.(?P<minor>[0-9]+)\.(?P<patch>[0-9]+)$")
 ADAPTER_SOURCES = (
     "crates/katana-document-viewer/src/browser_session.rs",
     "crates/katana-document-viewer/src/browser_session_command_coalescing.rs",
@@ -37,8 +42,6 @@ FORBIDDEN_ADAPTER_MARKERS = (
 FIXED_SELECTED_ENGINES = {
     "hayro": ("hayro", "0.10.0"),
     "ironcalc": ("ironcalc", "0.9.1"),
-    # 0.2.8 で PNG の行配置が変わるため、利用側の新規解決でも採点済みの版を用いる。
-    "katana-markdown-model": ("katana-markdown-model", "0.2.7"),
 }
 FIXED_ENGINE_TRANSITIVES = {"ironcalc_base": "0.9.1"}
 LINUX_SANDBOX_DEPENDENCIES = {
