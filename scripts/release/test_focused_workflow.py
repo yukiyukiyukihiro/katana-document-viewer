@@ -27,6 +27,7 @@ class FocusedWorkflowTests(unittest.TestCase):
         self.assertIn("if: inputs.verify_package != 'katana-export-reference'", child)
         self.assertIn("runner: [ubuntu-24.04, ubuntu-24.04-arm]", child)
         self.assertIn("scripts/feasibility/produce_katana_export_reference.py", child)
+        self.assertIn('git diff --exit-code --name-only HEAD -- . ":(exclude)$reference"', child)
 
 
 if __name__ == "__main__":

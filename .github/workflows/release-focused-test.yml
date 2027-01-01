@@ -149,7 +149,7 @@ jobs:
           test -f "$reference"
           cmp "$output/first/sample.png" "$output/second/sample.png"
           cp "$output/first/sample.png" "$reference"
-          test "$(git diff --name-only)" = "$reference"
+          git diff --exit-code --name-only HEAD -- . ":(exclude)$reference"
           {
             git rev-parse HEAD
             sha256sum Cargo.lock "$reference"
