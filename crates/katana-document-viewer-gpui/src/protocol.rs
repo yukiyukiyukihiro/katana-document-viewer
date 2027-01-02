@@ -65,13 +65,19 @@ pub(crate) struct SheetHeader {
 pub(crate) struct Cell {
     pub row: usize,
     pub column: usize,
+    pub bounds: CellBounds,
+    pub clipped_bounds: CellBounds,
+    pub text: String,
+    pub selected: bool,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct CellBounds {
     pub x: i32,
     pub y: i32,
     pub width: u32,
     pub height: u32,
-    pub text: String,
-    pub selected: bool,
-    pub active: bool,
 }
 
 pub(crate) struct WireFormat;

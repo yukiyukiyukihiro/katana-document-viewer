@@ -1,6 +1,8 @@
 use super::DocumentPreview;
 use crate::protocol::{Cell, PreviewCommand, SheetHeader};
-use gpui::{AnyElement, Context, IntoElement, ScrollEvent, SharedString, div, prelude::*, px, rgb};
+use gpui::{
+    AnyElement, Context, Div, IntoElement, ScrollEvent, SharedString, div, prelude::*, px, rgb,
+};
 
 const CELL_BACKGROUND: u32 = 0xffffff;
 const SELECTED_CELL_BACKGROUND: u32 = 0xd3e5fb;
@@ -37,14 +39,21 @@ fn render_cell(cell: &Cell, cx: &Context<DocumentPreview>) -> impl IntoElement +
         column: cell.column,
     };
     let id = SharedString::from(format!("kdv-cell-{}-{}", cell.row, cell.column));
-    let (background, border) = cell_colors(cell);
-    div()
+    let clip = cell.clipped_bounds;
+    cell_content(cell)
         .id(id)
         .absolute()
-        .left(px(cell.x as f32))
-        .top(px(cell.y as f32))
-        .w(px(cell.width as f32))
-        .h(px(cell.height as f32))
+        .left(px(clip.x as f32))
+        .top(px(clip.y as f32))
+        .w(px(clip.width as f32))
+        .h(px(clip.height as f32))
+        .cursor_pointer()
+        .on_click(cx.listener(move |view, _, _, cx| view.dispatch(command, cx)))
+}
+
+fn cell_content(cell: &Cell) -> Div {
+    let (background, border) = cell_colors(cell);
+    let content = div()
         .bg(rgb(background))
         .border_1()
         .border_color(rgb(border))
@@ -52,9 +61,22 @@ fn render_cell(cell: &Cell, cx: &Context<DocumentPreview>) -> impl IntoElement +
         .px_1()
         .overflow_hidden()
         .whitespace_nowrap()
-        .cursor_pointer()
-        .child(SharedString::from(cell.text.clone()))
-        .on_click(cx.listener(move |view, _, _, cx| view.dispatch(command, cx)))
+        .child(SharedString::from(cell.text.clone()));
+    let bounds = cell.bounds;
+    let clip = cell.clipped_bounds;
+    if bounds == clip {
+        content
+    } else {
+        /* WHY: スクロール端ではセル全体を元の位置で描き、見える範囲だけを残す。 */
+        div().overflow_hidden().child(
+            content
+                .absolute()
+                .left(px(bounds.x.saturating_sub(clip.x) as f32))
+                .top(px(bounds.y.saturating_sub(clip.y) as f32))
+                .w(px(bounds.width as f32))
+                .h(px(bounds.height as f32)),
+        )
+    }
 }
 
 fn cell_colors(cell: &Cell) -> (u32, u32) {

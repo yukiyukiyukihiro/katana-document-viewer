@@ -1,8 +1,24 @@
-use super::{Cell, FrameHeader, PreviewCommand, Reply, SheetHeader, SurfaceHeader, WireFormat};
+use super::{
+    Cell, CellBounds, FrameHeader, PreviewCommand, Reply, SheetHeader, SurfaceHeader, WireFormat,
+};
 use std::io::ErrorKind;
 
 const SHEET_WIDTH: u32 = 300;
 const SHEET_HEIGHT: u32 = 200;
+const SCROLL_X: u32 = 13;
+const SCROLL_Y: u32 = 5;
+const CELL_BOUNDS: CellBounds = CellBounds {
+    x: -(SCROLL_X as i32),
+    y: -(SCROLL_Y as i32),
+    width: 90,
+    height: 25,
+};
+const CELL_CLIP: CellBounds = CellBounds {
+    x: 0,
+    y: 0,
+    width: 77,
+    height: 20,
+};
 
 #[test]
 fn framed_commands_preserve_the_order_and_detect_clean_eof() {
@@ -27,7 +43,7 @@ fn framed_commands_preserve_the_order_and_detect_clean_eof() {
 }
 
 #[test]
-fn worker_replies_preserve_the_visible_cell_and_its_position() {
+fn worker_replies_preserve_cell_layout_and_clip() {
     let frame = Reply::Frame(sheet_frame());
     let mut bytes = Vec::new();
     WireFormat::write(&mut bytes, &frame).unwrap();
@@ -42,7 +58,9 @@ fn worker_replies_preserve_the_visible_cell_and_its_position() {
         (1, 2, "Sheet 2")
     );
     let cell = &sheet.cells[0];
-    assert_eq!((cell.row, cell.column, cell.x, cell.y), (1, 2, 80, 40));
+    assert_eq!((cell.row, cell.column), (1, 2));
+    assert_eq!(cell.bounds, CELL_BOUNDS);
+    assert_eq!(cell.clipped_bounds, CELL_CLIP);
     assert_eq!((cell.active, cell.text.as_str()), (true, "Selected"));
 }
 
@@ -55,17 +73,15 @@ fn sheet_frame() -> FrameHeader {
         surface: SurfaceHeader::Sheet(SheetHeader {
             viewport_width: SHEET_WIDTH,
             viewport_height: SHEET_HEIGHT,
-            scroll_x: 0,
-            scroll_y: 0,
-            total_width: SHEET_WIDTH,
-            total_height: SHEET_HEIGHT,
+            scroll_x: SCROLL_X,
+            scroll_y: SCROLL_Y,
+            total_width: SHEET_WIDTH + SCROLL_X,
+            total_height: SHEET_HEIGHT + SCROLL_Y,
             cells: vec![Cell {
                 row: 1,
                 column: 2,
-                x: 80,
-                y: 40,
-                width: 40,
-                height: 20,
+                bounds: CELL_BOUNDS,
+                clipped_bounds: CELL_CLIP,
                 text: "Selected".into(),
                 selected: true,
                 active: true,

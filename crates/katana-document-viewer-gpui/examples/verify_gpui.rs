@@ -15,6 +15,9 @@ mod harness;
 #[path = "verify_gpui/lifecycle.rs"]
 mod lifecycle;
 #[cfg(target_os = "macos")]
+#[path = "verify_gpui/sheet_scroll.rs"]
+mod sheet_scroll;
+#[cfg(target_os = "macos")]
 #[path = "../src/system.rs"]
 mod system;
 #[cfg(target_os = "macos")]

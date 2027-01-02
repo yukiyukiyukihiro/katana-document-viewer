@@ -1,6 +1,8 @@
-use crate::protocol::{Cell, FrameHeader, PageHeader, SheetHeader, SurfaceHeader, WireFormat};
+use crate::protocol::{
+    Cell, CellBounds, FrameHeader, PageHeader, SheetHeader, SurfaceHeader, WireFormat,
+};
 use katana_document_viewer::{
-    DocumentFrame, DocumentGridCell, DocumentGridSurfaceFrame, DocumentSurfaceFrame,
+    DocumentFrame, DocumentGridCell, DocumentGridSurfaceFrame, DocumentRect, DocumentSurfaceFrame,
 };
 use std::io;
 
@@ -65,16 +67,24 @@ fn project_grid(grid: &DocumentGridSurfaceFrame) -> SurfaceHeader {
 }
 
 fn project_cell(cell: &DocumentGridCell) -> Cell {
-    let bounds = cell.clipped_bounds;
     Cell {
         row: cell.coordinate.row,
         column: cell.coordinate.column,
-        x: bounds.x,
-        y: bounds.y,
-        width: bounds.width,
-        height: bounds.height,
+        bounds: cell.bounds.into(),
+        clipped_bounds: cell.clipped_bounds.into(),
         text: cell.text.clone(),
         selected: cell.selected,
         active: cell.active,
+    }
+}
+
+impl From<DocumentRect> for CellBounds {
+    fn from(rect: DocumentRect) -> Self {
+        Self {
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+        }
     }
 }

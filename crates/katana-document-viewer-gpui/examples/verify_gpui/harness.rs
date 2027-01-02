@@ -62,7 +62,10 @@ impl Probe {
     ) {
         match self {
             Self::Pptx => crate::verify::check_office_first(cx, window, self.file()),
-            Self::Xlsx => crate::verify::check_workbook(cx, window, started),
+            Self::Xlsx => {
+                crate::verify::check_workbook(cx, window, started);
+                crate::sheet_scroll::check(cx, window, fixtures);
+            }
             Self::Full | Self::Pdf => {
                 let crash = !linked && env::var_os("KDV_PREVIEW_MEASURE_ONLY").is_none();
                 crate::verify::check(
@@ -73,6 +76,9 @@ impl Probe {
                     crash,
                     matches!(self, Self::Pdf),
                 );
+                if matches!(self, Self::Full) {
+                    crate::sheet_scroll::check(cx, window, fixtures);
+                }
             }
         }
     }

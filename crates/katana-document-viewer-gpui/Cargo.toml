@@ -19,7 +19,7 @@ visual-tests = ["standalone", "gpui_platform/test-support"]
 [dependencies]
 futures-channel = { version = "0.3", optional = true }
 gpui = { version = ">=0.2.2, <0.4", default-features = false, optional = true }
-gpui_platform = { version = "0.3", optional = true }
+gpui_platform = { version = "0.3", features = ["font-kit"], optional = true }
 image = { version = "0.25", default-features = false, optional = true }
 katana-document-viewer = { version = "0.5.26", optional = true }
 serde = { version = "1", features = ["derive"] }

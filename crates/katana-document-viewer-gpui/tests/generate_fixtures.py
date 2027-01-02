@@ -38,15 +38,16 @@ def zip_xml(path: Path, files: dict[str, str]) -> None:
             archive.writestr(info, content.encode())
 
 
-def write_xlsx(path: Path) -> None:
+def write_xlsx(path: Path, *, scrollable: bool = False) -> None:
     workbook = '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Alpha" sheetId="1" r:id="rId1"/><sheet name="Beta" sheetId="2" r:id="rId2"/></sheets></workbook>'
     rels = '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'
     def sheet(value: str) -> str:
+        distant_cell = '<c r="Z2" t="inlineStr"><is><t>Scroll edge</t></is></c>' if scrollable else ''
         return (
             '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             '<sheetData>'
             f'<row r="1"><c r="A1" t="inlineStr"><is><t>{value}</t></is></c></row>'
-            f'<row r="2"><c r="B2" t="inlineStr"><is><t>{value}-B2</t></is></c></row>'
+            f'<row r="2"><c r="B2" t="inlineStr"><is><t>{value}-B2</t></is></c>{distant_cell}</row>'
             '</sheetData></worksheet>'
         )
     content_types = '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'
@@ -94,6 +95,7 @@ def main(output: str) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     write_pdf(directory / "kdv-zed-two-page.pdf")
     write_xlsx(directory / "kdv-zed-two-sheet.xlsx")
+    write_xlsx(directory / "kdv-zed-scroll.xlsx", scrollable=True)
     write_docx(directory / "kdv-zed-document.docx")
     write_pptx(directory / "kdv-zed-slide.pptx")
     verify_outputs(directory)

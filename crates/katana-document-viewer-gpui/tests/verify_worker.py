@@ -89,10 +89,25 @@ async def check_spreadsheet(worker, source, office_workers):
         frame, _ = await receive(process, {"action": "select", "row": 1, "column": 1})
         selected = cell(frame, 1, 1)
         assert selected["text"] == "KDV-ZED-BETA-B2" and selected["active"], selected
-        assert selected["x"] > 0 and selected["y"] > 0, selected
+        assert selected["bounds"]["x"] > 0 and selected["bounds"]["y"] > 0, selected
         frame, _ = await receive(process, {"action": "previous"})
         assert frame["label"] == "Alpha" and cell(frame, 0, 0)["text"] == "KDV-ZED-ALPHA", frame
+        await check_partial_cell(process)
     assert process.returncode == 0, process.returncode
+
+
+async def check_partial_cell(process):
+    resized, _ = await receive(process, {"action": "resize", "width": 128, "height": 42})
+    assert cell(resized, 0, 0)["bounds"] == {"x": 0, "y": 0, "width": 90, "height": 25}
+    scrolled, _ = await receive(process, {"action": "scroll", "x": 13, "y": 5})
+    surface = scrolled["surface"]
+    assert (surface["scroll_x"], surface["scroll_y"]) == (13, 5)
+    left = cell(scrolled, 0, 0)
+    assert left["bounds"] == {"x": -13, "y": -5, "width": 90, "height": 25}, left
+    assert left["clipped_bounds"] == {"x": 0, "y": 0, "width": 77, "height": 20}, left
+    right = cell(scrolled, 0, 1)
+    assert right["bounds"] == {"x": 77, "y": -5, "width": 90, "height": 25}, right
+    assert right["clipped_bounds"] == {"x": 77, "y": 0, "width": 51, "height": 20}, right
 
 
 async def check_failure(worker, source, office_workers, expected):
@@ -121,7 +136,7 @@ async def verify(worker, office_workers):
         assert cancelled.returncode == 0, cancelled.returncode
         for source, checksum in originals.items():
             assert hashlib.sha256(source.read_bytes()).digest() == checksum, source
-        print("PDF page restoration, DOCX/PPTX pixels, XLSX sheet/cell, failures, worker exit and read-only input passed")
+        print("PDF page restoration, DOCX/PPTX pixels, XLSX selection and clipping, failures, worker exit and read-only input passed")
 
 
 if __name__ == "__main__":

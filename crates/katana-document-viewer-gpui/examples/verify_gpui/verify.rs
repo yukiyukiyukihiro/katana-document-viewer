@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-type Window = WindowHandle<DocumentPreview>;
+pub(super) type Window = WindowHandle<DocumentPreview>;
 type Pixel = [u8; RGBA_CHANNELS];
 const RGBA_CHANNELS: usize = 4;
 const WAIT_LIMIT: Duration = Duration::from_secs(50);
@@ -127,7 +127,7 @@ fn verify_worker_restart(
     assert_eq!(center(&screenshot(cx, window)), blue_pixel);
 }
 
-fn reopen(cx: &mut VisualTestAppContext, window: Window, path: &Path) {
+pub(super) fn reopen(cx: &mut VisualTestAppContext, window: Window, path: &Path) {
     cx.update(|app| {
         window
             .root(app)
@@ -136,7 +136,7 @@ fn reopen(cx: &mut VisualTestAppContext, window: Window, path: &Path) {
     });
 }
 
-fn click(cx: &mut VisualTestAppContext, window: Window, x: f32, y: f32) {
+pub(super) fn click(cx: &mut VisualTestAppContext, window: Window, x: f32, y: f32) {
     draw(cx, window);
     cx.simulate_click(window.into(), point(px(x), px(y)), Modifiers::default());
 }
@@ -147,7 +147,7 @@ fn draw(cx: &mut VisualTestAppContext, window: Window) {
     cx.run_until_parked();
 }
 
-fn screenshot(cx: &mut VisualTestAppContext, window: Window) -> image::RgbaImage {
+pub(super) fn screenshot(cx: &mut VisualTestAppContext, window: Window) -> image::RgbaImage {
     draw(cx, window);
     cx.capture_screenshot(window.into()).unwrap()
 }
@@ -161,7 +161,7 @@ fn item(view: &DocumentPreview, index: usize, count: usize) -> bool {
         .is_some_and(|(current, total, _)| (current, total) == (index, count))
 }
 
-fn wait_for(
+pub(super) fn wait_for(
     cx: &mut VisualTestAppContext,
     window: Window,
     predicate: impl Fn(&DocumentPreview) -> bool,
