@@ -68,6 +68,7 @@ pub(crate) struct Cell {
     pub bounds: CellBounds,
     pub clipped_bounds: CellBounds,
     pub text: String,
+    pub wrap_text: bool,
     pub selected: bool,
     pub active: bool,
 }

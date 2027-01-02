@@ -2,10 +2,19 @@ use crate::client::{PendingFrame, PreviewBackend, PreviewClient, PreviewWorker};
 use crate::frame::{PreviewFrame, Surface};
 use crate::protocol::PreviewCommand;
 use gpui::{App, Context, FocusHandle, Focusable};
+use scroll::ScrollTarget;
 use std::{io, path::PathBuf};
 
 #[path = "view/render.rs"]
 mod render;
+#[path = "view/scroll.rs"]
+mod scroll;
+
+#[derive(Clone, Copy)]
+enum FrameRequest {
+    Open,
+    Command(PreviewCommand),
+}
 
 /// 読み取り専用の文書ビュー。ファイル選別とタブの作成はホストが行う。
 pub struct DocumentPreview {
@@ -15,7 +24,9 @@ pub struct DocumentPreview {
     generation: u64,
     frame: Option<PreviewFrame>,
     error: Option<String>,
-    busy: bool,
+    pending: Option<FrameRequest>,
+    scroll_target: ScrollTarget,
+    queued_selection: Option<(usize, usize)>,
     viewport: Option<(u32, u32)>,
 }
 
@@ -43,7 +54,9 @@ impl DocumentPreview {
             generation: 0,
             frame: None,
             error: None,
-            busy: false,
+            pending: None,
+            scroll_target: ScrollTarget::default(),
+            queued_selection: None,
             viewport: None,
         };
         view.open(document, cx);
@@ -57,11 +70,13 @@ impl DocumentPreview {
         self.frame = None;
         self.error = None;
         self.viewport = None;
-        self.busy = false;
+        self.pending = None;
+        self.scroll_target = ScrollTarget::default();
+        self.queued_selection = None;
         match PreviewClient::open(self.backend.clone(), document) {
             Ok((client, pending)) => {
                 self.client = Some(client);
-                self.await_frame(pending, cx);
+                self.await_frame(pending, FrameRequest::Open, cx);
             }
             Err(error) => {
                 self.error = Some(error.to_string());
@@ -100,18 +115,18 @@ impl DocumentPreview {
     /// フレームの取得や再描画を待っている間は真を返す。
     #[must_use]
     pub const fn is_loading(&self) -> bool {
-        self.busy
+        self.pending.is_some()
     }
 
     fn dispatch(&mut self, command: PreviewCommand, cx: &mut Context<Self>) {
-        if self.busy {
+        if self.is_loading() {
             return;
         }
         let Some(client) = &self.client else {
             return;
         };
         match client.request(command) {
-            Ok(pending) => self.await_frame(pending, cx),
+            Ok(pending) => self.await_frame(pending, FrameRequest::Command(command), cx),
             Err(error) => {
                 self.show_error(error);
                 cx.notify();
@@ -120,15 +135,20 @@ impl DocumentPreview {
     }
 
     fn resize(&mut self, width: u32, height: u32, cx: &mut Context<Self>) {
-        if self.busy || self.frame.is_none() || self.viewport == Some((width, height)) {
+        if self.is_loading() || self.frame.is_none() || self.viewport == Some((width, height)) {
             return;
         }
         self.viewport = Some((width, height));
         self.dispatch(PreviewCommand::Resize { width, height }, cx);
     }
 
-    fn await_frame(&mut self, pending: PendingFrame, cx: &mut Context<Self>) {
-        self.busy = true;
+    fn await_frame(
+        &mut self,
+        pending: PendingFrame,
+        request: FrameRequest,
+        cx: &mut Context<Self>,
+    ) {
+        self.pending = Some(request);
         cx.notify();
         let generation = self.generation;
         cx.spawn(async move |view, cx| {
@@ -140,12 +160,9 @@ impl DocumentPreview {
             });
             let _ = view.update(cx, |view, cx| {
                 if view.generation == generation {
-                    view.busy = false;
+                    view.pending = None;
                     match result {
-                        Ok(frame) => {
-                            view.error = None;
-                            view.frame = Some(frame);
-                        }
+                        Ok(frame) => view.accept_frame(frame, request, cx),
                         Err(error) => view.show_error(error),
                     }
                     cx.notify();
@@ -155,7 +172,16 @@ impl DocumentPreview {
         .detach();
     }
 
+    fn accept_frame(&mut self, frame: PreviewFrame, request: FrameRequest, cx: &mut Context<Self>) {
+        self.update_sheet_input(&frame, request);
+        self.error = None;
+        self.frame = Some(frame);
+        self.flush_sheet_input(cx);
+    }
+
     fn show_error(&mut self, error: io::Error) {
+        self.scroll_target = ScrollTarget::default();
+        self.queued_selection = None;
         if matches!(
             error.kind(),
             io::ErrorKind::BrokenPipe | io::ErrorKind::UnexpectedEof | io::ErrorKind::InvalidData

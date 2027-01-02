@@ -32,7 +32,7 @@ impl Render for DocumentPreview {
         if let Some(frame) = &self.frame {
             content.child(render_document(self, frame, cx))
         } else {
-            content.when(self.busy, |element| {
+            content.when(self.is_loading(), |element| {
                 element.child(div().p_2().child("Opening document…"))
             })
         }
@@ -49,7 +49,11 @@ fn render_document(
         .flex_col()
         .flex_1()
         .min_h_0()
-        .child(toolbar(frame, view.client.is_some() && !view.busy, cx))
+        .child(toolbar(
+            frame,
+            view.client.is_some() && !view.is_loading(),
+            cx,
+        ))
         .children(
             frame
                 .diagnostics
@@ -154,7 +158,7 @@ fn render_page(page: &Page) -> AnyElement {
 fn measure(view: &DocumentPreview, cx: &Context<DocumentPreview>) -> impl IntoElement + use<> {
     let entity = cx.weak_entity();
     let previous = view.viewport;
-    let busy = view.busy;
+    let busy = view.is_loading();
     canvas(
         move |bounds, window, _| {
             let width = u32::from(bounds.size.width).max(1);

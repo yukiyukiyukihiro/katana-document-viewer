@@ -110,6 +110,18 @@ async def check_partial_cell(process):
     assert right["clipped_bounds"] == {"x": 77, "y": 0, "width": 51, "height": 20}, right
 
 
+async def check_wrapping(worker, source, office_workers):
+    async with document(worker, source, office_workers) as process:
+        frame, _ = await receive(process)
+        wrapped = cell(frame, 0, 0)
+        plain = cell(frame, 0, 1)
+        assert wrapped["text"] == plain["text"] == generate_fixtures.WRAP_TEXT
+        assert wrapped["wrap_text"] and not plain["wrap_text"], (wrapped, plain)
+        assert wrapped["bounds"]["width"] == plain["bounds"]["width"]
+        assert wrapped["bounds"]["height"] == plain["bounds"]["height"] >= 80
+    assert process.returncode == 0, process.returncode
+
+
 async def check_failure(worker, source, office_workers, expected):
     async with document(worker, source, office_workers) as process:
         message, pixels = await receive(process)
@@ -127,6 +139,7 @@ async def verify(worker, office_workers):
         await check_office(worker, docx, office_workers)
         await check_office(worker, path / "kdv-zed-slide.pptx", office_workers)
         await check_spreadsheet(worker, path / "kdv-zed-two-sheet.xlsx", office_workers)
+        await check_wrapping(worker, path / "kdv-zed-wrap.xlsx", office_workers)
         broken = path / "invalid.pdf"
         broken.write_bytes(b"invalid PDF")
         await check_failure(worker, broken, office_workers, "pdf")
@@ -136,7 +149,7 @@ async def verify(worker, office_workers):
         assert cancelled.returncode == 0, cancelled.returncode
         for source, checksum in originals.items():
             assert hashlib.sha256(source.read_bytes()).digest() == checksum, source
-        print("PDF page restoration, DOCX/PPTX pixels, XLSX selection and clipping, failures, worker exit and read-only input passed")
+        print("PDF page restoration, DOCX/PPTX pixels, XLSX selection, clipping and wrapping, failures, worker exit and read-only input passed")
 
 
 if __name__ == "__main__":

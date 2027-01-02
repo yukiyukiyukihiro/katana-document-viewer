@@ -6,6 +6,8 @@ from xml.sax.saxutils import escape
 import re
 import sys
 
+WRAP_TEXT = "Alpha Beta Gamma Delta Epsilon Zeta"
+
 
 def write_pdf(path: Path) -> None:
     pages = [("PAGE ONE / KDV PDF", "0.10 0.35 0.85"), ("PAGE TWO / KDV PDF", "0.85 0.25 0.10")]
@@ -38,20 +40,34 @@ def zip_xml(path: Path, files: dict[str, str]) -> None:
             archive.writestr(info, content.encode())
 
 
-def write_xlsx(path: Path, *, scrollable: bool = False) -> None:
+def write_xlsx(path: Path, *, scrollable: bool = False, wrapping: bool = False) -> None:
     workbook = '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Alpha" sheetId="1" r:id="rId1"/><sheet name="Beta" sheetId="2" r:id="rId2"/></sheets></workbook>'
     rels = '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'
     def sheet(value: str) -> str:
         distant_cell = '<c r="Z2" t="inlineStr"><is><t>Scroll edge</t></is></c>' if scrollable else ''
+        if wrapping:
+            rows = (
+                '<row r="1" ht="60" customHeight="1">'
+                f'<c r="A1" s="1" t="inlineStr"><is><t>{WRAP_TEXT}</t></is></c>'
+                f'<c r="B1" t="inlineStr"><is><t>{WRAP_TEXT}</t></is></c>'
+                '</row>'
+            )
+        else:
+            rows = (
+                f'<row r="1"><c r="A1" t="inlineStr"><is><t>{value}</t></is></c></row>'
+                f'<row r="2"><c r="B2" t="inlineStr"><is><t>{value}-B2</t></is></c>{distant_cell}</row>'
+            )
         return (
             '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            '<sheetData>'
-            f'<row r="1"><c r="A1" t="inlineStr"><is><t>{value}</t></is></c></row>'
-            f'<row r="2"><c r="B2" t="inlineStr"><is><t>{value}-B2</t></is></c>{distant_cell}</row>'
-            '</sheetData></worksheet>'
+            f'<sheetData>{rows}</sheetData></worksheet>'
         )
     content_types = '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>'
     styles = '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+    if wrapping:
+        wrapped_style = ('<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">'
+                         '<alignment wrapText="1"/></xf>')
+        styles = styles.replace('<cellXfs count="1">', '<cellXfs count="2">')
+        styles = styles.replace('</cellXfs>', f'{wrapped_style}</cellXfs>')
     core = '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"><dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">KDV fixture</dc:creator><cp:lastModifiedBy>KDV fixture</cp:lastModifiedBy></cp:coreProperties>'
     app = '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>KDV fixture generator</Application><AppVersion>1.0</AppVersion></Properties>'
     zip_xml(path, {"[Content_Types].xml": content_types, "_rels/.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>', "docProps/core.xml": core, "docProps/app.xml": app, "xl/workbook.xml": workbook, "xl/_rels/workbook.xml.rels": rels, "xl/styles.xml": styles, "xl/worksheets/sheet1.xml": sheet("KDV-ZED-ALPHA"), "xl/worksheets/sheet2.xml": sheet("KDV-ZED-BETA")})
@@ -96,6 +112,7 @@ def main(output: str) -> None:
     write_pdf(directory / "kdv-zed-two-page.pdf")
     write_xlsx(directory / "kdv-zed-two-sheet.xlsx")
     write_xlsx(directory / "kdv-zed-scroll.xlsx", scrollable=True)
+    write_xlsx(directory / "kdv-zed-wrap.xlsx", wrapping=True)
     write_docx(directory / "kdv-zed-document.docx")
     write_pptx(directory / "kdv-zed-slide.pptx")
     verify_outputs(directory)

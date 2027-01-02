@@ -1,13 +1,18 @@
 use crate::verify::{Window, click, reopen, screenshot, wait_for};
 use crate::verify_constants::{
-    BETA_CELL, BETA_CELL_X, BETA_CELL_Y, PAGE_COUNT, SECOND_TAB_X, SHEET_TAB, TAB_Y,
+    BETA_CELL, BETA_CELL_X, BETA_CELL_Y, FIRST_TAB_X, PAGE_COUNT, SECOND_TAB_X, SHEET_TAB, TAB_Y,
 };
-use gpui::{ScrollDelta, ScrollEvent, TouchPhase, VisualTestAppContext, point, px};
+use gpui::{
+    App, InputEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ScrollDelta,
+    ScrollEvent, TouchPhase, VisualTestAppContext, point, px,
+};
 use image::RgbaImage;
-use std::{env, path::Path};
+use std::path::Path;
 
 /* WHY: B2の左罫線を切り、文字の輪郭をクリップ境界から離して画素を比較する。 */
 const HORIZONTAL_SCROLL: u32 = 92;
+const SCROLL_FIRST_DELTA: f32 = 44.5;
+const FIRST_ROW_Y: f32 = 60.5;
 const VISIBLE_B2_WIDTH: u32 = 88;
 const SAMPLE_TOP: u32 = 76;
 const SAMPLE_BOTTOM: u32 = 96;
@@ -16,11 +21,12 @@ const RGB_CHANNELS: usize = 3;
 const ACTIVE_BORDER_RGB: [u8; RGB_CHANNELS] = [0x21, 0x5b, 0xa7];
 
 pub(super) fn check(cx: &mut VisualTestAppContext, window: Window, inputs: &Path) {
-    if env::var_os("KDV_PREVIEW_MEASURE_ONLY").is_some() {
-        return;
-    }
     select_beta_cell(cx, window, inputs);
     let before = screenshot(cx, window);
+    click(cx, window, FIRST_TAB_X, FIRST_ROW_Y);
+    wait_for(cx, window, |view| {
+        matches!(view.active_cell(), Some((0, 0, _)))
+    });
     scroll_preview(cx, window);
     wait_for(cx, window, |view| {
         view.active_cell() == Some((1, 1, BETA_CELL))
@@ -32,7 +38,7 @@ pub(super) fn check(cx: &mut VisualTestAppContext, window: Window, inputs: &Path
         })
         .unwrap();
     assert_visible_pixels(&before, &after, scale);
-    println!("XLSX partial cell preserves its text and border during horizontal scroll");
+    println!("XLSX retains both scroll events and the cell click during rendering");
 }
 
 fn select_beta_cell(cx: &mut VisualTestAppContext, window: Window, inputs: &Path) {
@@ -51,15 +57,42 @@ fn select_beta_cell(cx: &mut VisualTestAppContext, window: Window, inputs: &Path
 }
 
 fn scroll_preview(cx: &mut VisualTestAppContext, window: Window) {
-    cx.simulate_event(
-        window.into(),
-        ScrollEvent {
-            position: point(px(BETA_CELL_X), px(BETA_CELL_Y)),
-            delta: ScrollDelta::Pixels(point(px(-(HORIZONTAL_SCROLL as f32)), px(0.))),
-            touch_phase: TouchPhase::Moved,
-            ..ScrollEvent::default()
-        },
-    );
+    /* WHY: 同じウィンドウ更新中に入力し、最初のワーカー応答が後続入力より先に反映されるのを防ぐ。 */
+    cx.update_window(window.into(), |_, window, app| {
+        for delta in [
+            SCROLL_FIRST_DELTA,
+            HORIZONTAL_SCROLL as f32 - SCROLL_FIRST_DELTA,
+        ] {
+            let event = ScrollEvent {
+                position: point(px(BETA_CELL_X), px(BETA_CELL_Y)),
+                delta: ScrollDelta::Pixels(point(px(-delta), px(0.))),
+                touch_phase: TouchPhase::Moved,
+                ..ScrollEvent::default()
+            };
+            window.dispatch_event(event.to_platform_input(), app);
+        }
+        click_while_scrolling(window, app);
+    })
+    .unwrap();
+}
+
+fn click_while_scrolling(window: &mut gpui::Window, app: &mut App) {
+    let position = point(px(BETA_CELL_X), px(BETA_CELL_Y));
+    let press = MouseDownEvent {
+        position,
+        button: MouseButton::Left,
+        modifiers: Modifiers::default(),
+        click_count: 1,
+        first_mouse: false,
+    };
+    let release = MouseUpEvent {
+        position,
+        button: MouseButton::Left,
+        modifiers: Modifiers::default(),
+        click_count: 1,
+    };
+    window.dispatch_event(press.to_platform_input(), app);
+    window.dispatch_event(release.to_platform_input(), app);
 }
 
 fn assert_visible_pixels(before: &RgbaImage, after: &RgbaImage, scale: f32) {

@@ -18,6 +18,9 @@ mod lifecycle;
 #[path = "verify_gpui/sheet_scroll.rs"]
 mod sheet_scroll;
 #[cfg(target_os = "macos")]
+#[path = "verify_gpui/sheet_wrap.rs"]
+mod sheet_wrap;
+#[cfg(target_os = "macos")]
 #[path = "../src/system.rs"]
 mod system;
 #[cfg(target_os = "macos")]

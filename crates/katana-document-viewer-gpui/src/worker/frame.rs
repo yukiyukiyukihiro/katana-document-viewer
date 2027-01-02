@@ -73,6 +73,7 @@ fn project_cell(cell: &DocumentGridCell) -> Cell {
         bounds: cell.bounds.into(),
         clipped_bounds: cell.clipped_bounds.into(),
         text: cell.text.clone(),
+        wrap_text: cell.appearance.wrap_text,
         selected: cell.selected,
         active: cell.active,
     }

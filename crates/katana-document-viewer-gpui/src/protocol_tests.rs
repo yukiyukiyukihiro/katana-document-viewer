@@ -61,6 +61,7 @@ fn worker_replies_preserve_cell_layout_and_clip() {
     assert_eq!((cell.row, cell.column), (1, 2));
     assert_eq!(cell.bounds, CELL_BOUNDS);
     assert_eq!(cell.clipped_bounds, CELL_CLIP);
+    assert!(cell.wrap_text);
     assert_eq!((cell.active, cell.text.as_str()), (true, "Selected"));
 }
 
@@ -83,6 +84,7 @@ fn sheet_frame() -> FrameHeader {
                 bounds: CELL_BOUNDS,
                 clipped_bounds: CELL_CLIP,
                 text: "Selected".into(),
+                wrap_text: true,
                 selected: true,
                 active: true,
             }],
