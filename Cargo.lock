@@ -265,7 +265,7 @@ dependencies = [
  "num-traits",
  "pastey",
  "rayon",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "v_frame",
  "y4m",
 ]
@@ -493,9 +493,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.4.2"
+version = "6.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+checksum = "0f5c13ab408e307771bbe8d2f0f038907e314ffc443a099f0226c664ce99dd79"
 dependencies = [
  "alloc-no-stdlib 3.0.0",
  "alloc-stdlib 0.3.0",
@@ -618,9 +618,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.16.0"
+version = "1.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
+checksum = "355a626255fbe048b67062f9259b69c73477cf818a1e6a2d106bc5a02759bf6d"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -842,7 +842,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1"
 dependencies = [
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -1333,12 +1333,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "epaint_default_fonts"
-version = "0.38.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce0a6abdf4287d0cf22a9f1e0e7397e1a8cf7ac7210c5161e82db904e7fdafe4"
-
-[[package]]
 name = "equator"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1523,9 +1517,9 @@ checksum = "41f1c187a92e1ee39a2e70ca7c569d53302c13ed721cce8deefe834595263d9f"
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.18"
+version = "0.1.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+checksum = "0d1b9ec354a411fa7d951de8ee54c378126d56a67bb89840242de8472ee9322c"
 
 [[package]]
 name = "flate2"
@@ -1960,7 +1954,7 @@ dependencies = [
  "roman-numerals-rs",
  "serde",
  "serde_yaml",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "unic-langid",
  "unicode-segmentation",
  "unscanny",
@@ -2684,7 +2678,7 @@ dependencies = [
  "quick-xml 0.42.0",
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zip",
 ]
 
@@ -2767,7 +2761,7 @@ dependencies = [
  "libloading",
  "log",
  "simd_cesu8",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "windows-link 0.100.0",
 ]
 
@@ -2867,11 +2861,10 @@ dependencies = [
 
 [[package]]
 name = "katana-document-viewer"
-version = "0.5.25"
+version = "0.5.26"
 dependencies = [
  "cap-std",
  "cosmic-text",
- "epaint_default_fonts",
  "flate2",
  "hayro 0.10.0",
  "image",
@@ -2895,7 +2888,7 @@ dependencies = [
  "syntect",
  "sysinfo",
  "tempfile",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tiny-skia",
  "toml 1.2.3+spec-1.1.0",
  "tracing",
@@ -2930,7 +2923,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -2941,7 +2934,7 @@ checksum = "e7f3b84bd0326cf5ff23e4c7658bc82fb4375058471425670e84986b276446d1"
 dependencies = [
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -2952,7 +2945,7 @@ checksum = "4967c535b7e07d3df606f5bfdc16658061dcd714c4c671c7ac7851b100032942"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "brotli-decompressor 6.4.2",
+ "brotli-decompressor 6.4.3",
  "clap",
  "cssparser",
  "data-url",
@@ -2973,7 +2966,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tendril",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "ureq",
  "url",
@@ -3015,7 +3008,7 @@ dependencies = [
  "svgtypes",
  "taffy",
  "tendril",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tiny-skia",
  "tracing",
  "unicode-bidi",
@@ -3039,7 +3032,7 @@ dependencies = [
  "katana-render-support",
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -3049,7 +3042,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7dcc29869b32a40c79550cc267b96335f1ac1300eea2d6b3dd96b00d4cd1872"
 dependencies = [
  "anyhow",
- "brotli-decompressor 6.4.2",
+ "brotli-decompressor 6.4.3",
  "clap",
  "katana-diagram-bridge",
  "katana-js-runtime",
@@ -3060,7 +3053,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
 ]
 
@@ -3077,7 +3070,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "ureq",
  "xmltree",
@@ -3085,9 +3078,9 @@ dependencies = [
 
 [[package]]
 name = "katana-render-runtime"
-version = "0.4.32"
+version = "0.4.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d24c4b016080ac3faa7ded8b2a429a5b979663d22e1b8be0ea90937ee5516911"
+checksum = "44a04d563d501baee46fa0ce2f6c90f70d278e6f7d32e02e157d9b704b2da7d8"
 dependencies = [
  "katana-render-contract",
  "katana-render-drawio",
@@ -3111,7 +3104,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "xmltree",
 ]
@@ -3160,7 +3153,7 @@ dependencies = [
  "strict-num 0.2.0",
  "svgtypes",
  "tempfile",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tiny-skia",
  "tiny-skia-path",
  "unicode-bidi",
@@ -3191,20 +3184,20 @@ dependencies = [
 
 [[package]]
 name = "kdv-linter"
-version = "0.5.25"
+version = "0.5.26"
 dependencies = [
  "ignore",
  "katana-ast-lint",
  "proc-macro2",
  "syn 3.0.15",
  "tempfile",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "toml 1.2.3+spec-1.1.0",
 ]
 
 [[package]]
 name = "kdv-storybook"
-version = "0.5.25"
+version = "0.5.26"
 dependencies = [
  "image",
  "katana-document-viewer",
@@ -3284,7 +3277,7 @@ checksum = "03795bb5dba9d001e861618f7301289e3ad0bb146d0a8192ff5fd8b06d069087"
 dependencies = [
  "enumflags2",
  "libc",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -3435,7 +3428,7 @@ dependencies = [
  "rangemap",
  "sha2 0.10.9",
  "stringprep",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "ttf-parser",
  "weezl",
 ]
@@ -3853,7 +3846,7 @@ dependencies = [
  "quick-xml 0.41.0",
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "ttf-parser",
  "typst",
@@ -3878,7 +3871,7 @@ dependencies = [
  "serde",
  "serde_json",
  "smallvec",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zip",
 ]
 
@@ -4594,7 +4587,7 @@ version = "0.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "11762a6aea3b0a87a51b21cb2085d252f10c01cd0f3f505e1da002cf6e2427da"
 dependencies = [
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "windows",
 ]
 
@@ -4628,7 +4621,7 @@ dependencies = [
  "rand 0.9.5",
  "rand_chacha 0.9.0",
  "simd_helpers",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "v_frame",
  "wasm-bindgen",
 ]
@@ -4748,7 +4741,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox 0.1.25",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -5260,7 +5253,7 @@ checksum = "be5ce8fc3322e1c742dd205fc8222f662dd229e6a83063b267a9eb6a64797217"
 dependencies = [
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -5275,7 +5268,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skarn-common",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "windows",
 ]
@@ -5414,7 +5407,7 @@ checksum = "c1837f9a1bd13dabbdbb04489c39451482d3cdd35a6e1a0d0f3570dea2b8c8be"
 dependencies = [
  "approx",
  "num-traits",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -5619,7 +5612,7 @@ dependencies = [
  "serde",
  "serde_derive",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "walkdir",
  "yaml-rust",
 ]
@@ -5756,11 +5749,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e72bd5725cd8a3a56d81a92de131c7ee547b4197a9936e3002faa58f2ab4fbf9"
+checksum = "57fbff919f794f6ba95147b59dae8081ef492bc1074df2c8b37ce353e448a76c"
 dependencies = [
- "thiserror-impl 2.0.30",
+ "thiserror-impl 2.0.31",
 ]
 
 [[package]]
@@ -5776,9 +5769,9 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ae202eebd806adbad2b4f062a93543f8994f95f6fb710b3a6a57b4b1a3f6b38"
+checksum = "297f3dfdf5dc109245ee931890ac18b1c6f7402c64f9d30f011c9130f85afe1e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6701,7 +6694,7 @@ dependencies = [
  "peniko",
  "png",
  "smallvec",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -6718,7 +6711,7 @@ dependencies = [
  "peniko",
  "png",
  "smallvec",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -6735,7 +6728,7 @@ dependencies = [
  "peniko",
  "png",
  "smallvec",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]

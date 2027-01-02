@@ -2,6 +2,8 @@ use tiny_skia::Pixmap;
 
 use resvg::usvg;
 
+use crate::export_surface_font_assets::EXPORT_FALLBACK_FONTS;
+
 const MAX_RASTERIZED_SVG_EDGE: f32 = 8192.0;
 const FALLBACK_PROPORTIONAL_FONT_FAMILY: &str = "Ubuntu";
 const FALLBACK_MONOSPACE_FONT_FAMILY: &str = "Hack";
@@ -123,10 +125,9 @@ fn font_db() -> std::sync::Arc<usvg::fontdb::Database> {
 }
 
 fn load_embedded_fonts(db: &mut usvg::fontdb::Database) {
-    db.load_font_data(epaint_default_fonts::UBUNTU_LIGHT.to_vec());
-    db.load_font_data(epaint_default_fonts::HACK_REGULAR.to_vec());
-    db.load_font_data(epaint_default_fonts::NOTO_EMOJI_REGULAR.to_vec());
-    db.load_font_data(epaint_default_fonts::EMOJI_ICON.to_vec());
+    for font in EXPORT_FALLBACK_FONTS {
+        db.load_font_data(font.to_vec());
+    }
 }
 
 fn set_generic_font_families(db: &mut usvg::fontdb::Database) {

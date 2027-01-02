@@ -49,6 +49,8 @@ mod export_surface;
 mod export_surface_code;
 #[path = "export_surface/export_surface_font.rs"]
 mod export_surface_font;
+#[path = "export_surface/export_surface_font_assets.rs"]
+mod export_surface_font_assets;
 #[path = "export_surface/export_surface_helpers.rs"]
 mod export_surface_helpers;
 #[path = "export_surface/export_surface_line.rs"]

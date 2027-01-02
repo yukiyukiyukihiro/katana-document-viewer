@@ -7,11 +7,12 @@ from toml_compat import loads as toml_loads
 VERSION_RE = re.compile(r"^v(?P<major>0|[1-9][0-9]*)\.(?P<minor>0|[1-9][0-9]*)\.(?P<patch>0|[1-9][0-9]*)$")
 REGISTRY_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 RELEASE_CONTRACT = "multi-format-viewer"
-KRR_MIN_VERSION = (0, 4, 32)
+KRR_MIN_VERSION = (0, 4, 33)
 KMM_MIN_VERSION = (0, 2, 8)
 # Cargoの裸のバージョン指定はcaret互換のため、利用側で互換パッチへ更新できる。
 KRR_DECLARED_VERSION = ".".join(map(str, KRR_MIN_VERSION))
 KMM_DECLARED_VERSION = ".".join(map(str, KMM_MIN_VERSION))
+LEGACY_UI_PACKAGES = {"eframe", "egui", "epaint", "epaint_default_fonts"}
 REGISTRY_PATCH_MINIMUMS = {
     "katana-markdown-model": (KMM_DECLARED_VERSION, KMM_MIN_VERSION),
     "katana-render-runtime": (KRR_DECLARED_VERSION, KRR_MIN_VERSION),

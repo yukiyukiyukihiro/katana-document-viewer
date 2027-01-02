@@ -118,6 +118,10 @@ def self_test_multi_format() -> str:
         assert not multi_format_manifest_errors(root, "v0.5.2")
         workspace_manifest = workspace_manifest_path.read_text(encoding="utf-8")
         core_manifest = core_manifest_path.read_text(encoding="utf-8")
+        legacy_font = 'epaint_default_fonts = "0.38"\n'
+        core_manifest_path.write_text(core_manifest + legacy_font, encoding="utf-8")
+        assert any("epaint_default_fonts" in error for error in multi_format_manifest_errors(root, "v0.5.2"))
+        core_manifest_path.write_text(core_manifest, encoding="utf-8")
         workspace_manifest_path.write_text(
             workspace_manifest.replace(KUC_DECLARED_VERSION, KUC_VERSION, 1),
             encoding="utf-8",
@@ -167,6 +171,10 @@ checksum = "1111111111111111111111111111111111111111111111111111111111111111"
     assert lockfile_errors(registry_lock.replace(REGISTRY_SOURCE, "path+file:///tmp/krr"))
     v8 = '\n[[package]]\nname = "v8"\nversion = "152.2.0"\n'
     assert not lockfile_errors(registry_lock + v8)
+    legacy_lock = registry_lock + '\n[[package]]\nname = "epaint_default_fonts"\nversion = "0.38.1"\n'
+    assert "legacy UI package is locked: epaint_default_fonts." in multi_format_lockfile_errors(
+        workspace_manifest, legacy_lock
+    )
     viewer = '\n[[package]]\nname = "katana-document-viewer"\nversion = "0.5.17"\n'
     assert lockfile_errors(registry_lock + viewer + 'dependencies = ["v8 152.2.0"]\n' + v8)
     assert lockfile_errors(
