@@ -1,0 +1,157 @@
+name: GPUI adapter
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'crates/katana-document-viewer-gpui/**'
+      - '.github/scripts/verify-gpui-adapter.sh'
+      - '.github/scripts/fetch-published-gpui-adapter.py'
+      - '.github/workflows/gpui-adapter.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'crates/katana-document-viewer-gpui/**'
+      - '.github/scripts/verify-gpui-adapter.sh'
+      - '.github/scripts/fetch-published-gpui-adapter.py'
+      - '.github/workflows/gpui-adapter.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: GPUI adapter version from its Cargo.toml
+        required: true
+        type: string
+      source_sha:
+        description: Exact merged master commit to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 1
+  CARGO_PROFILE_TEST_DEBUG: 1
+
+concurrency:
+  group: gpui-adapter-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  preview:
+    if: github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/master' && github.sha == inputs.source_sha)
+    name: GPUI preview (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Install Linux render dependencies
+        if: runner.os == 'Linux'
+        run: .github/scripts/install-linux-render-dependencies.sh
+      - name: Verify preview and published Office workers
+        shell: bash
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/kdv-preview-target
+          KDV_PREVIEW_VERIFY_DIR: ${{ runner.temp }}/kdv-preview-verification
+          KDV_RUN_GPUI_VISUAL_TEST: ${{ runner.os == 'macOS' && '1' || '0' }}
+        run: bash .github/scripts/verify-gpui-adapter.sh
+      - name: Preserve dependency and comparison evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpui-preview-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/kdv-preview-verification/*-graph.txt
+            ${{ runner.temp }}/kdv-preview-verification/worker-receipt.json
+            ${{ runner.temp }}/kdv-preview-verification/comparison/*.log
+            ${{ runner.temp }}/kdv-preview-verification/comparison/*.json
+          if-no-files-found: ignore
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    needs: preview
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Bind the requested version to the tested source
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tomllib
+
+          sha = os.environ["EXPECTED_SHA"]
+          version = os.environ["EXPECTED_VERSION"]
+          actual_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          actual_version = tomllib.loads(Path("crates/katana-document-viewer-gpui/Cargo.toml").read_text())["package"]["version"]
+          if not re.fullmatch(r"[0-9a-f]{40}", sha) or sha != actual_sha or sha != os.environ["GITHUB_SHA"]:
+              raise SystemExit("adapter publication must use the exact master commit tested by this run")
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or version != actual_version:
+              raise SystemExit("requested adapter version does not match Cargo.toml")
+          print(f"Publishing GPUI adapter {version} from {sha}")
+          PY
+      - name: Publish the GPUI adapter
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish --locked --manifest-path crates/katana-document-viewer-gpui/Cargo.toml
+
+  registry-consumer:
+    needs: publish
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Execute the independently retrieved adapter
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+          CARGO_HOME: ${{ runner.temp }}/gpui-public-cargo
+          CARGO_TARGET_DIR: ${{ runner.temp }}/gpui-public-target
+          KDV_PREVIEW_VERIFY_DIR: ${{ runner.temp }}/gpui-public-proof
+          KDV_PUBLIC_PACKAGE: ${{ runner.temp }}/gpui-public-package
+          KDV_PREVIEW_INSTALL_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export KDV_PREVIEW_SOURCE
+          KDV_PREVIEW_SOURCE=$(python .github/scripts/fetch-published-gpui-adapter.py "$EXPECTED_VERSION" "$EXPECTED_SHA" "$KDV_PUBLIC_PACKAGE")
+          mkdir "$RUNNER_TEMP/gpui-public-consumer"
+          cd "$RUNNER_TEMP/gpui-public-consumer"
+          bash "$GITHUB_WORKSPACE/.github/scripts/verify-gpui-adapter.sh"
+          fixtures="$KDV_PREVIEW_VERIFY_DIR/fixtures"
+          python -B "$KDV_PREVIEW_SOURCE/tests/generate_fixtures.py" "$fixtures"
+          cargo run --locked --manifest-path "$KDV_PREVIEW_SOURCE/Cargo.toml" --features visual-tests \
+            --example verify_gpui -- "$fixtures" "$KDV_PREVIEW_VERIFY_DIR/adapter/bin/kdv-preview-worker" "$KDV_PREVIEW_VERIFY_DIR/kdv/bin" process
+      - name: Preserve the public archive provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpui-public-provenance
+          path: |
+            ${{ runner.temp }}/gpui-public-package/public-provenance.json
+            ${{ runner.temp }}/gpui-public-proof/worker-receipt.json
+          if-no-files-found: error
