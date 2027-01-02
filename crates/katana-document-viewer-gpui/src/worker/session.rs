@@ -1,9 +1,10 @@
 use crate::protocol::PreviewCommand;
 use katana_document_viewer::{
-    BinaryDocumentSource, DocumentGridCommand, DocumentSession, DocumentSessionCommand,
-    DocumentSessionConfig, DocumentSurfaceCommand, DocumentViewerCommand, DocumentViewport,
-    OfficeDocumentFormat, OfficeDocumentSource, OfficePreflightLimits, OfficeWorkerCancellation,
-    OfficeWorkerConfig, PdfViewerLimits, ViewerSource, ViewerSourceIdentity,
+    BinaryDocumentSource, DocumentGridCommand, DocumentGridCoordinate, DocumentGridSurfaceFrame,
+    DocumentSession, DocumentSessionCommand, DocumentSessionConfig, DocumentSessionError,
+    DocumentSurfaceCommand, DocumentViewerCommand, DocumentViewport, OfficeDocumentFormat,
+    OfficeDocumentSource, OfficePreflightLimits, OfficeWorkerCancellation, OfficeWorkerConfig,
+    PdfViewerLimits, ViewerSource, ViewerSourceIdentity,
 };
 use std::{
     fs::File,
@@ -12,6 +13,23 @@ use std::{
 };
 
 const INITIAL_VIEWPORT: DocumentViewport = DocumentViewport::new(1024, 768);
+
+#[derive(Clone, Copy)]
+pub(super) struct GridPosition {
+    active_cell: Option<DocumentGridCoordinate>,
+    x: u32,
+    y: u32,
+}
+
+impl From<&DocumentGridSurfaceFrame> for GridPosition {
+    fn from(grid: &DocumentGridSurfaceFrame) -> Self {
+        Self {
+            active_cell: grid.active_cell,
+            x: grid.scroll_x(),
+            y: grid.scroll_y(),
+        }
+    }
+}
 
 pub(super) fn open(
     path: &Path,
@@ -124,7 +142,28 @@ fn invalid_file(limit: u64) -> io::Error {
     )
 }
 
-pub(super) fn command(command: PreviewCommand) -> DocumentSessionCommand {
+pub(super) fn apply(
+    document: &mut DocumentSession,
+    command: PreviewCommand,
+    position: Option<GridPosition>,
+) -> Result<(), DocumentSessionError> {
+    document.apply(session_command(command))?;
+    if matches!(command, PreviewCommand::Resize { .. })
+        && let Some(position) = position
+    {
+        /* WHY: 選択の復元で表示位置が動く場合も、最後にスクロールを戻して新しい領域へ収める。 */
+        if let Some(DocumentGridCoordinate { row, column }) = position.active_cell {
+            document.apply(session_command(PreviewCommand::Select { row, column }))?;
+        }
+        document.apply(session_command(PreviewCommand::Scroll {
+            x: position.x,
+            y: position.y,
+        }))?;
+    }
+    Ok(())
+}
+
+fn session_command(command: PreviewCommand) -> DocumentSessionCommand {
     use DocumentSessionCommand::{Surface, Viewer};
     use DocumentSurfaceCommand::{Grid, Resize};
 

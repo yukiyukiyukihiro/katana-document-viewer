@@ -86,14 +86,34 @@ async def check_spreadsheet(worker, source, office_workers):
         frame, _ = await receive(process, {"action": "next"})
         assert frame["label"] == "Beta", frame
         assert cell(frame, 0, 0)["text"] == "KDV-ZED-BETA"
-        frame, _ = await receive(process, {"action": "select", "row": 1, "column": 1})
-        selected = cell(frame, 1, 1)
-        assert selected["text"] == "KDV-ZED-BETA-B2" and selected["active"], selected
-        assert selected["bounds"]["x"] > 0 and selected["bounds"]["y"] > 0, selected
+        await check_resize_preserves_sheet_state(process)
         frame, _ = await receive(process, {"action": "previous"})
         assert frame["label"] == "Alpha" and cell(frame, 0, 0)["text"] == "KDV-ZED-ALPHA", frame
         await check_partial_cell(process)
     assert process.returncode == 0, process.returncode
+
+
+async def check_resize_preserves_sheet_state(process):
+    await receive(process, {"action": "resize", "width": 128, "height": 42})
+    selected, _ = await receive(process, {"action": "select", "row": 1, "column": 1})
+    selected_cell = cell(selected, 1, 1)
+    assert selected_cell["text"] == "KDV-ZED-BETA-B2" and selected_cell["active"], selected_cell
+    scrolled, _ = await receive(process, {"action": "scroll", "x": 13, "y": 5})
+    assert_sheet_position(scrolled, (13, 5), (-13, -5), (77, 20))
+    expanded, _ = await receive(process, {"action": "resize", "width": 151, "height": 43})
+    assert_sheet_position(expanded, (13, 5), (-13, -5), (77, 20))
+    fitted, _ = await receive(process, {"action": "resize", "width": 180, "height": 50})
+    assert_sheet_position(fitted, (0, 0), (0, 0), (90, 25))
+
+
+def assert_sheet_position(frame, scroll, first_bounds, selected_bounds):
+    surface = frame["surface"]
+    assert (surface["scroll_x"], surface["scroll_y"]) == scroll, surface
+    first = cell(frame, 0, 0)
+    assert (first["bounds"]["x"], first["bounds"]["y"]) == first_bounds, first
+    selected = cell(frame, 1, 1)
+    assert selected["text"] == "KDV-ZED-BETA-B2" and selected["active"], selected
+    assert (selected["bounds"]["x"], selected["bounds"]["y"]) == selected_bounds, selected
 
 
 async def check_partial_cell(process):

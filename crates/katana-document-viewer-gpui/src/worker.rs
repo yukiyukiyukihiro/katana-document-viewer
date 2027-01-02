@@ -12,6 +12,7 @@ use std::{
 mod frame;
 #[path = "worker/session.rs"]
 mod session;
+use session::GridPosition;
 
 pub struct DocumentWorker;
 
@@ -46,16 +47,19 @@ impl DocumentWorker {
             Ok(document) => document,
             Err(error) => return send_error(output, &error),
         };
-        send_frame(&mut document, output)?;
+        let mut position = send_frame(&mut document, output)?;
         for request in requests {
             let command = match request {
                 Ok(command) => command,
                 Err(error) => return send_error(output, &error),
             };
-            match document.apply(session::command(command)) {
-                Ok(_) => send_frame(&mut document, output)?,
-                Err(error) => send_error(output, &error)?,
-            }
+            position = match session::apply(&mut document, command, position) {
+                Ok(()) => send_frame(&mut document, output)?,
+                Err(error) => {
+                    send_error(output, &error)?;
+                    None
+                }
+            };
         }
         Ok(())
     }
@@ -89,18 +93,28 @@ fn read_commands(
     Ok(receive)
 }
 
-fn send_frame(document: &mut DocumentSession, output: &mut impl Write) -> io::Result<()> {
+fn send_frame(
+    document: &mut DocumentSession,
+    output: &mut impl Write,
+) -> io::Result<Option<GridPosition>> {
     let frame = match document.frame() {
         Ok(frame) => frame,
-        Err(error) => return send_error(output, &error),
+        Err(error) => {
+            send_error(output, &error)?;
+            return Ok(None);
+        }
     };
     let (header, pixels) = match frame::project(&frame) {
         Ok(projected) => projected,
-        Err(error) => return send_error(output, &error),
+        Err(error) => {
+            send_error(output, &error)?;
+            return Ok(None);
+        }
     };
     WireFormat::write(output, &Reply::Frame(header))?;
     output.write_all(pixels)?;
-    output.flush()
+    output.flush()?;
+    Ok(frame.surface.grid().map(GridPosition::from))
 }
 
 fn send_error(output: &mut impl Write, error: &impl std::fmt::Display) -> io::Result<()> {
