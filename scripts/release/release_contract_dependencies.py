@@ -5,6 +5,8 @@ from pathlib import Path
 from toml_compat import loads as toml_loads
 from release_contract_config import *
 from release_contract_target import dependency_version, selected_engines
+
+
 def multi_format_manifest_errors(root: Path, _target_version: str) -> list[str]:
     workspace = toml_loads((root / "Cargo.toml").read_text(encoding="utf-8"))
     members = workspace.get("workspace", {}).get("members", [])
@@ -56,8 +58,8 @@ def multi_format_manifest_errors(root: Path, _target_version: str) -> list[str]:
         )
     elif isinstance(core_kuc, dict) and any(key in core_kuc for key in ("path", "git", "optional")):
         errors.append("KDV document surface KUC dependency must be required and registry-only.")
-    for dependency in ("eframe", "egui"):
-        if dependency in core_dependencies:
+    for dependency in sorted(LEGACY_UI_PACKAGES):
+        if dependency in core_dependencies or dependency in dependencies:
             errors.append(f"KDV must remain UI-backend neutral and must not depend on {dependency}.")
     features = core_manifest.get("features", {})
     if "egui" in features:
@@ -117,4 +119,7 @@ def multi_format_lockfile_errors(manifest: str, lockfile: str) -> list[str]:
     )
     if forbidden:
         errors.append("forbidden browser/PDF engine packages are locked: " + ", ".join(forbidden) + ".")
+    for package in packages:
+        if package.get("name") in LEGACY_UI_PACKAGES:
+            errors.append(f"legacy UI package is locked: {package['name']}.")
     return errors

@@ -2,7 +2,7 @@
 name = "katana-document-viewer"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license = "MIT AND Bitstream-Vera AND OFL-1.1 AND Ubuntu-font-1.0"
 repository.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -26,7 +26,6 @@ path = "src/kdv_spreadsheet_worker.rs"
 cap-std = "4.0.3"
 katana-ui-core = "=0.11.0"
 cosmic-text = { workspace = true }
-epaint_default_fonts = { workspace = true }
 flate2 = { workspace = true }
 hayro = { workspace = true }
 image = { workspace = true }
