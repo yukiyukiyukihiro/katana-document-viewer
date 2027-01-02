@@ -11,7 +11,7 @@ fn export_fallback_fonts_match_the_published_bytes_in_registration_order() {
 
     let mut digest = Sha256::new();
     for font in EXPORT_FALLBACK_FONTS {
-        // 資産の境界も含め、連結したバイト列と登録順を固定する。
+        /* WHY: 資産の境界も含め、連結したバイト列と登録順を固定する。 */
         digest.update((font.len() as u64).to_le_bytes());
         digest.update(font);
     }
